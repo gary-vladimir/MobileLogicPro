@@ -23,5 +23,5 @@ docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 | --- | --- |
 | EQ filter (`Biquad`) | done |
 | Compressor, reverb, limiter | done |
-| Pitch correction | not started |
+| Pitch correction | done |
 | iOS app | not started |
