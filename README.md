@@ -97,7 +97,7 @@ Do these steps one time.
 2. Mac: in the same Settings window, select the Apple Accounts tab. Press the + button at the bottom left, select Apple Account, and sign in. Close the window.
 3. Mac: in the menu bar of Xcode, select File > Open, select `MobileLogicPro.xcodeproj` in the project folder, and press Open.
 4. Mac: in the left sidebar, press the folder icon at the top, then press the first row, MobileLogicPro, with the blue icon. In the middle of the window, under TARGETS, press MobileLogicPro. Press the Signing & Capabilities tab.
-5. Mac: make sure that Automatically manage signing is checked. In the Team menu, select your name followed by (Personal Team).
+5. Mac: make sure that Automatically manage signing is checked. In the Team menu, select your name followed by (Personal Team). Xcode then shows the warnings "Your team has no devices" and "No profiles were found". They are expected, because Apple makes the signing profile for a specific iPhone. They go away in Install the app, when the iPhone is connected and selected.
 6. Mac: if a red error under the Team menu reports that the bundle identifier is not available, change the Bundle Identifier field to a value that nobody else uses, for example `com.yourname.MobileLogicPro`. The error then goes away.
 
 ### Prepare the iPhone
