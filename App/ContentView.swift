@@ -14,6 +14,7 @@ struct ContentView: View {
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                SongBar(audio: audio)
                 Card(title: "Voice", tint: .orange, muted: $audio.settings.voice.muted, level: { audio.mixer?.voice.level ?? 0 }) {
                     StripControls(strip: $audio.settings.voice, presets: Preset.voice)
                     Divider()
@@ -56,6 +57,52 @@ struct ContentView: View {
             }
             .accessibilityLabel(audio.running ? "Stop audio" : "Start audio")
         }
+    }
+}
+
+/// One button for each song. A tap applies the song. A long press opens a menu to save the current settings to the song or to delete it.
+private struct SongBar: View {
+    @Bindable var audio: AudioEngine
+    @State private var naming = false
+    @State private var name = ""
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(audio.songs) { song in
+                    Button { audio.select(song) } label: {
+                        chip(Text(song.name), selected: song.settings.matches(audio.settings))
+                    }
+                    .contextMenu {
+                        Button("Save current settings to this song") { audio.update(song) }
+                        Button("Delete", role: .destructive) { audio.delete(song) }
+                    }
+                }
+                Button {
+                    name = ""
+                    naming = true
+                } label: {
+                    chip(Text("\(Image(systemName: "plus")) Song"), selected: false)
+                }
+            }
+        }
+        .alert("New song", isPresented: $naming) {
+            TextField("Name", text: $name)
+            Button("Save") { audio.addSong(name: name) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Saves the current settings under this name.")
+        }
+    }
+
+    /// The chip of a song is green while the current settings are the settings of the song.
+    private func chip(_ label: Text, selected: Bool) -> some View {
+        label
+            .font(.subheadline.bold())
+            .foregroundStyle(selected ? .black : .white)
+            .padding(.horizontal, 14)
+            .frame(height: 40)
+            .background(selected ? Color.green : Color.white.opacity(0.12), in: Capsule())
     }
 }
 

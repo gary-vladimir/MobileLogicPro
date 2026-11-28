@@ -14,6 +14,10 @@ final class AudioEngine {
         }
     }
 
+    var songs = Song.load() {
+        didSet { Song.save(songs) }
+    }
+
     private(set) var running = false
     /// Input and output device names, sample rate and latency.
     private(set) var route = "Stopped"
@@ -72,6 +76,30 @@ final class AudioEngine {
 
     func toggleRecording() {
         if recordingSince == nil { startRecording() } else { stopRecording() }
+    }
+
+    /// Applies the settings of a song. The output volume stays as it is.
+    func select(_ song: Song) {
+        var selected = song.settings
+        selected.master = settings.master
+        settings = selected
+    }
+
+    /// Saves the current settings as a new song.
+    func addSong(name: String) {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        songs.append(Song(name: name, settings: settings))
+    }
+
+    /// Replaces the settings of a song with the current settings.
+    func update(_ song: Song) {
+        guard let index = songs.firstIndex(where: { $0.id == song.id }) else { return }
+        songs[index].settings = settings
+    }
+
+    func delete(_ song: Song) {
+        songs.removeAll { $0.id == song.id }
     }
 
     /// Sets the tempo from the time between the last taps. A pause of more than 2 seconds starts a new count.

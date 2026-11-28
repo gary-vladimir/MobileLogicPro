@@ -39,6 +39,7 @@ The app records the signal after the limiter and before the volume control, so t
 - Reverb send: how much of a channel strip goes to the shared reverb.
 - Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT label turns red when it works.
 - Mono: both outputs of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
+- Song: a named copy of all settings except Volume. A new installation has one song, Take It All.
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
@@ -48,15 +49,16 @@ The app records the signal after the limiter and before the volume control, so t
 3. For pitch correction and harmony, select the key and the scale of the song. The readout shows the target note and the distance of the sung note from it in cents (1 cent is 1/100 of a semitone). Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
 4. Press the name of an effect to turn it on or off. The slider next to the name sets its amount.
 5. For a delay, select a delay preset and set the tempo of the song: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
-6. Press Record to record the mix. Press it again to stop. Recordings are AAC files in the Files app, under On My iPhone, in the MobileLogicPro folder.
+6. Press a song at the top of the screen to apply its settings. The song is green while the current settings are the settings of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
+7. Press Record to record the mix. Press it again to stop. Recordings are AAC files in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
-For "Take It All", turn on Delay on the Guitar channel strip and select the Take It All preset. The preset sets the tempo to 152 BPM, the tempo of the original recording in the key of B, so the repeat comes 296 ms after each note. Pick the riff in eighth notes. If the band plays at another tempo, press Tap in time with the drummer. Add Drive for the sound of an electric guitar. The level and the number of repeats are usual values for a dotted eighth delay, not values measured from the recording. Change the level with the delay slider.
+For "Take It All", press the Take It All song. It turns on Delay on the Guitar channel strip with the Take It All delay preset, and sets the key to B major and the tempo to 152 BPM, the values of the original recording. The repeat comes 296 ms after each note. Pick the riff in eighth notes. If the band plays at another tempo, press Tap in time with the drummer. Add Drive for the sound of an electric guitar. The level and the number of repeats are usual values for a dotted eighth delay, not values measured from the recording. Change the level with the delay slider.
 
-The app saves all settings and restores them at the next start. The screen stays on while audio runs, and audio continues when the screen is locked. Turn on Airplane Mode at a gig: a phone call interrupts audio.
+The app saves all settings and songs and restores them at the next start. An update of the app keeps them. The screen stays on while audio runs, and audio continues when the screen is locked. Turn on Airplane Mode at a gig: a phone call interrupts audio.
 
 ## Layout
 
-- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings.
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs.
 - `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
@@ -96,4 +98,4 @@ With a free Apple ID the app stops opening after 7 days. Repeat step 5 to renew 
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records an AAC file, and runs with harmony and every effect on. The app is not yet tested on the iPhone with the interface: the guitar input, the sound of the effects and the latency are not verified.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records an AAC file, runs with harmony and every effect on, and saves, applies and deletes songs. The app is not yet tested on the iPhone with the interface: the guitar input, the sound of the effects and the latency are not verified.

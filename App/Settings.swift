@@ -43,13 +43,38 @@ struct Settings: Codable, Equatable {
 
     private static let storageKey = "settings"
 
+    /// The output volume belongs to the room, not to a song, so the comparison ignores it.
+    func matches(_ other: Settings) -> Bool {
+        var copy = other
+        copy.master = master
+        return copy == self
+    }
+
     static func load() -> Settings {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
-              let settings = try? JSONDecoder().decode(Settings.self, from: data) else { return Settings() }
+              let json = try? JSONSerialization.jsonObject(with: data),
+              let settings = decode(json: json, defaults: Settings()) else { return Settings() }
         return settings
     }
 
     func save() {
         UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: Self.storageKey)
     }
+}
+
+extension Decodable where Self: Encodable {
+    /// Decodes a JSON object. A value that the object does not have, because an older version of the app saved it, comes from `defaults`. So an app update keeps the saved settings and songs.
+    static func decode(json: Any, defaults: Self) -> Self? {
+        guard let base = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(defaults)) else { return nil }
+        let merged = merge(json, into: base)
+        guard JSONSerialization.isValidJSONObject(merged),
+              let data = try? JSONSerialization.data(withJSONObject: merged) else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
+    }
+}
+
+private func merge(_ stored: Any, into defaults: Any) -> Any {
+    guard let stored = stored as? [String: Any], var result = defaults as? [String: Any] else { return stored }
+    for (key, value) in stored { result[key] = result[key].map { merge(value, into: $0) } ?? value }
+    return result
 }
