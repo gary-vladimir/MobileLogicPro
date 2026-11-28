@@ -10,19 +10,31 @@ struct Song: Codable, Identifiable, Equatable {
     private static let storageKey = "songs"
 
     /// The song list of a new installation.
-    static var takeItAll: Song {
-        var settings = Settings()
+    static var builtIn: [Song] {
         // The original recording is in B major at 152 BPM.
-        settings.key = 11
-        settings.tempo = 152
-        settings.guitar.delay = Settings.Effect(on: true, amount: 0.5)
-        settings.guitar.delayPreset = DelayPreset.all.firstIndex { $0.name == "Take It All" } ?? 0
-        return Song(name: "Take It All", settings: settings)
+        var takeItAll = Settings()
+        takeItAll.key = 11
+        takeItAll.tempo = 152
+        takeItAll.guitar.delay = Settings.Effect(on: true, amount: 0.5)
+        takeItAll.guitar.delayPreset = delayPreset("Take It All")
+        // The original recording is in D# minor at 122 BPM, with the guitars tuned one semitone down.
+        var jungle = Settings()
+        jungle.key = 3
+        jungle.scale = Scale.minor.rawValue
+        jungle.tempo = 122
+        jungle.guitar.drive = Settings.Effect(on: true, amount: 0.7)
+        jungle.guitar.delay = Settings.Effect(on: true, amount: 0.5)
+        jungle.guitar.delayPreset = delayPreset("Jungle")
+        return [Song(name: "Take It All", settings: takeItAll), Song(name: "Welcome to the Jungle", settings: jungle)]
+    }
+
+    private static func delayPreset(_ name: String) -> Int {
+        DelayPreset.all.firstIndex { $0.name == name } ?? 0
     }
 
     static func load() -> [Song] {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
-              let list = (try? JSONSerialization.jsonObject(with: data)) as? [Any] else { return [takeItAll] }
+              let list = (try? JSONSerialization.jsonObject(with: data)) as? [Any] else { return builtIn }
         return list.compactMap { decode(json: $0, defaults: Song(name: "", settings: Settings())) }
     }
 

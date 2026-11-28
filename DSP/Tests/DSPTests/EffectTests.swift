@@ -35,6 +35,9 @@ import Testing
     #expect(quarter.time(tempo: 120) == 0.5)
     let slapback = presets.first { $0.name == "Slapback" }!
     #expect(slapback.time(tempo: 60) == slapback.time(tempo: 180))
+    let jungle = presets.first { $0.name == "Jungle" }!
+    #expect(jungle.time(tempo: 60) == 0.318)
+    #expect(jungle.time(tempo: 180) == 0.318)
 }
 
 @Test func chorusAddsMovingCopy() {

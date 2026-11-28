@@ -35,11 +35,11 @@ The app records the signal after the limiter and before the volume control, so t
 - Tremolo: moves the volume down and up 5 times per second.
 - Delay: repeats the signal after a set time. The Voice channel strip calls it Echo. When you turn the delay off, the last repeats fade out.
 - Tempo: the speed of the song in beats per minute (BPM).
-- Delay preset: the time, the number and the tone of the repeats. Slapback gives one repeat after 110 ms. Quarter repeats on every beat with a dark tone. Dotted 8th repeats after 3/4 of a beat, so picked eighth notes turn into a stream of sixteenth notes. Ambient gives many soft repeats. Take It All is the dotted eighth delay for the song "Take It All" by Hillsong United. All presets except Slapback follow the tempo.
+- Delay preset: the time, the number and the tone of the repeats. Slapback gives one repeat after 110 ms. Quarter repeats on every beat with a dark tone. Dotted 8th repeats after 3/4 of a beat, so picked eighth notes turn into a stream of sixteenth notes. Ambient gives many soft repeats. Take It All is the dotted eighth delay for the song "Take It All" by Hillsong United. Jungle is the delay of the intro of "Welcome to the Jungle" by Guns N' Roses: one repeat every 318 ms. All presets except Slapback and Jungle follow the tempo.
 - Reverb send: how much of a channel strip goes to the shared reverb.
 - Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT label turns red when it works.
 - Mono: both outputs of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
-- Song: a named copy of all settings except Volume. A new installation has one song, Take It All.
+- Song: a named copy of all settings except Volume. A new installation has two songs: Take It All and Welcome to the Jungle.
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
@@ -53,6 +53,8 @@ The app records the signal after the limiter and before the volume control, so t
 7. Press Record to record the mix. Press it again to stop. Recordings are AAC files in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
 For "Take It All", press the Take It All song. It turns on Delay on the Guitar channel strip with the Take It All delay preset, and sets the key to B major and the tempo to 152 BPM, the values of the original recording. The repeat comes 296 ms after each note. Pick the riff in eighth notes. If the band plays at another tempo, press Tap in time with the drummer. Add Drive for the sound of an electric guitar. The level and the number of repeats are usual values for a dotted eighth delay, not values measured from the recording. Change the level with the delay slider.
+
+For "Welcome to the Jungle", press the Welcome to the Jungle song. It turns on Drive and Delay on the Guitar channel strip with the Jungle delay preset. The delay time of 318 ms, the five to six repeats and the repeat level equal to the picked notes are the settings of the original recording. The amount of Drive is an estimate. The original uses the delay in the intro only, so turn Delay off after the intro. The song sets the tempo to 122 BPM and the key to D# minor, because the guitars of the original are tuned one semitone down. With a guitar in standard tuning, select the key E.
 
 The app saves all settings and songs and restores them at the next start. An update of the app keeps them. The screen stays on while audio runs, and audio continues when the screen is locked. Turn on Airplane Mode at a gig: a phone call interrupts audio.
 

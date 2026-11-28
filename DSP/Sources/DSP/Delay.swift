@@ -78,5 +78,7 @@ public struct DelayPreset: Sendable {
         DelayPreset(name: "Ambient", beats: 0.75, seconds: 0, feedback: 0.6, tone: 2000, mix: 0.35, tempo: nil),
         // Dotted eighth at the tempo of the original recording, with the repeats almost as loud as the picked notes.
         DelayPreset(name: "Take It All", beats: 0.75, seconds: 0, feedback: 0.35, tone: 6000, mix: 0.5, tempo: 152),
+        // The intro of "Welcome to the Jungle" by Guns N' Roses: the original delay unit was set to 318 ms with five to six repeats, as loud as the picked notes.
+        DelayPreset(name: "Jungle", beats: 0, seconds: 0.318, feedback: 0.45, tone: 6000, mix: 0.5, tempo: nil),
     ]
 }
