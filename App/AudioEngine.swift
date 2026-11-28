@@ -27,6 +27,7 @@ final class AudioEngine {
     private var file: AVAudioFile?
     private var configurationObserver: NSObjectProtocol?
     private var starting = false
+    private var taps: [Date] = []
 
     init() {
         MixerAudioUnit.register()
@@ -71,6 +72,16 @@ final class AudioEngine {
 
     func toggleRecording() {
         if recordingSince == nil { startRecording() } else { stopRecording() }
+    }
+
+    /// Sets the tempo from the time between the last taps. A pause of more than 2 seconds starts a new count.
+    func tapTempo() {
+        let now = Date.now
+        if let last = taps.last, now.timeIntervalSince(last) > 2 { taps = [] }
+        taps = (taps + [now]).suffix(5)
+        guard let first = taps.first, taps.count > 1 else { return }
+        let beat = now.timeIntervalSince(first) / Double(taps.count - 1)
+        settings.tempo = Float(min(max((60 / beat).rounded(), 40), 240))
     }
 
     private func restart() {
@@ -132,11 +143,19 @@ final class AudioEngine {
             strip.muted = values.muted
             strip.reverbSend = values.reverb
             strip.presetIndex = values.preset
+            strip.drive = values.drive.value
+            strip.chorus = values.chorus.value
+            strip.tremolo = values.tremolo.value
+            strip.delay = values.delay.value
+            strip.delayPreset = values.delayPreset
+            strip.tempo = settings.tempo
         }
         mixer.voice.pitchCorrection = settings.pitchCorrection
         mixer.voice.corrector?.key = settings.key
         mixer.voice.corrector?.scale = Scale(rawValue: settings.scale) ?? .major
         mixer.voice.corrector?.retuneTime = settings.retuneTime
+        mixer.voice.corrector?.harmonySteps = settings.harmonySteps
+        mixer.voice.corrector?.harmonyLevel = settings.harmonyLevel
         mixer.stereo = settings.stereo
     }
 

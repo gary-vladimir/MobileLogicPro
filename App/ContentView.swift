@@ -18,10 +18,19 @@ struct ContentView: View {
                     StripControls(strip: $audio.settings.voice, presets: Preset.voice)
                     Divider()
                     PitchControls(audio: audio)
+                    Divider()
+                    EffectRow(title: "Chorus", effect: $audio.settings.voice.chorus)
+                    DelayControls(title: "Echo", strip: $audio.settings.voice, tempo: $audio.settings.tempo)
                 }
                 Card(title: "Guitar", tint: .teal, muted: $audio.settings.guitar.muted, level: { audio.mixer?.guitar.level ?? 0 }) {
                     StripControls(strip: $audio.settings.guitar, presets: Preset.guitar)
+                    Divider()
+                    EffectRow(title: "Drive", effect: $audio.settings.guitar.drive)
+                    EffectRow(title: "Chorus", effect: $audio.settings.guitar.chorus)
+                    EffectRow(title: "Tremolo", effect: $audio.settings.guitar.tremolo)
+                    DelayControls(title: "Delay", strip: $audio.settings.guitar, tempo: $audio.settings.tempo)
                 }
+                TempoCard(audio: audio)
                 OutputCard(audio: audio)
             }
             .padding()
@@ -63,12 +72,15 @@ private struct Card<Content: View>: View {
             HStack(spacing: 12) {
                 Text(title).font(.headline).foregroundStyle(tint)
                 Meter(level: level, tint: tint)
-                Button(muted ? "Muted" : "Mute") { muted.toggle() }
-                    .font(.caption.bold())
-                    .foregroundStyle(muted ? .black : .white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(muted ? Color.red : Color.white.opacity(0.15), in: Capsule())
+                // The style is inside the label, so the full shape reacts to a tap, not only the text.
+                Button { muted.toggle() } label: {
+                    Text(muted ? "Muted" : "Mute")
+                        .font(.caption.bold())
+                        .foregroundStyle(muted ? .black : .white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(muted ? Color.red : Color.white.opacity(0.15), in: Capsule())
+                }
             }
             content
         }
@@ -136,6 +148,83 @@ private struct StripControls: View {
     }
 }
 
+/// One effect: a button that turns it on or off, and a slider for its amount.
+private struct EffectRow: View {
+    let title: String
+    @Binding var effect: Settings.Effect
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button { effect.on.toggle() } label: {
+                Text(title)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(effect.on ? .black : .white)
+                    .frame(width: 84, height: 36)
+                    .background(effect.on ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.white.opacity(0.12)), in: RoundedRectangle(cornerRadius: 8))
+            }
+            Slider(value: $effect.amount, in: 0...1)
+                .disabled(!effect.on)
+                .opacity(effect.on ? 1 : 0.4)
+        }
+    }
+}
+
+/// The delay effect with its preset menu.
+private struct DelayControls: View {
+    let title: String
+    @Binding var strip: Settings.Strip
+    @Binding var tempo: Float
+
+    var body: some View {
+        EffectRow(title: title, effect: $strip.delay)
+        if strip.delay.on {
+            HStack {
+                Text("\(title) preset").font(.subheadline)
+                Spacer()
+                Picker("\(title) preset", selection: preset) {
+                    ForEach(DelayPreset.all.indices, id: \.self) { Text(DelayPreset.all[$0].name).tag($0) }
+                }
+                .pickerStyle(.menu)
+            }
+        }
+    }
+
+    /// A new preset also sets its recommended level. A preset made for one song also sets the tempo of the song.
+    private var preset: Binding<Int> {
+        Binding { strip.delayPreset } set: { index in
+            let preset = DelayPreset.all[index]
+            strip.delayPreset = index
+            strip.delay.amount = preset.mix
+            if let songTempo = preset.tempo { tempo = songTempo }
+        }
+    }
+}
+
+/// Tempo of the song, for the delay presets that are set in beats.
+private struct TempoCard: View {
+    @Bindable var audio: AudioEngine
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Stepper(value: $audio.settings.tempo, in: 40...240, step: 1) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Tempo").font(.headline).foregroundStyle(.purple)
+                    Text("\(Int(audio.settings.tempo)) BPM").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+            Button { audio.tapTempo() } label: {
+                Text("Tap")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(width: 72, height: 44)
+                    .background(Color.purple.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .padding()
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
 private struct PitchControls: View {
     @Bindable var audio: AudioEngine
 
@@ -143,20 +232,38 @@ private struct PitchControls: View {
         Toggle("Pitch correction", isOn: $audio.settings.pitchCorrection)
             .font(.subheadline)
         if audio.settings.pitchCorrection {
+            SliderRow(title: "Retune speed", label: "\(Int(audio.settings.retuneTime * 1000)) ms", value: $audio.settings.retuneTime, range: 0...0.2)
+        }
+        HStack {
+            Text("Harmony").font(.subheadline)
+            Picker("Harmony", selection: $audio.settings.harmonySteps) {
+                Text("Off").tag(0)
+                Text("3rd up").tag(2)
+                Text("3rd down").tag(-2)
+                Text("5th up").tag(4)
+            }
+            .pickerStyle(.segmented)
+        }
+        if audio.settings.harmonySteps != 0 {
+            SliderRow(title: "Harmony level", label: "\(Int(audio.settings.harmonyLevel * 100)) %", value: $audio.settings.harmonyLevel, range: 0...1)
+        }
+        // Pitch correction and harmony use the same key and scale.
+        if audio.settings.pitchCorrection || audio.settings.harmonySteps != 0 {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
                 ForEach(0..<12, id: \.self) { key in
-                    Button(Tuning.noteNames[key]) { audio.settings.key = key }
-                        .font(.subheadline.bold())
-                        .foregroundStyle(audio.settings.key == key ? .black : .white)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(audio.settings.key == key ? Color.orange : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    Button { audio.settings.key = key } label: {
+                        Text(Tuning.noteNames[key])
+                            .font(.subheadline.bold())
+                            .foregroundStyle(audio.settings.key == key ? .black : .white)
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                            .background(audio.settings.key == key ? Color.orange : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    }
                 }
             }
             Picker("Scale", selection: $audio.settings.scale) {
                 ForEach(Scale.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
             }
             .pickerStyle(.segmented)
-            SliderRow(title: "Retune speed", label: "\(Int(audio.settings.retuneTime * 1000)) ms", value: $audio.settings.retuneTime, range: 0...0.2)
             PitchReadout(corrector: audio.mixer?.voice.corrector)
         }
     }
