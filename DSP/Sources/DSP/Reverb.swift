@@ -9,42 +9,40 @@ public final class Reverb {
 
     private let feedback: Float = 0.84
     private let damping: Float = 0.2
-    private var memory: UnsafeMutablePointer<Float>?
+    private let memory: UnsafeMutablePointer<Float>
     private let start = UnsafeMutablePointer<Int>.allocate(capacity: lineCount)
     private let length = UnsafeMutablePointer<Int>.allocate(capacity: lineCount)
     private let position = UnsafeMutablePointer<Int>.allocate(capacity: lineCount)
     private let lowPass = UnsafeMutablePointer<Float>.allocate(capacity: lineCount)
 
-    public init() {}
-
     deinit {
-        memory?.deallocate()
+        memory.deallocate()
         start.deallocate(); length.deallocate(); position.deallocate(); lowPass.deallocate()
     }
 
-    /// Allocates the delay lines. Call before `process` and never from the audio thread.
-    public func prepare(sampleRate: Float) {
+    public init(sampleRate: Float) {
         let scale = sampleRate / 44100
-        var total = 0
-        var line = 0
+        var lengths: [Int] = []
         for side in 0..<2 {
             for base in Self.combLengths + Self.allpassLengths {
-                start[line] = total
-                length[line] = Int(Float(base + side * Self.stereoSpread) * scale)
-                position[line] = 0
-                lowPass[line] = 0
-                total += length[line]
-                line += 1
+                lengths.append(Int(Float(base + side * Self.stereoSpread) * scale))
             }
         }
-        memory?.deallocate()
+        let total = lengths.reduce(0, +)
         memory = .allocate(capacity: total)
-        memory!.initialize(repeating: 0, count: total)
+        memory.initialize(repeating: 0, count: total)
+        var offset = 0
+        for (line, count) in lengths.enumerated() {
+            start[line] = offset
+            length[line] = count
+            position[line] = 0
+            lowPass[line] = 0
+            offset += count
+        }
     }
 
     @inline(__always)
     public func process(_ x: Float) -> (left: Float, right: Float) {
-        guard let memory else { return (0, 0) }
         let input = x * 0.015
         let combs = Self.combLengths.count, perSide = Self.lineCount / 2
         var out: (Float, Float) = (0, 0)
@@ -66,7 +64,7 @@ public final class Reverb {
                 position[line] = position[line] + 1 == length[line] ? 0 : position[line] + 1
                 sum = delayed - sum
             }
-            if side == 0 { out.0 = sum * 3 } else { out.1 = sum * 3 }
+            if side == 0 { out.0 = sum * 7 } else { out.1 = sum * 7 }
         }
         return out
     }

@@ -32,8 +32,7 @@ import Testing
 }
 
 @Test func reverbTailDecaysAndIsStereo() {
-    let reverb = Reverb()
-    reverb.prepare(sampleRate: sampleRate)
+    let reverb = Reverb(sampleRate: sampleRate)
     var energy = [Float](repeating: 0, count: 4)
     var difference: Float = 0
     for n in 0..<Int(2 * sampleRate) {
