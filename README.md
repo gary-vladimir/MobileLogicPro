@@ -87,16 +87,49 @@ On a simulator the app uses the microphone and the speakers of the Mac. Set Volu
 
 ## Install on the iPhone
 
-Xcode on the Mac installs the app. No paid developer account is needed.
+Xcode on the Mac installs the app through a USB-C cable. You need an Apple Account (the account that you use for iCloud and the App Store). No paid developer account is needed. The iPhone needs iOS 18 or later, and both devices need an internet connection during the installation. Each step starts with the device on which you do it.
 
-1. In Xcode, open Settings > Components and make sure the iOS platform is installed.
-2. Open `MobileLogicPro.xcodeproj`.
-3. Select the MobileLogicPro target, open Signing & Capabilities, and select your team (a free Apple ID works). If Xcode reports that the bundle identifier is not available, change it to a unique value.
-4. Connect the iPhone. On the iPhone, turn on Settings > Privacy & Security > Developer Mode.
-5. Select the iPhone as the run destination and press Run. The scheme runs the Release configuration, which the real-time audio code needs for speed.
-6. At the first start, trust the developer certificate on the iPhone in Settings > General > VPN & Device Management.
+### Prepare the Mac
 
-With a free Apple ID the app stops opening after 7 days. Repeat step 5 to renew it. Settings and recordings stay on the iPhone.
+Do these steps one time.
+
+1. Mac: open Xcode. In the menu bar, select Xcode > Settings, then the Components tab. If the iOS row shows a Get button, press it and wait until the download ends. The download is several gigabytes.
+2. Mac: in the same Settings window, select the Apple Accounts tab. Press the + button at the bottom left, select Apple Account, and sign in. Close the window.
+3. Mac: in the menu bar of Xcode, select File > Open, select `MobileLogicPro.xcodeproj` in the project folder, and press Open.
+4. Mac: in the left sidebar, press the folder icon at the top, then press the first row, MobileLogicPro, with the blue icon. In the middle of the window, under TARGETS, press MobileLogicPro. Press the Signing & Capabilities tab.
+5. Mac: make sure that Automatically manage signing is checked. In the Team menu, select your name followed by (Personal Team).
+6. Mac: if a red error under the Team menu reports that the bundle identifier is not available, change the Bundle Identifier field to a value that nobody else uses, for example `com.yourname.MobileLogicPro`. The error then goes away.
+
+### Prepare the iPhone
+
+Do these steps one time.
+
+1. iPhone: disconnect the interface. The iPhone has one USB-C port, so it connects to the Mac or to the interface, not to both.
+2. iPhone and Mac: connect the iPhone to the Mac with a USB-C cable.
+3. iPhone: unlock it. When it asks "Trust This Computer?", press Trust and enter the passcode of the iPhone.
+4. Mac: if macOS asks to allow the accessory to connect, press Allow.
+5. iPhone: open Settings > Privacy & Security and scroll to the bottom. Press Developer Mode and turn it on. Press Restart. The Developer Mode row exists only after the iPhone was connected to the Mac while Xcode was open.
+6. iPhone: after the restart, unlock it. When it asks to turn on Developer Mode, press Turn On and enter the passcode.
+
+### Install the app
+
+1. Mac: at the top center of the Xcode window, press the device name next to MobileLogicPro and select your iPhone from the list. The first time, Xcode prepares the iPhone for a few minutes. Wait until the message at the top no longer shows progress.
+2. iPhone: keep it unlocked.
+3. Mac: press the Run button (the triangle at the top left), or press Command-R. The build runs in the Release configuration, which the real-time audio code needs for speed.
+4. Mac: if macOS asks for a password so that codesign can use a key, enter the login password of the Mac and press Always Allow.
+5. Mac: wait until the top of the window shows "Build Succeeded". The app icon is now on the home screen of the iPhone. The first time, Xcode then reports that it cannot open the app because the developer is not trusted. That is expected. Press OK.
+6. iPhone: open Settings > General > VPN & Device Management. Under Developer App, press the row with your Apple Account. Press Trust, then Trust again.
+7. Mac: press Run again. The app opens on the iPhone.
+
+### Start the app the first time
+
+1. iPhone: disconnect the cable from the Mac. The app stays on the iPhone.
+2. iPhone: connect the interface, as in Hardware.
+3. iPhone: open MobileLogicPro and press the power button. When the iPhone asks for microphone access, press Allow. Without it, the app receives silence. To change the answer later, open Settings > Privacy & Security > Microphone.
+
+### Renew the app
+
+With a free Apple Account the app stops opening after 7 days. To renew it, connect the iPhone to the Mac, open the project in Xcode, and press Run. Settings, songs and recordings stay on the iPhone. Renew the app on the day before a gig.
 
 ## Status
 
