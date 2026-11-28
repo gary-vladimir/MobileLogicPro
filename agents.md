@@ -8,7 +8,7 @@ the most important rules to be followed by all LLMs during all sessions are:
 6. regularly commit, we like to have the git history tell the story for the project. When you commit don't add co-author information.
 7. at all times you should ask yourself: "is this ACTUALLY needed?" if it's not actually needed it's best not to include it since we can allways add it much later.
 8. at all times the documentation for this project should be up to date. all .md files are up to date.
-9. Code never runs on the host laptop. All code runs in Docker, inside the .devcontainer. Exception: build.py runs in the Blender application of the host laptop.
+9. Code never runs on the host laptop. All code runs in Docker, inside the .devcontainer. Exception: the iOS app builds and runs with Xcode on the host laptop.
 10. Never reference commit ids in conversations or in .md files.
 11. All documentation should be self contained, this means that a reader may always read any documentation related text without the need of an external file or an external context file.
 12. all .md docs are super concise, we want to avoid having unnecessary words such as "ratified". follow the follwing Cleaning rules:
