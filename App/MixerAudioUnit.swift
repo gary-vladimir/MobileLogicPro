@@ -1,0 +1,119 @@
+import AVFoundation
+import DSP
+
+/// Audio unit that runs the DSP mixer inside AVAudioEngine. Input channel 1 is the microphone and input channel 2 is the guitar. The output is always stereo.
+final class MixerAudioUnit: AUAudioUnit {
+    static let description = AudioComponentDescription(
+        componentType: kAudioUnitType_Effect,
+        componentSubType: fourCharCode("mixr"),
+        componentManufacturer: fourCharCode("MLPr"),
+        componentFlags: 0,
+        componentFlagsMask: 0
+    )
+
+    static func register() {
+        AUAudioUnit.registerSubclass(MixerAudioUnit.self, as: description, name: "MobileLogicPro: Mixer", version: 1)
+    }
+
+    /// Set before the engine starts. The audio thread reads it.
+    var mixer: Mixer? {
+        get { state.mixer }
+        set { state.mixer = newValue }
+    }
+
+    /// Memory shared with the render block. The render block must not capture `self`.
+    private final class State {
+        var mixer: Mixer?
+        var channels = 0
+        var capacity = 0
+        var input: UnsafeMutablePointer<Float>?
+        var output: UnsafeMutablePointer<Float>?
+        var inputList: UnsafeMutableAudioBufferListPointer?
+
+        func allocate(channels: Int, capacity: Int) {
+            release()
+            self.channels = channels
+            self.capacity = capacity
+            input = .allocate(capacity: channels * capacity)
+            output = .allocate(capacity: 2 * capacity)
+            inputList = AudioBufferList.allocate(maximumBuffers: channels)
+        }
+
+        func release() {
+            input?.deallocate()
+            output?.deallocate()
+            if let inputList { free(inputList.unsafeMutablePointer) }
+            input = nil
+            output = nil
+            inputList = nil
+        }
+
+        deinit { release() }
+    }
+
+    private let state = State()
+    private var inputBusArray: AUAudioUnitBusArray!
+    private var outputBusArray: AUAudioUnitBusArray!
+
+    override init(componentDescription: AudioComponentDescription, options: AudioComponentInstantiationOptions = []) throws {
+        try super.init(componentDescription: componentDescription, options: options)
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
+        inputBusArray = AUAudioUnitBusArray(audioUnit: self, busType: .input, busses: [try AUAudioUnitBus(format: format)])
+        outputBusArray = AUAudioUnitBusArray(audioUnit: self, busType: .output, busses: [try AUAudioUnitBus(format: format)])
+        maximumFramesToRender = 4096
+    }
+
+    override var inputBusses: AUAudioUnitBusArray { inputBusArray }
+    override var outputBusses: AUAudioUnitBusArray { outputBusArray }
+
+    /// Pairs of input and output channel counts: mono or stereo in, stereo out.
+    override var channelCapabilities: [NSNumber]? { [1, 2, 2, 2] }
+
+    override func allocateRenderResources() throws {
+        try super.allocateRenderResources()
+        state.allocate(channels: Int(inputBusArray[0].format.channelCount), capacity: Int(maximumFramesToRender))
+    }
+
+    override func deallocateRenderResources() {
+        super.deallocateRenderResources()
+        state.release()
+    }
+
+    override var internalRenderBlock: AUInternalRenderBlock {
+        let state = self.state
+        return { _, timestamp, frameCount, _, outputData, _, pullInput in
+            let frames = Int(frameCount)
+            guard let pullInput, let mixer = state.mixer, let input = state.input, let output = state.output,
+                  let inputList = state.inputList, frames <= state.capacity else { return kAudioUnitErr_Uninitialized }
+
+            let byteSize = UInt32(frames * MemoryLayout<Float>.size)
+            for channel in 0..<state.channels {
+                inputList[channel] = AudioBuffer(mNumberChannels: 1, mDataByteSize: byteSize, mData: input + channel * state.capacity)
+            }
+            var flags = AudioUnitRenderActionFlags()
+            let status = pullInput(&flags, timestamp, frameCount, 0, inputList.unsafeMutablePointer)
+            guard status == noErr else { return status }
+
+            let outputs = UnsafeMutableAudioBufferListPointer(outputData)
+            guard outputs.count == 2 else { return kAudioUnitErr_FormatNotSupported }
+            for channel in 0..<2 where outputs[channel].mData == nil {
+                outputs[channel].mData = UnsafeMutableRawPointer(output + channel * state.capacity)
+            }
+            // The upstream node may replace the buffer pointers, so read them back from the list.
+            let voice = inputList[0].mData?.assumingMemoryBound(to: Float.self)
+            let guitar = state.channels > 1 ? inputList[1].mData?.assumingMemoryBound(to: Float.self) : nil
+            mixer.process(
+                voice: voice,
+                guitar: guitar,
+                left: outputs[0].mData!.assumingMemoryBound(to: Float.self),
+                right: outputs[1].mData!.assumingMemoryBound(to: Float.self),
+                count: frames
+            )
+            return noErr
+        }
+    }
+}
+
+private func fourCharCode(_ text: String) -> FourCharCode {
+    text.utf8.reduce(0) { $0 << 8 | FourCharCode($1) }
+}

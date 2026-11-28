@@ -10,7 +10,7 @@ public struct Preset: Sendable {
     static let flat = Preset(name: "Flat", highPass: 20, lowShelf: (200, 0), peak: (1000, 0), highShelf: (8000, 0), compressor: (0, 1, 0))
 
     public static let voice = [
-        Preset(name: "Clean Natural", highPass: 90, lowShelf: (200, -2), peak: (3000, 2), highShelf: (10000, 2), compressor: (-18, 3, 3)),
+        Preset(name: "Natural", highPass: 90, lowShelf: (200, -2), peak: (3000, 2), highShelf: (10000, 2), compressor: (-18, 3, 3)),
         Preset(name: "Warm", highPass: 80, lowShelf: (200, 2), peak: (2500, -1.5), highShelf: (9000, -1), compressor: (-18, 3, 3)),
         Preset(name: "Bright", highPass: 110, lowShelf: (250, -3), peak: (4500, 3), highShelf: (10000, 4), compressor: (-20, 4, 4)),
         flat,

@@ -1,0 +1,173 @@
+import AVFoundation
+import DSP
+import Observation
+import UIKit
+
+/// Owns the audio session, the engine graph (input -> mixer audio unit -> output) and the recorder.
+@MainActor
+@Observable
+final class AudioEngine {
+    var settings = Settings.load() {
+        didSet {
+            apply()
+            settings.save()
+        }
+    }
+
+    private(set) var running = false
+    /// Input and output device names, sample rate and latency.
+    private(set) var route = "Stopped"
+    private(set) var message: String?
+    private(set) var recordingSince: Date?
+    /// The meters read levels from the mixer. nil when the engine is stopped.
+    private(set) var mixer: Mixer?
+
+    private var engine = AVAudioEngine()
+    private var unit: AVAudioUnit?
+    private var file: AVAudioFile?
+    private var configurationObserver: NSObjectProtocol?
+
+    init() {
+        MixerAudioUnit.register()
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard type == AVAudioSession.InterruptionType.ended.rawValue else { return }
+            MainActor.assumeIsolated { self?.restart() }
+        }
+    }
+
+    func start() {
+        Task {
+            guard await AVAudioApplication.requestRecordPermission() else {
+                message = "Microphone access is off. Turn it on in Settings > Privacy > Microphone."
+                return
+            }
+            do {
+                try await startEngine()
+                message = nil
+            } catch {
+                stop()
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    func stop() {
+        stopRecording()
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        configurationObserver = nil
+        engine.stop()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        UIApplication.shared.isIdleTimerDisabled = false
+        mixer = nil
+        unit = nil
+        running = false
+        route = "Stopped"
+    }
+
+    func toggleRecording() {
+        if recordingSince == nil { startRecording() } else { stopRecording() }
+    }
+
+    private func restart() {
+        guard running else { return }
+        stop()
+        start()
+    }
+
+    private func startEngine() async throws {
+        let session = AVAudioSession.sharedInstance()
+        // Measurement mode turns off the system voice processing of the built-in microphone.
+        try session.setCategory(.playAndRecord, mode: .measurement)
+        try session.setPreferredSampleRate(48000)
+        try session.setPreferredIOBufferDuration(128.0 / 48000)
+        try session.setActive(true)
+        // Without this request iOS can open a USB interface with one channel only.
+        try? session.setPreferredInputNumberOfChannels(min(2, session.maximumInputNumberOfChannels))
+        try? session.setPreferredOutputNumberOfChannels(min(2, session.maximumOutputNumberOfChannels))
+
+        // A new engine reads the format of the current input device.
+        engine = AVAudioEngine()
+        let inputFormat = engine.inputNode.outputFormat(forBus: 0)
+        guard inputFormat.channelCount > 0, inputFormat.sampleRate > 0,
+              let outputFormat = AVAudioFormat(standardFormatWithSampleRate: inputFormat.sampleRate, channels: 2) else {
+            throw NSError(domain: "MobileLogicPro", code: 1, userInfo: [NSLocalizedDescriptionKey: "No audio input found."])
+        }
+        let unit = try await AVAudioUnit.instantiate(with: MixerAudioUnit.description, options: [])
+        guard let audioUnit = unit.auAudioUnit as? MixerAudioUnit else {
+            throw NSError(domain: "MobileLogicPro", code: 2, userInfo: [NSLocalizedDescriptionKey: "The mixer audio unit did not load."])
+        }
+        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate))
+        audioUnit.mixer = mixer
+        self.mixer = mixer
+        self.unit = unit
+        engine.attach(unit)
+        engine.connect(engine.inputNode, to: unit, format: inputFormat)
+        engine.connect(unit, to: engine.mainMixerNode, format: outputFormat)
+        running = true
+        apply()
+        try engine.start()
+        // Posted when the interface is connected or disconnected.
+        configurationObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.restart() }
+        }
+
+        UIApplication.shared.isIdleTimerDisabled = true
+        let input = session.currentRoute.inputs.first?.portName ?? "No input"
+        let output = session.currentRoute.outputs.first?.portName ?? "No output"
+        let latency = (session.inputLatency + session.outputLatency + session.ioBufferDuration) * 1000
+        route = "\(input) (\(inputFormat.channelCount) ch) -> \(output), \(Int(inputFormat.sampleRate / 1000)) kHz, \(Int(latency.rounded())) ms"
+    }
+
+    private func apply() {
+        guard running, let mixer else { return }
+        engine.mainMixerNode.outputVolume = settings.master
+        for (strip, values) in [(mixer.voice, settings.voice), (mixer.guitar, settings.guitar)] {
+            strip.gain = values.gain
+            strip.muted = values.muted
+            strip.reverbSend = values.reverb
+            strip.presetIndex = values.preset
+        }
+        mixer.voice.pitchCorrection = settings.pitchCorrection
+        mixer.voice.corrector?.key = settings.key
+        mixer.voice.corrector?.scale = Scale(rawValue: settings.scale) ?? .major
+        mixer.voice.corrector?.retuneTime = settings.retuneTime
+        mixer.stereo = settings.stereo
+    }
+
+    private func startRecording() {
+        guard let unit else { return }
+        let format = unit.outputFormat(forBus: 0)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        let url = URL.documentsDirectory.appending(path: "Gig \(formatter.string(from: .now)).m4a")
+        do {
+            let file = try AVAudioFile(forWriting: url, settings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: format.sampleRate,
+                AVNumberOfChannelsKey: 2,
+                AVEncoderBitRateKey: 192_000,
+            ])
+            Self.installTap(on: unit, format: format, file: file)
+            self.file = file
+            recordingSince = .now
+        } catch {
+            message = "Recording did not start: \(error.localizedDescription)"
+        }
+    }
+
+    private func stopRecording() {
+        guard recordingSince != nil else { return }
+        unit?.removeTap(onBus: 0)
+        file?.close()
+        file = nil
+        recordingSince = nil
+    }
+
+    /// nonisolated because the tap block runs on an audio thread, not on the main actor.
+    private nonisolated static func installTap(on node: AVAudioNode, format: AVAudioFormat, file: AVAudioFile) {
+        node.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+            try? file.write(from: buffer)
+        }
+    }
+}

@@ -77,7 +77,7 @@ private func maxDifference(_ a: [Float], _ b: [Float]) -> Float {
         mixer.voice.presetIndex = index
         levels.append(dB(rms(render(mixer, voice: input, guitar: nil).left) / rms(input)))
     }
-    // Order: Clean Natural, Warm, Bright, Flat. Bright has the most treble, Warm the least.
+    // Order: Natural, Warm, Bright, Flat. Bright has the most treble, Warm the least.
     #expect(levels[2] > levels[0] && levels[0] > levels[1])
     #expect(abs(levels[3]) < 0.2)
 }
