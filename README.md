@@ -1,10 +1,53 @@
 # MobileLogicPro
 
-A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes a microphone and a guitar from a USB audio interface, adds effects, and sends the mix to a speaker.
+A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes a microphone and a guitar from a USB audio interface, adds effects in real time, sends the mix to a speaker, and can record the mix.
+
+## Hardware
+
+1. Connect the microphone to input 1 of the Behringer UMC202HD interface. A condenser microphone needs the +48 V switch on.
+2. Connect the guitar to input 2.
+3. Connect the main output of the interface to the Alto TS410 speaker.
+4. Connect the USB port of the interface to the USB-C port of the iPhone.
+5. Turn off the DIRECT MONITOR button on the interface. When it is on, the speaker also plays the unprocessed inputs.
+
+The interface takes its power from the iPhone. If the interface does not start, or stops when +48 V is on, connect it through a powered USB-C hub.
+
+## Signal path
+
+```
+input 1 (voice)  -> pitch correction -> EQ -> compressor -> level --+--> limiter -> volume -> output
+input 2 (guitar) ---------------------> EQ -> compressor -> level --+
+each level output -> reverb send -> shared reverb ------------------+
+```
+
+The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level.
+
+## Glossary
+
+- Interface: the USB audio device that connects the microphone, the guitar and the speaker to the iPhone.
+- Channel strip: the processing chain of one input. The app has two: Voice and Guitar.
+- Preset: the EQ and compressor settings of a channel strip. Each channel strip has Natural, Warm, Bright and Flat. Flat applies no EQ and no compression.
+- Pitch correction: moves each sung note to the nearest note of the selected key and scale.
+- Retune speed: the time pitch correction takes to reach the target note. 0 ms gives the hard robotic effect, 30 ms sounds natural, higher values keep vibrato.
+- Reverb send: how much of a channel strip goes to the shared reverb.
+- Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT label turns red when it works.
+- Mono: both outputs of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
+- Audio unit: an audio processing component that iOS runs on the real-time audio thread.
+
+## Use
+
+1. Open the app and press the power button. The header shows the input device, the output device, the sample rate and the input-to-output latency of the interface.
+2. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
+3. For pitch correction, select the key and the scale of the song. The readout shows the target note and the distance of the sung note from it in cents (1 cent is 1/100 of a semitone). Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
+4. Press Record to record the mix. Press it again to stop. Recordings are AAC files in the Files app, under On My iPhone, in the MobileLogicPro folder.
+
+The app saves all settings and restores them at the next start. The screen stays on while audio runs, and audio continues when the screen is locked. Turn on Airplane Mode at a gig: a phone call interrupts audio.
 
 ## Layout
 
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings.
 - `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker.
+- `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
 - `about.md`: the original goal and hardware description.
 - `agents.md`: rules for LLM sessions.
@@ -17,12 +60,27 @@ Run the DSP tests in Docker from the repository root:
 docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 ```
 
+The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction, the presets, mono and stereo output, and processing speed.
+
+Check that the app compiles, without a simulator or a device:
+
+```bash
+xcodebuild -project MobileLogicPro.xcodeproj -target MobileLogicPro -sdk iphonesimulator -configuration Debug SYMROOT=/tmp/MobileLogicPro-build build
+```
+
+## Install on the iPhone
+
+Xcode on the Mac installs the app. No paid developer account is needed.
+
+1. In Xcode, open Settings > Components and make sure the iOS platform is installed.
+2. Open `MobileLogicPro.xcodeproj`.
+3. Select the MobileLogicPro target, open Signing & Capabilities, and select your team (a free Apple ID works). If Xcode reports that the bundle identifier is not available, change it to a unique value.
+4. Connect the iPhone. On the iPhone, turn on Settings > Privacy & Security > Developer Mode.
+5. Select the iPhone as the run destination and press Run. The scheme runs the Release configuration, which the real-time audio code needs for speed.
+6. At the first start, trust the developer certificate on the iPhone in Settings > General > VPN & Device Management.
+
+With a free Apple ID the app stops opening after 7 days. Repeat step 5 to renew it. Settings and recordings stay on the iPhone.
+
 ## Status
 
-| Part | State |
-| --- | --- |
-| EQ filter (`Biquad`) | done |
-| Compressor, reverb, limiter | done |
-| Pitch correction | done |
-| Channel strips, presets, mixer | done |
-| iOS app | not started |
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. The app is not yet tested with live audio on a simulator or on the iPhone with the interface.
