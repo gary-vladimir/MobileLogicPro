@@ -36,3 +36,43 @@ import Testing
     let slapback = presets.first { $0.name == "Slapback" }!
     #expect(slapback.time(tempo: 60) == slapback.time(tempo: 180))
 }
+
+@Test func chorusAddsMovingCopy() {
+    let input = sine(440, seconds: 2)
+    let dry = Chorus(sampleRate: sampleRate)
+    #expect(input.map { dry.process($0, amount: 0) } == input)
+    let chorus = Chorus(sampleRate: sampleRate)
+    let output = input.map { chorus.process($0, amount: 1) }
+    // The copy moves in and out of phase with the input, so the level changes over time.
+    let windows = stride(from: 48000, to: 96000, by: 2400).map { start in
+        sqrtf(output[start..<start + 2400].reduce(0) { $0 + $1 * $1 } / 2400)
+    }
+    #expect(windows.max()! > 1.5 * windows.min()!)
+    #expect(output.allSatisfy { abs($0) <= 1.01 })
+}
+
+@Test func tremoloMovesVolumeByDepth() {
+    var tremolo = Tremolo()
+    tremolo.set(sampleRate: sampleRate)
+    let output = (0..<48000).map { _ in tremolo.process(1, depth: 0.6) }
+    #expect(abs(output.max()! - 1) < 0.01)
+    #expect(abs(output.min()! - 0.4) < 0.01)
+    var off = Tremolo()
+    off.set(sampleRate: sampleRate)
+    #expect(off.process(0.5, depth: 0) == 0.5)
+}
+
+@Test func driveAddsHarmonicsAndLimitsLevel() {
+    var drive = Drive()
+    drive.set(sampleRate: sampleRate)
+    let input = sine(220, seconds: 1, amplitude: 0.5)
+    let output = input.map { drive.process($0, amount: 0.5) }
+    #expect(amplitude(of: 660, in: input) < 0.001)
+    #expect(amplitude(of: 660, in: output) > 0.2 * amplitude(of: 220, in: output))
+    #expect(output.allSatisfy { abs($0) < 0.5 })
+    // A quiet input stays quieter than a loud input.
+    var quietDrive = Drive()
+    quietDrive.set(sampleRate: sampleRate)
+    let quiet = sine(220, seconds: 1, amplitude: 0.01).map { quietDrive.process($0, amount: 0.5) }
+    #expect(rms(quiet) < rms(output))
+}

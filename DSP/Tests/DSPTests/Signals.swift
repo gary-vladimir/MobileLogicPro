@@ -23,3 +23,15 @@ func rms(_ x: [Float]) -> Float {
 }
 
 func dB(_ ratio: Float) -> Float { 20 * log10f(ratio) }
+
+/// Amplitude of one frequency in the second half of the signal.
+func amplitude(of frequency: Float, in x: [Float]) -> Float {
+    let tail = Array(x[(x.count / 2)...])
+    var re: Float = 0, im: Float = 0
+    for (n, sample) in tail.enumerated() {
+        let phase = 2 * Float.pi * frequency * Float(n) / sampleRate
+        re += sample * cosf(phase)
+        im += sample * sinf(phase)
+    }
+    return 2 * sqrtf(re * re + im * im) / Float(tail.count)
+}
