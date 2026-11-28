@@ -90,3 +90,38 @@ func detectorFindsPitch(frequency: Float) {
     let moved = detect(voiceLike(236).map { inC.process($0) })
     #expect(abs(cents(moved, from: 246.94)) < 6)
 }
+
+@Test func stepMovesAlongScale() {
+    #expect(Tuning.step(60, by: 2, key: 0, scale: .major) == 64)
+    #expect(Tuning.step(62, by: 2, key: 0, scale: .major) == 65)
+    #expect(Tuning.step(60, by: 4, key: 0, scale: .major) == 67)
+    #expect(Tuning.step(60, by: -2, key: 0, scale: .major) == 57)
+    #expect(Tuning.step(57, by: 2, key: 9, scale: .minor) == 60)
+    #expect(Tuning.step(60, by: 0, key: 0, scale: .major) == 60)
+}
+
+@Test(arguments: [(2, 261.63), (-2, 174.61), (4, 329.63)] as [(Int, Float)])
+func harmonyAddsVoiceInKey(steps: Int, frequency: Float) {
+    // A3 in C major: the third above is C4, the third below is F3, the fifth above is E4.
+    let input = voiceLike(220, seconds: 2)
+    let plain = PitchCorrector(sampleRate: sampleRate)
+    let withoutHarmony = input.map { plain.process($0, correct: false) }
+    #expect(withoutHarmony == input)
+    let corrector = PitchCorrector(sampleRate: sampleRate)
+    corrector.harmonySteps = steps
+    corrector.harmonyLevel = 0.5
+    let output = input.map { corrector.process($0, correct: false) }
+    let sung = amplitude(of: 220, in: input)
+    #expect(amplitude(of: frequency, in: input) < 0.05 * sung)
+    #expect(amplitude(of: frequency, in: output) > 0.3 * sung)
+    #expect(amplitude(of: frequency, in: output) < 0.7 * sung)
+}
+
+@Test func harmonyIsSilentWithoutPitch() {
+    let corrector = PitchCorrector(sampleRate: sampleRate)
+    corrector.harmonySteps = 2
+    var generator = SystemRandomNumberGenerator()
+    let noise = (0..<48000).map { _ in Float.random(in: -0.1...0.1, using: &generator) }
+    let output = noise.map { corrector.process($0, correct: false) }
+    #expect(abs(rms(output) - rms(noise)) < 0.05 * rms(noise))
+}

@@ -38,6 +38,15 @@ public enum Tuning {
         scale.mask & (1 << (((note - key) % 12 + 12) % 12)) != 0
     }
 
+    /// The note that is `steps` scale notes above `note`, or below it when `steps` is negative. 2 steps is a third, 4 steps is a fifth.
+    public static func step(_ note: Int, by steps: Int, key: Int, scale: Scale) -> Int {
+        var result = note
+        for _ in 0..<abs(steps) {
+            repeat { result += steps.signum() } while !contains(result, key: key, scale: scale)
+        }
+        return result
+    }
+
     /// Nearest note of the scale. Every note is at most one semitone away from a scale note.
     public static func snap(_ note: Float, key: Int, scale: Scale) -> Float {
         let nearest = Int(note.rounded())

@@ -1,12 +1,16 @@
 import Foundation
 
-/// Moves a sung note to the nearest note of a key and scale.
+/// Moves a sung note to the nearest note of a key and scale, and can add a harmony voice in the same key and scale.
 public final class PitchCorrector {
     /// 0 for C up to 11 for B.
     public var key = 0
     public var scale = Scale.major
     /// Seconds to reach the target note. 0 gives the hard robotic effect, 0.03 sounds natural, larger values keep vibrato.
     public var retuneTime: Float = 0.03
+    /// Scale notes from the sung note to the harmony voice: 2 is a third above, -2 is a third below, 4 is a fifth above. 0 turns the harmony voice off. With the chromatic scale the harmony voice uses the major scale.
+    public var harmonySteps = 0
+    /// Level of the harmony voice relative to the sung voice, 0 to 1.
+    public var harmonyLevel: Float = 0.5
     /// Detected MIDI note with fraction. 0 means no pitch.
     public private(set) var note: Float = 0
     /// Scale note the voice is moved to.
@@ -15,20 +19,33 @@ public final class PitchCorrector {
     private let sampleRate: Float
     private let detector: PitchDetector
     private let shifter: PitchShifter
+    private let harmonyShifter: PitchShifter
     private var correction: Float = 0
     private var ratio: Float = 1
     private var period: Float = 0
+    private var harmonyShift: Float = 0
+    private var harmonyRatio: Float = 1
+    private var harmonyGain: Float = 0
 
     public init(sampleRate: Float) {
         self.sampleRate = sampleRate
         detector = PitchDetector(sampleRate: sampleRate)
         shifter = PitchShifter(sampleRate: sampleRate)
+        harmonyShifter = PitchShifter(sampleRate: sampleRate)
     }
 
+    /// `correct` false leaves the sung voice unchanged. Pitch detection and the harmony voice still work.
     @inline(__always)
-    public func process(_ x: Float) -> Float {
+    public func process(_ x: Float, correct: Bool = true) -> Float {
         if detector.push(x) { update() }
-        return shifter.process(x, ratio: ratio, period: period)
+        var y = correct ? shifter.process(x, ratio: ratio, period: period) : x
+        if harmonySteps != 0 || harmonyGain > 0.0001 {
+            // The shifter needs the period of the voice, so the harmony voice is silent when the input has no pitch.
+            let voiced = harmonySteps != 0 && period > 0
+            harmonyGain += ((voiced ? harmonyLevel : 0) - harmonyGain) * 0.002
+            y += harmonyGain * harmonyShifter.process(x, ratio: period > 0 ? harmonyRatio : 1, period: period)
+        }
+        return y
     }
 
     private func update() {
@@ -52,5 +69,10 @@ public final class PitchCorrector {
         correction = min(max(correction, -2), 2)
         ratio = powf(2, correction / 12)
         period = sampleRate / frequency
+        if harmonySteps != 0 {
+            let harmonyNote = Tuning.step(target, by: harmonySteps, key: key, scale: scale == .chromatic ? .major : scale)
+            harmonyShift += (Float(harmonyNote) - note - harmonyShift) * blend
+            harmonyRatio = powf(2, harmonyShift / 12)
+        }
     }
 }
