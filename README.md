@@ -68,6 +68,8 @@ Check that the app compiles, without a simulator or a device:
 xcodebuild -project MobileLogicPro.xcodeproj -target MobileLogicPro -sdk iphonesimulator -configuration Debug SYMROOT=/tmp/MobileLogicPro-build build
 ```
 
+On a simulator the app uses the microphone and the speakers of the Mac. Set Volume to 0 before you press the power button: the speakers feed back into the microphone. At the first start, macOS asks for microphone access for the Simulator. Allow it and open the app again, because the app closes when the request waits longer than 9 seconds.
+
 ## Install on the iPhone
 
 Xcode on the Mac installs the app. No paid developer account is needed.
@@ -83,4 +85,4 @@ With a free Apple ID the app stops opening after 7 days. Repeat step 5 to renew 
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. The app is not yet tested with live audio on a simulator or on the iPhone with the interface.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, and records an AAC file. The app is not yet tested on the iPhone with the interface: the guitar input, the sound of the effects and the latency are not verified.
