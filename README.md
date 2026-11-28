@@ -15,9 +15,9 @@ The interface takes its power from the iPhone. If the interface does not start, 
 ## Signal path
 
 ```
-input 1 (voice)  -> pitch correction -> EQ -> compressor -> level --+--> limiter -> volume -> output
-input 2 (guitar) ---------------------> EQ -> compressor -> level --+
-each level output -> reverb send -> shared reverb ------------------+
+input 1 (voice)  -> pitch correction -> harmony -> EQ -> compressor -> chorus -> echo -> level --+--> limiter -> volume -> output
+input 2 (guitar) -> EQ -> compressor -> drive -> chorus -> tremolo -> delay -> level ------------+
+each level output -> reverb send -> shared reverb -----------------------------------------------+
 ```
 
 The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level.
@@ -29,6 +29,13 @@ The app records the signal after the limiter and before the volume control, so t
 - Preset: the EQ and compressor settings of a channel strip. Each channel strip has Natural, Warm, Bright and Flat. Flat applies no EQ and no compression.
 - Pitch correction: moves each sung note to the nearest note of the selected key and scale.
 - Retune speed: the time pitch correction takes to reach the target note. 0 ms gives the hard robotic effect, 30 ms sounds natural, higher values keep vibrato.
+- Harmony: adds a second voice a third above, a third below or a fifth above the sung note. The second voice uses only notes of the selected key and scale. With the Chromatic scale it uses the major scale. The second voice is silent on sounds without pitch, such as "s" and "t".
+- Drive: overdrive. It clips the signal softly, like an amplifier that is turned up too far.
+- Chorus: adds a copy of the signal with a slowly moving pitch, so one voice or guitar sounds like two.
+- Tremolo: moves the volume down and up 5 times per second.
+- Delay: repeats the signal after a set time. The Voice channel strip calls it Echo. When you turn the delay off, the last repeats fade out.
+- Tempo: the speed of the song in beats per minute (BPM).
+- Delay preset: the time, the number and the tone of the repeats. Slapback gives one repeat after 110 ms. Quarter repeats on every beat with a dark tone. Dotted 8th repeats after 3/4 of a beat, so picked eighth notes turn into a stream of sixteenth notes. Ambient gives many soft repeats. Take It All is the dotted eighth delay for the song "Take It All" by Hillsong United. All presets except Slapback follow the tempo.
 - Reverb send: how much of a channel strip goes to the shared reverb.
 - Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT label turns red when it works.
 - Mono: both outputs of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
@@ -38,8 +45,12 @@ The app records the signal after the limiter and before the volume control, so t
 
 1. Open the app and press the power button. The header shows the input device, the output device, the sample rate and the input-to-output latency of the interface.
 2. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
-3. For pitch correction, select the key and the scale of the song. The readout shows the target note and the distance of the sung note from it in cents (1 cent is 1/100 of a semitone). Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
-4. Press Record to record the mix. Press it again to stop. Recordings are AAC files in the Files app, under On My iPhone, in the MobileLogicPro folder.
+3. For pitch correction and harmony, select the key and the scale of the song. The readout shows the target note and the distance of the sung note from it in cents (1 cent is 1/100 of a semitone). Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
+4. Press the name of an effect to turn it on or off. The slider next to the name sets its amount.
+5. For a delay, select a delay preset and set the tempo of the song: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
+6. Press Record to record the mix. Press it again to stop. Recordings are AAC files in the Files app, under On My iPhone, in the MobileLogicPro folder.
+
+For "Take It All", turn on Delay on the Guitar channel strip and select the Take It All preset. The preset sets the tempo to 152 BPM, the tempo of the original recording in the key of B, so the repeat comes 296 ms after each note. Pick the riff in eighth notes. If the band plays at another tempo, press Tap in time with the drummer. Add Drive for the sound of an electric guitar. The level and the number of repeats are usual values for a dotted eighth delay, not values measured from the recording. Change the level with the delay slider.
 
 The app saves all settings and restores them at the next start. The screen stays on while audio runs, and audio continues when the screen is locked. Turn on Airplane Mode at a gig: a phone call interrupts audio.
 
@@ -60,7 +71,7 @@ Run the DSP tests in Docker from the repository root:
 docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 ```
 
-The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction, the presets, mono and stereo output, and processing speed.
+The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction, harmony, drive, chorus, tremolo, delay, the presets, mono and stereo output, and processing speed. Add `-c release` after `swift test` to measure the processing speed of an optimized build, which is the build that the app uses.
 
 Check that the app compiles, without a simulator or a device:
 
@@ -85,4 +96,4 @@ With a free Apple ID the app stops opening after 7 days. Repeat step 5 to renew 
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, and records an AAC file. The app is not yet tested on the iPhone with the interface: the guitar input, the sound of the effects and the latency are not verified.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records an AAC file, and runs with harmony and every effect on. The app is not yet tested on the iPhone with the interface: the guitar input, the sound of the effects and the latency are not verified.
