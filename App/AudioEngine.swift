@@ -26,6 +26,7 @@ final class AudioEngine {
     private var unit: AVAudioUnit?
     private var file: AVAudioFile?
     private var configurationObserver: NSObjectProtocol?
+    private var starting = false
 
     init() {
         MixerAudioUnit.register()
@@ -37,7 +38,10 @@ final class AudioEngine {
     }
 
     func start() {
+        guard !running, !starting else { return }
+        starting = true
         Task {
+            defer { starting = false }
             guard await AVAudioApplication.requestRecordPermission() else {
                 message = "Microphone access is off. Turn it on in Settings > Privacy > Microphone."
                 return
@@ -89,9 +93,10 @@ final class AudioEngine {
         // A new engine reads the format of the current input device.
         engine = AVAudioEngine()
         let inputFormat = engine.inputNode.outputFormat(forBus: 0)
-        guard inputFormat.channelCount > 0, inputFormat.sampleRate > 0,
+        // The mixer audio unit accepts 1 or 2 input channels. Another count makes the connection fail with an exception.
+        guard (1...2).contains(inputFormat.channelCount), inputFormat.sampleRate > 0,
               let outputFormat = AVAudioFormat(standardFormatWithSampleRate: inputFormat.sampleRate, channels: 2) else {
-            throw NSError(domain: "MobileLogicPro", code: 1, userInfo: [NSLocalizedDescriptionKey: "No audio input found."])
+            throw NSError(domain: "MobileLogicPro", code: 1, userInfo: [NSLocalizedDescriptionKey: "The input device has \(inputFormat.channelCount) channels. The app needs 1 or 2."])
         }
         let unit = try await AVAudioUnit.instantiate(with: MixerAudioUnit.description, options: [])
         guard let audioUnit = unit.auAudioUnit as? MixerAudioUnit else {
