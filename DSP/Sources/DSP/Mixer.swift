@@ -1,4 +1,4 @@
-/// Complete signal path: two channel strips, one shared reverb, a limiter and the stereo output.
+/// Complete signal path: two channel strips with their effects, one shared reverb, a limiter and the stereo output.
 public final class Mixer {
     public let voice: ChannelStrip
     public let guitar: ChannelStrip

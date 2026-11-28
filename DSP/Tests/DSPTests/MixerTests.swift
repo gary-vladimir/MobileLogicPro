@@ -91,12 +91,75 @@ private func maxDifference(_ a: [Float], _ b: [Float]) -> Float {
     #expect(mixer.limiterGain < 1)
 }
 
-@Test func processesFasterThanRealTime() {
+/// CPU time of this thread in seconds. Other tests run at the same time, so the wall clock is not a stable measure.
+private func threadTime() -> Double {
+    var time = timespec()
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
+    return Double(time.tv_sec) + Double(time.tv_nsec) / 1e9
+}
+
+@Test func processesFasterThanRealTimeWithEveryEffectOn() {
     let mixer = Mixer(sampleRate: sampleRate)
     mixer.voice.pitchCorrection = true
+    mixer.voice.corrector?.harmonySteps = 2
+    for strip in [mixer.voice, mixer.guitar] {
+        strip.drive = 0.5
+        strip.chorus = 0.5
+        strip.tremolo = 0.5
+        strip.delay = 0.5
+    }
     let voice = voiceLike(213, seconds: 10), guitar = voiceLike(110, seconds: 10)
-    let elapsed = ContinuousClock().measure { _ = render(mixer, voice: voice, guitar: guitar) }
-    let factor = 10 / (Double(elapsed.components.attoseconds) / 1e18 + Double(elapsed.components.seconds))
+    let start = threadTime()
+    _ = render(mixer, voice: voice, guitar: guitar)
+    let factor = 10 / (threadTime() - start)
     print("Real-time factor: \(factor)")
-    #expect(factor > 4)
+    // A debug build has no optimization. The app runs a release build.
+    #if DEBUG
+    #expect(factor > 1)
+    #else
+    #expect(factor > 8)
+    #endif
+}
+
+private func level(_ x: some Collection<Float>) -> Float { sqrtf(x.reduce(0) { $0 + $1 * $1 } / Float(x.count)) }
+
+private func takeItAllMixer(delay: Float) -> Mixer {
+    let mixer = Mixer(sampleRate: sampleRate)
+    mixer.guitar.reverbSend = 0
+    mixer.guitar.delay = delay
+    mixer.guitar.delayPreset = DelayPreset.all.firstIndex { $0.name == "Take It All" }!
+    mixer.guitar.tempo = 152
+    return mixer
+}
+
+@Test func stripDelayRepeatsAfterInputStops() {
+    let burst = sine(440, seconds: 0.1) + [Float](repeating: 0, count: 28800)
+    let dry = render(takeItAllMixer(delay: 0), voice: nil, guitar: burst).left
+    let wet = render(takeItAllMixer(delay: 0.5), voice: nil, guitar: burst).left
+    #expect(level(dry[9600...]) < 0.0001)
+    // The first repeat starts 296 ms after the burst starts.
+    #expect(level(wet[9600..<13000]) < 0.001)
+    #expect(level(wet[14400..<18000]) > 0.05)
+}
+
+@Test func delayRepeatsFadeOutAfterSwitchOff() {
+    let mixer = takeItAllMixer(delay: 0.5)
+    _ = render(mixer, voice: nil, guitar: sine(440, seconds: 0.1))
+    mixer.guitar.delay = 0
+    let silence = [Float](repeating: 0, count: 28800)
+    #expect(level(render(mixer, voice: nil, guitar: silence).left) > 0.02)
+    // After the switch-off the delay takes no new input.
+    let late = render(mixer, voice: nil, guitar: sine(440, seconds: 3) + [Float](repeating: 0, count: 28800)).left
+    #expect(level(late[(late.count - 9600)...]) < 0.001)
+}
+
+@Test func stripEffectsChangeSignalOnlyWhenOn() {
+    let input = voiceLike(147)
+    let clean = render(Mixer(sampleRate: sampleRate), voice: nil, guitar: input).left
+    #expect(maxDifference(clean, render(Mixer(sampleRate: sampleRate), voice: nil, guitar: input).left) == 0)
+    for effect in [\ChannelStrip.drive, \.chorus, \.tremolo] {
+        let mixer = Mixer(sampleRate: sampleRate)
+        mixer.guitar[keyPath: effect] = 0.5
+        #expect(maxDifference(clean, render(mixer, voice: nil, guitar: input).left) > 0.01)
+    }
 }

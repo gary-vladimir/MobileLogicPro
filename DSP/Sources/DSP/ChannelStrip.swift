@@ -1,6 +1,6 @@
 import Foundation
 
-/// Processing chain of one input: pitch correction (voice only), EQ, compressor, gain.
+/// Processing chain of one input: pitch correction and harmony (voice only), EQ, compressor, drive, chorus, tremolo, delay, gain.
 ///
 /// The UI thread writes the public parameters and the audio thread reads them. Each parameter is one machine word, so a read never sees a partial write.
 public final class ChannelStrip {
@@ -12,6 +12,16 @@ public final class ChannelStrip {
     /// Amount of this strip sent to the reverb, 0 to 1.
     public var reverbSend: Float = 0.25
     public var pitchCorrection = false
+    /// Amount of each effect, 0 to 1. 0 turns the effect off.
+    public var drive: Float = 0
+    public var chorus: Float = 0
+    public var tremolo: Float = 0
+    /// Level of the delay repeats relative to the input, 0 to 1. At 0 the delay takes no new input and the last repeats fade out.
+    public var delay: Float = 0
+    /// Index in `DelayPreset.all`.
+    public var delayPreset = 0
+    /// Tempo of the song in beats per minute. The delay presets that are set in beats follow it.
+    public var tempo: Float = 120
     /// Present on the voice strip only.
     public let corrector: PitchCorrector?
     /// Peak level after the strip, for the meter. It falls back to 0 over about 300 ms.
@@ -26,25 +36,73 @@ public final class ChannelStrip {
     private var peak = Biquad()
     private var highShelf = Biquad()
     private var compressor = Compressor()
+    private var driveUnit = Drive()
+    private let chorusUnit: Chorus
+    private var tremoloUnit = Tremolo()
+    private let delayUnit: Delay
+    private var driveAmount: Float = 0
+    private var chorusAmount: Float = 0
+    private var tremoloDepth: Float = 0
+    private var delaySend: Float = 0
+    private var delayMix: Float = 0
+    private var appliedDelayPreset = -1
+    private var appliedTempo: Float = 0
+    /// Samples the delay keeps running after it is turned off: 20 seconds, enough for the longest repeats to fade out.
+    private let delayTailLength: Int
+    private var delayTail = 0
 
     public init(presets: [Preset], sampleRate: Float, pitchCorrector: Bool) {
         self.presets = presets
         self.sampleRate = sampleRate
         levelDecay = expf(-1 / (0.3 * sampleRate))
         corrector = pitchCorrector ? PitchCorrector(sampleRate: sampleRate) : nil
+        chorusUnit = Chorus(sampleRate: sampleRate)
+        delayUnit = Delay(sampleRate: sampleRate)
+        delayTailLength = Int(20 * sampleRate)
+        driveUnit.set(sampleRate: sampleRate)
+        tremoloUnit.set(sampleRate: sampleRate)
     }
 
     @inline(__always)
     func process(_ input: Float) -> Float {
         if appliedPreset != presetIndex { applyPreset() }
         var x = input
-        if pitchCorrection, let corrector { x = corrector.process(x) }
+        if let corrector, pitchCorrection || corrector.harmonySteps != 0 {
+            x = corrector.process(x, correct: pitchCorrection)
+        }
         x = highShelf.process(peak.process(lowShelf.process(highPass.process(x))))
-        x = compressor.process(x)
+        x = effects(compressor.process(x))
         // Smoothing removes the stepping noise of a moving fader.
         smoothedGain += ((muted ? 0 : gain) - smoothedGain) * 0.002
         x *= smoothedGain
         level = max(abs(x), level * levelDecay)
+        return x
+    }
+
+    /// Every amount moves to its new value over a few milliseconds, so a switch or a slider makes no click.
+    @inline(__always)
+    private func effects(_ input: Float) -> Float {
+        var x = input
+        if drive > 0 || driveAmount > 0.001 {
+            driveAmount += (drive - driveAmount) * 0.002
+            // Below an amount of 0.05 the output fades to the clean signal.
+            x += (driveUnit.process(x, amount: driveAmount) - x) * min(driveAmount * 20, 1)
+        }
+        // The chorus always runs, so its delay line never holds old audio when it is turned on.
+        chorusAmount += (chorus - chorusAmount) * 0.002
+        x = chorusUnit.process(x, amount: chorusAmount)
+        if tremolo > 0 || tremoloDepth > 0.001 {
+            tremoloDepth += (tremolo - tremoloDepth) * 0.002
+            x = tremoloUnit.process(x, depth: tremoloDepth)
+        }
+        if delay > 0 { delayTail = delayTailLength }
+        if delayTail > 0 {
+            delayTail -= 1
+            if appliedDelayPreset != delayPreset || appliedTempo != tempo { applyDelayPreset() }
+            if delay > 0 { delayMix += (delay - delayMix) * 0.002 }
+            delaySend += ((delay > 0 ? 1 : 0) - delaySend) * 0.002
+            x += delayUnit.process(x * delaySend) * delayMix
+        }
         return x
     }
 
@@ -56,5 +114,14 @@ public final class ChannelStrip {
         peak.set(.peak, frequency: preset.peak.frequency, gainDB: preset.peak.gainDB, q: 1, sampleRate: sampleRate)
         highShelf.set(.highShelf, frequency: preset.highShelf.frequency, gainDB: preset.highShelf.gainDB, sampleRate: sampleRate)
         compressor.set(thresholdDB: preset.compressor.thresholdDB, ratio: preset.compressor.ratio, makeupDB: preset.compressor.makeupDB, sampleRate: sampleRate)
+    }
+
+    private func applyDelayPreset() {
+        appliedDelayPreset = delayPreset
+        appliedTempo = tempo
+        let preset = DelayPreset.all[min(max(appliedDelayPreset, 0), DelayPreset.all.count - 1)]
+        delayUnit.time = preset.time(tempo: appliedTempo)
+        delayUnit.feedback = preset.feedback
+        delayUnit.tone = preset.tone
     }
 }
