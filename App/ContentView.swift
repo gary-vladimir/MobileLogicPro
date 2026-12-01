@@ -37,6 +37,12 @@ struct ContentView: View {
             .padding()
         }
         .background(Color.black)
+        .alert("Unknown audio device", isPresented: Binding(get: { audio.unconfirmedDevices != nil }, set: { _ in audio.unconfirmedDevices = nil }), presenting: audio.unconfirmedDevices) { devices in
+            Button("Use this device") { audio.confirm(devices: devices) }
+            Button("Cancel", role: .cancel) {}
+        } message: { devices in
+            Text("The app found \(devices), not the Behringer UMC202HD. Turn the speaker down before you continue.")
+        }
     }
 
     private var header: some View {

@@ -22,6 +22,9 @@ final class AudioEngine {
     /// Input and output device names, sample rate and latency.
     private(set) var route = "Stopped"
     private(set) var message: String?
+    /// Names of USB audio devices that are not the interface. Audio starts with them only after the user confirms.
+    var unconfirmedDevices: String?
+    private var confirmedDevices: String?
     private(set) var recordingSince: Date?
     /// The meters read levels from the mixer. nil when the engine is stopped.
     private(set) var mixer: Mixer?
@@ -56,9 +59,14 @@ final class AudioEngine {
                 message = nil
             } catch {
                 stop()
-                message = error.localizedDescription
+                message = error is DevicesNotConfirmed ? nil : error.localizedDescription
             }
         }
+    }
+
+    func confirm(devices: String) {
+        confirmedDevices = devices
+        start()
     }
 
     func stop() {
@@ -125,6 +133,7 @@ final class AudioEngine {
         try session.setPreferredSampleRate(48000)
         try session.setPreferredIOBufferDuration(128.0 / 48000)
         try session.setActive(true)
+        try check(session.currentRoute)
         // Without this request iOS can open a USB interface with one channel only.
         try? session.setPreferredInputNumberOfChannels(min(2, session.maximumInputNumberOfChannels))
         try? session.setPreferredOutputNumberOfChannels(min(2, session.maximumOutputNumberOfChannels))
@@ -161,6 +170,24 @@ final class AudioEngine {
         let output = session.currentRoute.outputs.first?.portName ?? "No output"
         let latency = (session.inputLatency + session.outputLatency + session.ioBufferDuration) * 1000
         route = "\(input) (\(inputFormat.channelCount) ch) -> \(output), \(Int(inputFormat.sampleRate / 1000)) kHz, \(Int(latency.rounded())) ms"
+    }
+
+    private struct DevicesNotConfirmed: Error {}
+
+    /// The app sends the inputs to the output live. Without this check, the built-in microphone and a car stereo or a loudspeaker make loud feedback.
+    private func check(_ route: AVAudioSessionRouteDescription) throws {
+        let ports = [route.inputs.first, route.outputs.first]
+        let names = "\(ports[0]?.portName ?? "No input") -> \(ports[1]?.portName ?? "No output")"
+        // A simulator has no USB port, so it skips the port type check.
+        #if !targetEnvironment(simulator)
+        guard ports.allSatisfy({ $0?.portType == .usbAudio }) else {
+            throw NSError(domain: "MobileLogicPro", code: 3, userInfo: [NSLocalizedDescriptionKey: "Audio did not start. Connect the interface. The app found: \(names)."])
+        }
+        #endif
+        guard ports.allSatisfy({ $0?.portName.contains("UMC") == true }) || names == confirmedDevices else {
+            unconfirmedDevices = names
+            throw DevicesNotConfirmed()
+        }
     }
 
     private func apply() {
