@@ -121,6 +121,8 @@ On a simulator the app uses the microphone and the speakers of the Mac. A simula
 
 Xcode on the Mac installs the app through a USB-C cable. You need an Apple Account (the account that you use for iCloud and the App Store). No paid developer account is needed. The iPhone needs iOS 18 or later, and both devices need an internet connection during the installation. Each step starts with the device on which you do it.
 
+Xcode must be as new as the iPhone. Xcode 26.1 cannot install the app on an iPhone 18 Pro with iOS 27.2: Run stops with "The developer disk image could not be mounted on this device", and the pairing needs the command in Prepare the iPhone. Xcode 27 supports this iPhone and needs macOS Tahoe 26.6 or later.
+
 ### Prepare the Mac
 
 Do these steps one time.
