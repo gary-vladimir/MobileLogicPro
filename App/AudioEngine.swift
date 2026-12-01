@@ -26,6 +26,8 @@ final class AudioEngine {
     var unconfirmedDevices: String?
     private var confirmedDevices: String?
     private(set) var recordingSince: Date?
+    /// Number of recordings that are on their way to the Photos app.
+    private(set) var savingVideos = 0
     /// The meters read levels from the mixer. nil when the engine is stopped.
     private(set) var mixer: Mixer?
 
@@ -234,12 +236,25 @@ final class AudioEngine {
         }
     }
 
+    /// Closes the audio file and saves it to the Photos app as a video. The audio file is removed only after the video is in Photos, so a failure does not lose the recording.
     private func stopRecording() {
-        guard recordingSince != nil else { return }
+        guard let started = recordingSince, let file else { return }
         unit?.removeTap(onBus: 0)
-        file?.close()
-        file = nil
+        file.close()
+        self.file = nil
         recordingSince = nil
+        let song = songs.first { settings.matches($0.settings) }?.name
+        let card = RecordingVideo.Card(song: song, date: started, settings: settings)
+        savingVideos += 1
+        Task {
+            defer { savingVideos -= 1 }
+            do {
+                try await RecordingVideo.save(audio: file.url, card: card)
+                try? FileManager.default.removeItem(at: file.url)
+            } catch {
+                message = "The video was not saved to Photos. The audio recording is in the Files app, in the MobileLogicPro folder. \(error.localizedDescription)"
+            }
+        }
     }
 
     /// nonisolated because the tap block runs on an audio thread, not on the main actor.

@@ -391,7 +391,7 @@ private struct OutputCard: View {
                     if let since = audio.recordingSince {
                         Text(since, style: .timer).monospacedDigit()
                     } else {
-                        Text("Record")
+                        Text(audio.savingVideos > 0 ? "Saving to Photos" : "Record")
                     }
                 }
                 .font(.headline)
@@ -399,8 +399,8 @@ private struct OutputCard: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(audio.recordingSince == nil ? Color.white.opacity(0.15) : Color.red, in: RoundedRectangle(cornerRadius: 12))
             }
-            .disabled(!audio.running)
-            .opacity(audio.running ? 1 : 0.4)
+            .disabled(!audio.running || audio.savingVideos > 0)
+            .opacity(audio.running && audio.savingVideos == 0 ? 1 : 0.4)
         }
         .padding()
         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
