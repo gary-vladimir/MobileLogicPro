@@ -12,6 +12,28 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 
 The interface takes its power from the iPhone. If the interface does not start, or stops when +48 V is on, connect it through a powered USB-C hub.
 
+## Safety
+
+The app sends only digital audio through USB, and iOS controls the power of the USB-C port. The app cannot put a harmful voltage on the iPhone or the interface. The risk is loud sound: feedback (the microphone hears the speaker, and the sound builds up to a loud tone) or a loud noise from a switch. Loud sound can damage the speaker and your hearing.
+
+The app has three protections:
+
+- Audio starts only when the input and the output are both a USB audio interface. With the built-in microphone, the built-in speaker, a headphone adapter to a car stereo, CarPlay, or a cable to a laptop, the app shows a message and stays silent.
+- When the USB audio interface is not the Behringer UMC202HD, the app shows its name and asks before it starts. The app asks one time per app start.
+- When the interface is disconnected while audio runs, audio stops.
+
+The limiter keeps the output of the app below full level, but it does not stop feedback. Do these steps before each start:
+
+1. Turn the speaker off, or turn its volume to the minimum.
+2. Turn the OUTPUT knob and both GAIN knobs of the interface to the minimum.
+3. Connect all cables. Then turn on +48 V and wait 10 seconds. The +48 V switch makes a loud noise when the speaker is on.
+4. Keep the microphone behind the speaker and point it away from the speaker.
+5. Turn on Airplane Mode. A phone call interrupts audio, and with the interface connected the speaker can also play the notification sounds of the iPhone.
+6. Open the app and press the power button. Check that the header shows the name of the interface.
+7. Turn on the speaker at a low volume. Raise the GAIN knobs until the meters in the app move, then raise the OUTPUT knob slowly.
+
+To stop, turn the speaker down first, then press the power button, then turn off +48 V.
+
 ## Signal path
 
 ```
@@ -44,7 +66,7 @@ The app records the signal after the limiter and before the volume control, so t
 
 ## Use
 
-1. Open the app and press the power button. The header shows the input device, the output device, the sample rate and the input-to-output latency of the interface.
+1. Do the steps in Safety. The header shows the input device, the output device, the sample rate and the input-to-output latency of the interface.
 2. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
 3. For pitch correction and harmony, select the key and the scale of the song. The readout shows the target note and the distance of the sung note from it in cents (1 cent is 1/100 of a semitone). Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
 4. Press the name of an effect to turn it on or off. The slider next to the name sets its amount.
@@ -56,7 +78,7 @@ For "Take It All", press the Take It All song. It turns on Delay on the Guitar c
 
 For "Welcome to the Jungle", press the Welcome to the Jungle song. It turns on Drive and Delay on the Guitar channel strip with the Jungle delay preset. The delay time of 318 ms, the five to six repeats and the repeat level equal to the picked notes are the settings of the original recording. The amount of Drive is an estimate. The original uses the delay in the intro only, so turn Delay off after the intro. The song sets the tempo to 122 BPM and the key to D# minor, because the guitars of the original are tuned one semitone down. With a guitar in standard tuning, select the key E.
 
-The app saves all settings and songs and restores them at the next start. An update of the app keeps them. The screen stays on while audio runs, and audio continues when the screen is locked. Turn on Airplane Mode at a gig: a phone call interrupts audio.
+The app saves all settings and songs and restores them at the next start. An update of the app keeps them. The screen stays on while audio runs, and audio continues when the screen is locked.
 
 ## Layout
 
@@ -83,7 +105,7 @@ Check that the app compiles, without a simulator or a device:
 xcodebuild -project MobileLogicPro.xcodeproj -target MobileLogicPro -sdk iphonesimulator -configuration Debug SYMROOT=/tmp/MobileLogicPro-build build
 ```
 
-On a simulator the app uses the microphone and the speakers of the Mac. Set Volume to 0 before you press the power button: the speakers feed back into the microphone. At the first start, macOS asks for microphone access for the Simulator. Allow it and open the app again, because the app closes when the request waits longer than 9 seconds.
+On a simulator the app uses the microphone and the speakers of the Mac. A simulator has no USB port, so the app does not require a USB audio interface there, and it asks before it starts with the devices of the Mac. Set Volume to 0 before you press the power button: the speakers feed back into the microphone. At the first start, macOS asks for microphone access for the Simulator. Allow it and open the app again, because the app closes when the request waits longer than 9 seconds.
 
 ## Install on the iPhone
 
@@ -133,4 +155,4 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records an AAC file, runs with harmony and every effect on, and saves, applies and deletes songs. The app is not yet tested on the iPhone with the interface: the guitar input, the sound of the effects and the latency are not verified.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records an AAC file, runs with harmony and every effect on, and saves, applies and deletes songs. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. The app is not yet tested on the iPhone with the interface: the guitar input, the sound of the effects and the latency are not verified.
