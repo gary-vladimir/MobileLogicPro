@@ -78,7 +78,9 @@ The instrument of a channel strip decides which parts of the channel strip run (
 5. Press the name of an effect to turn it on or off. The slider next to the name sets its amount.
 6. For a delay, select a delay preset and set the tempo of the song under Key and tempo: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
 7. Press a song at the top of the screen to apply it. The song is green while the current key, tempo and effects are the ones of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
-8. Press Record to record the mix. Press it again to stop. Recordings are AAC files in the Files app, under On My iPhone, in the MobileLogicPro folder.
+8. Press Record to record the mix. Press it again to stop. The app saves the recording to the Photos app as a video. Keep the app open while the button shows Saving to Photos.
+
+The picture of the video is one still image. It shows the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input the instrument, the preset and the effects that are on when you stop. The sound of the video is the recording in AAC format at 192 kbit/s. If the app cannot save the video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
 The two songs of a new installation put the guitar effects on the lower channel strip, so select the guitar there. They leave the upper channel strip without effects.
 
@@ -90,7 +92,7 @@ The app saves all settings and songs and restores them at the next start. An upd
 
 ## Layout
 
-- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs.
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos.
 - `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
@@ -156,6 +158,7 @@ Do these steps one time.
 1. iPhone: disconnect the cable from the Mac. The app stays on the iPhone.
 2. iPhone: connect the interface, as in Hardware.
 3. iPhone: open MobileLogicPro and press the power button. When the iPhone asks for microphone access, press Allow. Without it, the app receives silence. To change the answer later, open Settings > Privacy & Security > Microphone.
+4. iPhone: when you stop the first recording, the iPhone asks to add to your Photos. Press Allow.
 
 ### Renew the app
 
@@ -163,4 +166,4 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records an AAC file, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, and swaps the inputs while audio runs. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. The app is not yet tested on the iPhone with the interface: input 2, the sound of the effects, of the amplifier presets and of the piano presets, and the latency are not verified.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and saves it to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, and swaps the inputs while audio runs. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. The app is not yet tested on the iPhone with the interface: input 2, the sound of the effects, of the amplifier presets and of the piano presets, and the latency are not verified.
