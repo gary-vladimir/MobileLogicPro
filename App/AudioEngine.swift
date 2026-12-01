@@ -86,11 +86,8 @@ final class AudioEngine {
         if recordingSince == nil { startRecording() } else { stopRecording() }
     }
 
-    /// Applies the settings of a song. The output volume stays as it is.
     func select(_ song: Song) {
-        var selected = song.settings
-        selected.master = settings.master
-        settings = selected
+        settings = settings.applying(song.settings)
     }
 
     /// Saves the current settings as a new song.
@@ -193,7 +190,8 @@ final class AudioEngine {
     private func apply() {
         guard running, let mixer else { return }
         engine.mainMixerNode.outputVolume = settings.master
-        for (strip, values) in [(mixer.voice, settings.voice), (mixer.guitar, settings.guitar)] {
+        for (strip, values) in [(mixer.first, settings.first), (mixer.second, settings.second)] {
+            strip.instrument = values.kind
             strip.gain = values.gain
             strip.muted = values.muted
             strip.reverbSend = values.reverb
@@ -204,13 +202,14 @@ final class AudioEngine {
             strip.delay = values.delay.value
             strip.delayPreset = values.delayPreset
             strip.tempo = settings.tempo
+            strip.pitchCorrection = values.pitchCorrection
+            strip.corrector.key = settings.key
+            strip.corrector.scale = Scale(rawValue: settings.scale) ?? .major
+            strip.corrector.retuneTime = values.retuneTime
+            strip.corrector.harmonySteps = values.harmonySteps
+            strip.corrector.harmonyLevel = values.harmonyLevel
         }
-        mixer.voice.pitchCorrection = settings.pitchCorrection
-        mixer.voice.corrector?.key = settings.key
-        mixer.voice.corrector?.scale = Scale(rawValue: settings.scale) ?? .major
-        mixer.voice.corrector?.retuneTime = settings.retuneTime
-        mixer.voice.corrector?.harmonySteps = settings.harmonySteps
-        mixer.voice.corrector?.harmonyLevel = settings.harmonyLevel
+        mixer.swapped = settings.swapped
         mixer.stereo = settings.stereo
     }
 

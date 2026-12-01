@@ -2,7 +2,7 @@ import Foundation
 
 /// Second-order filter. Coefficients follow the Audio EQ Cookbook by Robert Bristow-Johnson.
 public struct Biquad {
-    public enum Kind { case highPass, lowShelf, peak, highShelf }
+    public enum Kind { case highPass, lowPass, lowShelf, peak, highShelf }
 
     var b0: Float = 1, b1: Float = 0, b2: Float = 0, a1: Float = 0, a2: Float = 0
     var z1: Float = 0, z2: Float = 0
@@ -18,6 +18,9 @@ public struct Biquad {
         switch kind {
         case .highPass:
             n0 = (1 + cosW) / 2; n1 = -(1 + cosW); n2 = (1 + cosW) / 2
+            d0 = 1 + alpha; d1 = -2 * cosW; d2 = 1 - alpha
+        case .lowPass:
+            n0 = (1 - cosW) / 2; n1 = 1 - cosW; n2 = (1 - cosW) / 2
             d0 = 1 + alpha; d1 = -2 * cosW; d2 = 1 - alpha
         case .peak:
             n0 = 1 + alpha * a; n1 = -2 * cosW; n2 = 1 - alpha * a

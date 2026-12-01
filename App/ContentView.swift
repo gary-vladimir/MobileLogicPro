@@ -15,23 +15,17 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 SongBar(audio: audio)
-                Card(title: "Voice", tint: .orange, muted: $audio.settings.voice.muted, level: { audio.mixer?.voice.level ?? 0 }) {
-                    StripControls(strip: $audio.settings.voice, presets: Preset.voice)
-                    Divider()
-                    PitchControls(audio: audio)
-                    Divider()
-                    EffectRow(title: "Chorus", effect: $audio.settings.voice.chorus)
-                    DelayControls(title: "Echo", strip: $audio.settings.voice, tempo: $audio.settings.tempo)
+                StripCard(strip: $audio.settings.first, tempo: $audio.settings.tempo, input: audio.settings.swapped ? 2 : 1, tint: .orange, channel: audio.mixer?.first)
+                Button { audio.settings.swapped.toggle() } label: {
+                    Text("\(Image(systemName: "arrow.up.arrow.down")) Swap inputs")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .frame(height: 40)
+                        .background(Color.white.opacity(0.12), in: Capsule())
                 }
-                Card(title: "Guitar", tint: .teal, muted: $audio.settings.guitar.muted, level: { audio.mixer?.guitar.level ?? 0 }) {
-                    StripControls(strip: $audio.settings.guitar, presets: Preset.guitar)
-                    Divider()
-                    EffectRow(title: "Drive", effect: $audio.settings.guitar.drive)
-                    EffectRow(title: "Chorus", effect: $audio.settings.guitar.chorus)
-                    EffectRow(title: "Tremolo", effect: $audio.settings.guitar.tremolo)
-                    DelayControls(title: "Delay", strip: $audio.settings.guitar, tempo: $audio.settings.tempo)
-                }
-                TempoCard(audio: audio)
+                StripCard(strip: $audio.settings.second, tempo: $audio.settings.tempo, input: audio.settings.swapped ? 1 : 2, tint: .teal, channel: audio.mixer?.second)
+                KeyTempoCard(audio: audio)
                 OutputCard(audio: audio)
             }
             .padding()
@@ -112,30 +106,56 @@ private struct SongBar: View {
     }
 }
 
-/// Rounded panel with a title, a level meter and a mute button.
-private struct Card<Content: View>: View {
-    let title: String
+/// One channel strip: the input number, a menu for the instrument, a level meter, a mute button, and the presets and effects of the instrument.
+private struct StripCard: View {
+    @Binding var strip: Settings.Strip
+    @Binding var tempo: Float
+    let input: Int
     let tint: Color
-    @Binding var muted: Bool
-    let level: () -> Float
-    @ViewBuilder let content: Content
+    /// nil while audio is stopped.
+    let channel: ChannelStrip?
 
     var body: some View {
+        let instrument = strip.kind
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Text(title).font(.headline).foregroundStyle(tint)
-                Meter(level: level, tint: tint)
+                Menu {
+                    Picker("Instrument", selection: Binding { strip.kind } set: { strip.select($0) }) {
+                        ForEach(Instrument.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Input \(input)").font(.caption).foregroundStyle(.secondary)
+                        Text("\(instrument.name) \(Image(systemName: "chevron.down"))").font(.headline).foregroundStyle(tint)
+                    }
+                    .fixedSize()
+                }
+                Meter(level: { channel?.level ?? 0 }, tint: tint)
                 // The style is inside the label, so the full shape reacts to a tap, not only the text.
-                Button { muted.toggle() } label: {
-                    Text(muted ? "Muted" : "Mute")
+                Button { strip.muted.toggle() } label: {
+                    Text(strip.muted ? "Muted" : "Mute")
                         .font(.caption.bold())
-                        .foregroundStyle(muted ? .black : .white)
+                        .foregroundStyle(strip.muted ? .black : .white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(muted ? Color.red : Color.white.opacity(0.15), in: Capsule())
+                        .background(strip.muted ? Color.red : Color.white.opacity(0.15), in: Capsule())
                 }
             }
-            content
+            Picker("Preset", selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
+                ForEach(instrument.presets.indices, id: \.self) { Text(instrument.presets[$0].name).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            SliderRow(title: "Level", label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
+            SliderRow(title: "Reverb", label: "\(Int(strip.reverb * 100)) %", value: $strip.reverb, range: 0...1)
+            Divider()
+            if instrument.hasPitch {
+                PitchControls(strip: $strip, corrector: channel?.corrector)
+                Divider()
+            }
+            if instrument.hasDrive { EffectRow(title: "Drive", effect: $strip.drive) }
+            EffectRow(title: "Chorus", effect: $strip.chorus)
+            if instrument.hasTremolo { EffectRow(title: "Tremolo", effect: $strip.tremolo) }
+            DelayControls(title: instrument == .voice ? "Echo" : "Delay", strip: $strip, tempo: $tempo)
         }
         .padding()
         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
@@ -185,20 +205,6 @@ private struct SliderRow: View {
 
 private func decibelLabel(_ gain: Float) -> String {
     gain > 0.001 ? String(format: "%+.1f dB", 20 * log10(gain)) : "Off"
-}
-
-private struct StripControls: View {
-    @Binding var strip: Settings.Strip
-    let presets: [Preset]
-
-    var body: some View {
-        Picker("Preset", selection: $strip.preset) {
-            ForEach(presets.indices, id: \.self) { Text(presets[$0].name).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        SliderRow(title: "Level", label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
-        SliderRow(title: "Reverb", label: "\(Int(strip.reverb * 100)) %", value: $strip.reverb, range: 0...1)
-    }
 }
 
 /// One effect: a button that turns it on or off, and a slider for its amount.
@@ -253,55 +259,13 @@ private struct DelayControls: View {
     }
 }
 
-/// Tempo of the song, for the delay presets that are set in beats.
-private struct TempoCard: View {
+/// Key, scale and tempo of the song. Pitch correction and harmony of every voice use the key and the scale. The delay presets that are set in beats use the tempo.
+private struct KeyTempoCard: View {
     @Bindable var audio: AudioEngine
 
     var body: some View {
-        HStack(spacing: 12) {
-            Stepper(value: $audio.settings.tempo, in: 40...240, step: 1) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Tempo").font(.headline).foregroundStyle(.purple)
-                    Text("\(Int(audio.settings.tempo)) BPM").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
-                }
-            }
-            Button { audio.tapTempo() } label: {
-                Text("Tap")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(width: 72, height: 44)
-                    .background(Color.purple.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
-            }
-        }
-        .padding()
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-private struct PitchControls: View {
-    @Bindable var audio: AudioEngine
-
-    var body: some View {
-        Toggle("Pitch correction", isOn: $audio.settings.pitchCorrection)
-            .font(.subheadline)
-        if audio.settings.pitchCorrection {
-            SliderRow(title: "Retune speed", label: "\(Int(audio.settings.retuneTime * 1000)) ms", value: $audio.settings.retuneTime, range: 0...0.2)
-        }
-        HStack {
-            Text("Harmony").font(.subheadline)
-            Picker("Harmony", selection: $audio.settings.harmonySteps) {
-                Text("Off").tag(0)
-                Text("3rd up").tag(2)
-                Text("3rd down").tag(-2)
-                Text("5th up").tag(4)
-            }
-            .pickerStyle(.segmented)
-        }
-        if audio.settings.harmonySteps != 0 {
-            SliderRow(title: "Harmony level", label: "\(Int(audio.settings.harmonyLevel * 100)) %", value: $audio.settings.harmonyLevel, range: 0...1)
-        }
-        // Pitch correction and harmony use the same key and scale.
-        if audio.settings.pitchCorrection || audio.settings.harmonySteps != 0 {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Key and tempo").font(.headline).foregroundStyle(.purple)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
                 ForEach(0..<12, id: \.self) { key in
                     Button { audio.settings.key = key } label: {
@@ -309,7 +273,7 @@ private struct PitchControls: View {
                             .font(.subheadline.bold())
                             .foregroundStyle(audio.settings.key == key ? .black : .white)
                             .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(audio.settings.key == key ? Color.orange : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                            .background(audio.settings.key == key ? Color.purple : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
             }
@@ -317,8 +281,49 @@ private struct PitchControls: View {
                 ForEach(Scale.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
             }
             .pickerStyle(.segmented)
-            PitchReadout(corrector: audio.mixer?.voice.corrector)
+            HStack(spacing: 12) {
+                Stepper(value: $audio.settings.tempo, in: 40...240, step: 1) {
+                    Text("\(Int(audio.settings.tempo)) BPM").font(.subheadline).monospacedDigit()
+                }
+                Button { audio.tapTempo() } label: {
+                    Text("Tap")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(width: 72, height: 44)
+                        .background(Color.purple.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
         }
+        .padding()
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+/// Pitch correction and harmony of one voice.
+private struct PitchControls: View {
+    @Binding var strip: Settings.Strip
+    let corrector: PitchCorrector?
+
+    var body: some View {
+        Toggle("Pitch correction", isOn: $strip.pitchCorrection)
+            .font(.subheadline)
+        if strip.pitchCorrection {
+            SliderRow(title: "Retune speed", label: "\(Int(strip.retuneTime * 1000)) ms", value: $strip.retuneTime, range: 0...0.2)
+        }
+        HStack {
+            Text("Harmony").font(.subheadline)
+            Picker("Harmony", selection: $strip.harmonySteps) {
+                Text("Off").tag(0)
+                Text("3rd up").tag(2)
+                Text("3rd down").tag(-2)
+                Text("5th up").tag(4)
+            }
+            .pickerStyle(.segmented)
+        }
+        if strip.harmonySteps != 0 {
+            SliderRow(title: "Harmony level", label: "\(Int(strip.harmonyLevel * 100)) %", value: $strip.harmonyLevel, range: 0...1)
+        }
+        if strip.pitchCorrection || strip.harmonySteps != 0 { PitchReadout(corrector: corrector) }
     }
 }
 

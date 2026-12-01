@@ -1,10 +1,11 @@
 import Foundation
 
-/// Processing chain of one input: pitch correction and harmony (voice only), EQ, compressor, drive, chorus, tremolo, delay, gain.
+/// Processing chain of one input: pitch correction and harmony, EQ, compressor, drive, speaker cabinet, chorus, tremolo, delay, gain. The instrument decides which parts run.
 ///
 /// The UI thread writes the public parameters and the audio thread reads them. Each parameter is one machine word, so a read never sees a partial write.
 public final class ChannelStrip {
-    public let presets: [Preset]
+    public var instrument = Instrument.voice
+    /// Index in the presets of the instrument.
     public var presetIndex = 0
     /// Linear gain, 1 is unity.
     public var gain: Float = 1
@@ -22,14 +23,18 @@ public final class ChannelStrip {
     public var delayPreset = 0
     /// Tempo of the song in beats per minute. The delay presets that are set in beats follow it.
     public var tempo: Float = 120
-    /// Present on the voice strip only.
-    public let corrector: PitchCorrector?
+    /// Runs only while the instrument is the voice.
+    public let corrector: PitchCorrector
     /// Peak level after the strip, for the meter. It falls back to 0 over about 300 ms.
     public private(set) var level: Float = 0
 
     private let sampleRate: Float
     private let levelDecay: Float
     private var appliedPreset = -1
+    private var appliedInstrument = Instrument.voice
+    private var cabinet = false
+    private var cabinetHighPass = Biquad()
+    private var cabinetLowPass = (Biquad(), Biquad())
     private var smoothedGain: Float = 0
     private var highPass = Biquad()
     private var lowShelf = Biquad()
@@ -51,23 +56,26 @@ public final class ChannelStrip {
     private let delayTailLength: Int
     private var delayTail = 0
 
-    public init(presets: [Preset], sampleRate: Float, pitchCorrector: Bool) {
-        self.presets = presets
+    public init(sampleRate: Float) {
         self.sampleRate = sampleRate
         levelDecay = expf(-1 / (0.3 * sampleRate))
-        corrector = pitchCorrector ? PitchCorrector(sampleRate: sampleRate) : nil
+        corrector = PitchCorrector(sampleRate: sampleRate)
         chorusUnit = Chorus(sampleRate: sampleRate)
         delayUnit = Delay(sampleRate: sampleRate)
         delayTailLength = Int(20 * sampleRate)
         driveUnit.set(sampleRate: sampleRate)
         tremoloUnit.set(sampleRate: sampleRate)
+        // A guitar speaker passes about 80 Hz to 5 kHz. Two low-pass filters in series give the steep fall above 5 kHz.
+        cabinetHighPass.set(.highPass, frequency: 80, sampleRate: sampleRate)
+        cabinetLowPass.0.set(.lowPass, frequency: 5000, sampleRate: sampleRate)
+        cabinetLowPass.1.set(.lowPass, frequency: 5000, sampleRate: sampleRate)
     }
 
     @inline(__always)
     func process(_ input: Float) -> Float {
-        if appliedPreset != presetIndex { applyPreset() }
+        if appliedPreset != presetIndex || appliedInstrument != instrument { applyPreset() }
         var x = input
-        if let corrector, pitchCorrection || corrector.harmonySteps != 0 {
+        if instrument.hasPitch, pitchCorrection || corrector.harmonySteps != 0 {
             x = corrector.process(x, correct: pitchCorrection)
         }
         x = highShelf.process(peak.process(lowShelf.process(highPass.process(x))))
@@ -83,11 +91,15 @@ public final class ChannelStrip {
     @inline(__always)
     private func effects(_ input: Float) -> Float {
         var x = input
+        // An effect that the instrument does not have stays off.
+        let drive = instrument.hasDrive ? self.drive : 0
+        let tremolo = instrument.hasTremolo ? self.tremolo : 0
         if drive > 0 || driveAmount > 0.001 {
             driveAmount += (drive - driveAmount) * 0.002
             // Below an amount of 0.05 the output fades to the clean signal.
             x += (driveUnit.process(x, amount: driveAmount) - x) * min(driveAmount * 20, 1)
         }
+        if cabinet { x = cabinetLowPass.1.process(cabinetLowPass.0.process(cabinetHighPass.process(x))) }
         // The chorus always runs, so its delay line never holds old audio when it is turned on.
         chorusAmount += (chorus - chorusAmount) * 0.002
         x = chorusUnit.process(x, amount: chorusAmount)
@@ -108,7 +120,10 @@ public final class ChannelStrip {
 
     private func applyPreset() {
         appliedPreset = presetIndex
+        appliedInstrument = instrument
+        let presets = appliedInstrument.presets
         let preset = presets[min(max(appliedPreset, 0), presets.count - 1)]
+        cabinet = preset.cabinet
         highPass.set(.highPass, frequency: preset.highPass, sampleRate: sampleRate)
         lowShelf.set(.lowShelf, frequency: preset.lowShelf.frequency, gainDB: preset.lowShelf.gainDB, sampleRate: sampleRate)
         peak.set(.peak, frequency: preset.peak.frequency, gainDB: preset.peak.gainDB, q: 1, sampleRate: sampleRate)

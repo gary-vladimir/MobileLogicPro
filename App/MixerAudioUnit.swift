@@ -1,7 +1,7 @@
 import AVFoundation
 import DSP
 
-/// Audio unit that runs the DSP mixer inside AVAudioEngine. Input channel 1 is the microphone and input channel 2 is the guitar. The output is always stereo.
+/// Audio unit that runs the DSP mixer inside AVAudioEngine. It takes input 1 and input 2 of the interface. The output is always stereo.
 final class MixerAudioUnit: AUAudioUnit {
     static let description = AudioComponentDescription(
         componentType: kAudioUnitType_Effect,
@@ -100,11 +100,11 @@ final class MixerAudioUnit: AUAudioUnit {
                 outputs[channel].mData = UnsafeMutableRawPointer(output + channel * state.capacity)
             }
             // The upstream node may replace the buffer pointers, so read them back from the list.
-            let voice = inputList[0].mData?.assumingMemoryBound(to: Float.self)
-            let guitar = state.channels > 1 ? inputList[1].mData?.assumingMemoryBound(to: Float.self) : nil
+            let input1 = inputList[0].mData?.assumingMemoryBound(to: Float.self)
+            let input2 = state.channels > 1 ? inputList[1].mData?.assumingMemoryBound(to: Float.self) : nil
             mixer.process(
-                voice: voice,
-                guitar: guitar,
+                input1: input1,
+                input2: input2,
                 left: outputs[0].mData!.assumingMemoryBound(to: Float.self),
                 right: outputs[1].mData!.assumingMemoryBound(to: Float.self),
                 count: frames

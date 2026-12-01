@@ -2,20 +2,20 @@ import Foundation
 import Testing
 @testable import DSP
 
-private func render(_ mixer: Mixer, voice: [Float]?, guitar: [Float]?) -> (left: [Float], right: [Float]) {
-    let count = voice?.count ?? guitar!.count
+private func render(_ mixer: Mixer, input1: [Float]?, input2: [Float]?) -> (left: [Float], right: [Float]) {
+    let count = input1?.count ?? input2!.count
     var left = [Float](repeating: 0, count: count), right = left
-    func run(_ v: UnsafePointer<Float>?, _ g: UnsafePointer<Float>?) {
+    func run(_ a: UnsafePointer<Float>?, _ b: UnsafePointer<Float>?) {
         left.withUnsafeMutableBufferPointer { l in
             right.withUnsafeMutableBufferPointer { r in
-                mixer.process(voice: v, guitar: g, left: l.baseAddress!, right: r.baseAddress!, count: count)
+                mixer.process(input1: a, input2: b, left: l.baseAddress!, right: r.baseAddress!, count: count)
             }
         }
     }
-    switch (voice, guitar) {
-    case let (v?, g?): v.withUnsafeBufferPointer { v in g.withUnsafeBufferPointer { g in run(v.baseAddress, g.baseAddress) } }
-    case let (v?, nil): v.withUnsafeBufferPointer { run($0.baseAddress, nil) }
-    case let (nil, g?): g.withUnsafeBufferPointer { run(nil, $0.baseAddress) }
+    switch (input1, input2) {
+    case let (a?, b?): a.withUnsafeBufferPointer { a in b.withUnsafeBufferPointer { b in run(a.baseAddress, b.baseAddress) } }
+    case let (a?, nil): a.withUnsafeBufferPointer { run($0.baseAddress, nil) }
+    case let (nil, b?): b.withUnsafeBufferPointer { run(nil, $0.baseAddress) }
     default: break
     }
     return (left, right)
@@ -25,9 +25,18 @@ private func maxDifference(_ a: [Float], _ b: [Float]) -> Float {
     zip(a, b).map { abs($0 - $1) }.max()!
 }
 
+/// Mixer with one instrument on the second channel strip and no reverb, so the output is the channel strip alone.
+private func mixer(_ instrument: Instrument, preset: Int = 0) -> Mixer {
+    let mixer = Mixer(sampleRate: sampleRate)
+    mixer.second.instrument = instrument
+    mixer.second.presetIndex = preset
+    mixer.second.reverbSend = 0
+    return mixer
+}
+
 @Test func monoSendsSameSignalToBothOutputs() {
     let mixer = Mixer(sampleRate: sampleRate)
-    let output = render(mixer, voice: voiceLike(220), guitar: voiceLike(110))
+    let output = render(mixer, input1: voiceLike(220), input2: voiceLike(110))
     #expect(maxDifference(output.left, output.right) == 0)
     #expect(rms(output.left) > 0.05)
 }
@@ -35,58 +44,87 @@ private func maxDifference(_ a: [Float], _ b: [Float]) -> Float {
 @Test func stereoOutputsDifferOnlyByReverb() {
     let wet = Mixer(sampleRate: sampleRate)
     wet.stereo = true
-    let wetOutput = render(wet, voice: voiceLike(220), guitar: nil)
+    let wetOutput = render(wet, input1: voiceLike(220), input2: nil)
     #expect(maxDifference(wetOutput.left, wetOutput.right) > 0.001)
 
     let dry = Mixer(sampleRate: sampleRate)
     dry.stereo = true
-    dry.voice.reverbSend = 0
-    let dryOutput = render(dry, voice: voiceLike(220), guitar: nil)
+    dry.first.reverbSend = 0
+    let dryOutput = render(dry, input1: voiceLike(220), input2: nil)
     #expect(maxDifference(dryOutput.left, dryOutput.right) == 0)
 }
 
 @Test func muteSilencesStripAndMeterFollowsLevel() {
     let mixer = Mixer(sampleRate: sampleRate)
-    mixer.voice.reverbSend = 0
-    mixer.guitar.muted = true
-    _ = render(mixer, voice: sine(440, amplitude: 0.1), guitar: sine(440, amplitude: 0.1))
-    #expect(mixer.voice.level > 0.05)
-    #expect(mixer.guitar.level < 0.001)
+    mixer.first.reverbSend = 0
+    mixer.second.muted = true
+    _ = render(mixer, input1: sine(440, amplitude: 0.1), input2: sine(440, amplitude: 0.1))
+    #expect(mixer.first.level > 0.05)
+    #expect(mixer.second.level < 0.001)
+}
+
+@Test func swapExchangesTheInputsOfTheStrips() {
+    let mixer = Mixer(sampleRate: sampleRate)
+    _ = render(mixer, input1: sine(440, amplitude: 0.1), input2: nil)
+    #expect(mixer.first.level > 0.05)
+    #expect(mixer.second.level < 0.001)
+
+    let swapped = Mixer(sampleRate: sampleRate)
+    swapped.swapped = true
+    _ = render(swapped, input1: sine(440, amplitude: 0.1), input2: nil)
+    #expect(swapped.first.level < 0.001)
+    #expect(swapped.second.level > 0.05)
 }
 
 @Test func reverbSendAtFullIsNearDryLevel() {
     let dryMixer = Mixer(sampleRate: sampleRate)
-    dryMixer.voice.reverbSend = 0
+    dryMixer.first.reverbSend = 0
     let wetMixer = Mixer(sampleRate: sampleRate)
-    wetMixer.voice.reverbSend = 1
+    wetMixer.first.reverbSend = 1
     let input = voiceLike(220, seconds: 2, amplitude: 0.1)
-    let dry = render(dryMixer, voice: input, guitar: nil).left
-    let both = render(wetMixer, voice: input, guitar: nil).left
+    let dry = render(dryMixer, input1: input, input2: nil).left
+    let both = render(wetMixer, input1: input, input2: nil).left
     let wet = zip(both, dry).map { $0 - $1 }
     let level = dB(rms(wet) / rms(dry))
     print("Reverb level at full send: \(level) dB")
     #expect(abs(level) < 3)
 }
 
-@Test func presetsChangeTone() {
+@Test(arguments: [Instrument.voice, .acousticGuitar, .piano])
+func presetsChangeTone(instrument: Instrument) {
     let input = sine(8000, amplitude: 0.01)
-    var levels: [Float] = []
-    for index in 0..<Preset.voice.count {
-        let mixer = Mixer(sampleRate: sampleRate)
-        mixer.voice.reverbSend = 0
-        mixer.voice.presetIndex = index
-        levels.append(dB(rms(render(mixer, voice: input, guitar: nil).left) / rms(input)))
+    let levels = instrument.presets.indices.map { index in
+        dB(rms(render(mixer(instrument, preset: index), input1: nil, input2: input).left) / rms(input))
     }
     // Order: Natural, Warm, Bright, Flat. Bright has the most treble, Warm the least.
     #expect(levels[2] > levels[0] && levels[0] > levels[1])
     #expect(abs(levels[3]) < 0.2)
 }
 
+@Test func everyInstrumentHasFourPresetsWithDifferentNames() {
+    for instrument in Instrument.allCases {
+        #expect(Set(instrument.presets.map(\.name)).count == 4)
+    }
+}
+
+@Test func electricGuitarPresetsAddSpeakerCabinet() {
+    func level(preset: Int, frequency: Float) -> Float {
+        let input = sine(frequency, amplitude: 0.01)
+        return dB(rms(render(mixer(.electricGuitar, preset: preset), input1: nil, input2: input).left) / rms(input))
+    }
+    // Order: Clean, Crunch, Lead, Flat. The cabinet removes the range above 5 kHz that makes a guitar without an amplifier harsh.
+    #expect(level(preset: 0, frequency: 10000) < level(preset: 0, frequency: 1000) - 20)
+    #expect(abs(level(preset: 3, frequency: 10000)) < 0.2)
+    // Only the electric guitar presets set the drive.
+    #expect(Preset.electricGuitar.map(\.drive) == [0, 0.35, 0.75, nil])
+    #expect(Preset.acousticGuitar.allSatisfy { $0.drive == nil })
+}
+
 @Test func loudInputNeverClipsOutput() {
     let mixer = Mixer(sampleRate: sampleRate)
-    mixer.voice.gain = 4
-    mixer.guitar.gain = 4
-    let output = render(mixer, voice: voiceLike(220, amplitude: 0.9), guitar: voiceLike(147, amplitude: 0.9))
+    mixer.first.gain = 4
+    mixer.second.gain = 4
+    let output = render(mixer, input1: voiceLike(220, amplitude: 0.9), input2: voiceLike(147, amplitude: 0.9))
     #expect(output.left.map { abs($0) }.max()! <= 0.8901)
     #expect(mixer.limiterGain < 1)
 }
@@ -98,44 +136,70 @@ private func threadTime() -> Double {
     return Double(time.tv_sec) + Double(time.tv_nsec) / 1e9
 }
 
+/// Two voices with pitch correction and harmony are the setup that needs the most processing.
 @Test func processesFasterThanRealTimeWithEveryEffectOn() {
     let mixer = Mixer(sampleRate: sampleRate)
-    mixer.voice.pitchCorrection = true
-    mixer.voice.corrector?.harmonySteps = 2
-    for strip in [mixer.voice, mixer.guitar] {
-        strip.drive = 0.5
+    for strip in [mixer.first, mixer.second] {
+        strip.instrument = .voice
+        strip.pitchCorrection = true
+        strip.corrector.harmonySteps = 2
         strip.chorus = 0.5
-        strip.tremolo = 0.5
         strip.delay = 0.5
     }
-    let voice = voiceLike(213, seconds: 10), guitar = voiceLike(110, seconds: 10)
     let start = threadTime()
-    _ = render(mixer, voice: voice, guitar: guitar)
+    _ = render(mixer, input1: voiceLike(213, seconds: 10), input2: voiceLike(160, seconds: 10))
     let factor = 10 / (threadTime() - start)
     print("Real-time factor: \(factor)")
     // A debug build has no optimization. The app runs a release build.
     #if DEBUG
-    #expect(factor > 1)
+    #expect(factor > 0.5)
     #else
-    #expect(factor > 8)
+    #expect(factor > 5)
     #endif
+}
+
+@Test func twoVoicesGetPitchCorrection() {
+    let mixer = Mixer(sampleRate: sampleRate)
+    for strip in [mixer.first, mixer.second] {
+        strip.instrument = .voice
+        strip.pitchCorrection = true
+    }
+    // 213 Hz is between G#3 and A3, and 160 Hz is between D#3 and E3. In C major the targets are A3 (note 57) and E3 (note 52).
+    _ = render(mixer, input1: voiceLike(213), input2: voiceLike(160))
+    #expect(mixer.first.corrector.target == 57)
+    #expect(mixer.second.corrector.target == 52)
+}
+
+@Test func instrumentWithoutAnEffectIgnoresIt() {
+    let input = voiceLike(147)
+    func output(_ instrument: Instrument, _ change: (ChannelStrip) -> Void = { _ in }) -> [Float] {
+        let mixer = mixer(instrument)
+        change(mixer.second)
+        return render(mixer, input1: nil, input2: input).left
+    }
+    // The voice has no drive and no tremolo. The piano has no drive. Only the voice has pitch correction.
+    #expect(maxDifference(output(.voice), output(.voice) { $0.drive = 0.5; $0.tremolo = 0.5 }) == 0)
+    #expect(maxDifference(output(.piano), output(.piano) { $0.drive = 0.5 }) == 0)
+    #expect(maxDifference(output(.piano), output(.piano) { $0.tremolo = 0.5 }) > 0.01)
+    #expect(maxDifference(output(.acousticGuitar), output(.acousticGuitar) { $0.pitchCorrection = true; $0.corrector.harmonySteps = 2 }) == 0)
+    #expect(maxDifference(output(.voice), output(.voice) { $0.corrector.harmonySteps = 2 }) > 0.01)
 }
 
 private func level(_ x: some Collection<Float>) -> Float { sqrtf(x.reduce(0) { $0 + $1 * $1 } / Float(x.count)) }
 
 private func takeItAllMixer(delay: Float) -> Mixer {
     let mixer = Mixer(sampleRate: sampleRate)
-    mixer.guitar.reverbSend = 0
-    mixer.guitar.delay = delay
-    mixer.guitar.delayPreset = DelayPreset.all.firstIndex { $0.name == "Take It All" }!
-    mixer.guitar.tempo = 152
+    mixer.second.reverbSend = 0
+    mixer.second.delay = delay
+    mixer.second.delayPreset = DelayPreset.all.firstIndex { $0.name == "Take It All" }!
+    mixer.second.tempo = 152
     return mixer
 }
 
 @Test func stripDelayRepeatsAfterInputStops() {
     let burst = sine(440, seconds: 0.1) + [Float](repeating: 0, count: 28800)
-    let dry = render(takeItAllMixer(delay: 0), voice: nil, guitar: burst).left
-    let wet = render(takeItAllMixer(delay: 0.5), voice: nil, guitar: burst).left
+    let dry = render(takeItAllMixer(delay: 0), input1: nil, input2: burst).left
+    let wet = render(takeItAllMixer(delay: 0.5), input1: nil, input2: burst).left
     #expect(level(dry[9600...]) < 0.0001)
     // The first repeat starts 296 ms after the burst starts.
     #expect(level(wet[9600..<13000]) < 0.001)
@@ -144,22 +208,22 @@ private func takeItAllMixer(delay: Float) -> Mixer {
 
 @Test func delayRepeatsFadeOutAfterSwitchOff() {
     let mixer = takeItAllMixer(delay: 0.5)
-    _ = render(mixer, voice: nil, guitar: sine(440, seconds: 0.1))
-    mixer.guitar.delay = 0
+    _ = render(mixer, input1: nil, input2: sine(440, seconds: 0.1))
+    mixer.second.delay = 0
     let silence = [Float](repeating: 0, count: 28800)
-    #expect(level(render(mixer, voice: nil, guitar: silence).left) > 0.02)
+    #expect(level(render(mixer, input1: nil, input2: silence).left) > 0.02)
     // After the switch-off the delay takes no new input.
-    let late = render(mixer, voice: nil, guitar: sine(440, seconds: 3) + [Float](repeating: 0, count: 28800)).left
+    let late = render(mixer, input1: nil, input2: sine(440, seconds: 3) + [Float](repeating: 0, count: 28800)).left
     #expect(level(late[(late.count - 9600)...]) < 0.001)
 }
 
 @Test func stripEffectsChangeSignalOnlyWhenOn() {
     let input = voiceLike(147)
-    let clean = render(Mixer(sampleRate: sampleRate), voice: nil, guitar: input).left
-    #expect(maxDifference(clean, render(Mixer(sampleRate: sampleRate), voice: nil, guitar: input).left) == 0)
+    let clean = render(Mixer(sampleRate: sampleRate), input1: nil, input2: input).left
+    #expect(maxDifference(clean, render(Mixer(sampleRate: sampleRate), input1: nil, input2: input).left) == 0)
     for effect in [\ChannelStrip.drive, \.chorus, \.tremolo] {
         let mixer = Mixer(sampleRate: sampleRate)
-        mixer.guitar[keyPath: effect] = 0.5
-        #expect(maxDifference(clean, render(mixer, voice: nil, guitar: input).left) > 0.01)
+        mixer.second[keyPath: effect] = 0.5
+        #expect(maxDifference(clean, render(mixer, input1: nil, input2: input).left) > 0.01)
     }
 }

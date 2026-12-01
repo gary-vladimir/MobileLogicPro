@@ -1,3 +1,4 @@
+import DSP
 import Foundation
 
 /// Every value the user can change. Stored in UserDefaults, so the app starts with the sound of the last session.
@@ -11,31 +12,59 @@ struct Settings: Codable, Equatable {
     }
 
     struct Strip: Codable, Equatable {
+        /// Raw value of `DSP.Instrument`.
+        var instrument = 0
+        /// Index in the presets of the instrument.
+        var preset = 0
         /// Linear gain, 1 is unity.
         var gain: Float = 1
         var muted = false
         var reverb: Float = 0.25
-        var preset = 0
+        var pitchCorrection = true
+        /// Seconds.
+        var retuneTime: Float = 0.03
+        /// Scale notes from the sung note to the harmony voice. 0 is off.
+        var harmonySteps = 0
+        var harmonyLevel: Float = 0.5
         var drive = Effect(amount: 0.4)
         var chorus = Effect(amount: 0.5)
         var tremolo = Effect(amount: 0.5)
         var delay = Effect(amount: 0.4)
         /// Index in `DelayPreset.all`.
         var delayPreset = 2
+
+        var kind: Instrument { Instrument(rawValue: instrument) ?? .voice }
+
+        mutating func select(_ instrument: Instrument) {
+            self.instrument = instrument.rawValue
+            select(preset: 0)
+        }
+
+        /// An amplifier preset of the electric guitar also sets the drive.
+        mutating func select(preset index: Int) {
+            preset = index
+            guard let amount = kind.presets[index].drive else { return }
+            drive.on = amount > 0
+            if amount > 0 { drive.amount = amount }
+        }
+
+        /// A song does not change what is connected to an input: the instrument, its preset, its level and the mute switch.
+        fileprivate mutating func keepSetup(of other: Strip) {
+            instrument = other.instrument
+            preset = other.preset
+            gain = other.gain
+            muted = other.muted
+        }
     }
 
-    var voice = Strip()
-    var guitar = Strip()
-    var pitchCorrection = true
+    /// The first channel strip takes input 1 and the second takes input 2, or the reverse when `swapped` is true.
+    var first = Strip()
+    var second = Strip(instrument: Instrument.acousticGuitar.rawValue)
+    var swapped = false
     /// 0 for C up to 11 for B.
     var key = 0
     /// Raw value of `DSP.Scale`.
     var scale = 0
-    /// Seconds.
-    var retuneTime: Float = 0.03
-    /// Scale notes from the sung note to the harmony voice. 0 is off.
-    var harmonySteps = 0
-    var harmonyLevel: Float = 0.5
     /// Beats per minute.
     var tempo: Float = 120
     var stereo = false
@@ -43,12 +72,18 @@ struct Settings: Codable, Equatable {
 
     private static let storageKey = "settings"
 
-    /// The output volume belongs to the room, not to a song, so the comparison ignores it.
-    func matches(_ other: Settings) -> Bool {
-        var copy = other
-        copy.master = master
-        return copy == self
+    /// These settings after a song is applied. A song changes the key, the scale, the tempo and the effects. The rest belongs to the hardware and the room, so it stays.
+    func applying(_ song: Settings) -> Settings {
+        var result = song
+        result.first.keepSetup(of: first)
+        result.second.keepSetup(of: second)
+        result.swapped = swapped
+        result.stereo = stereo
+        result.master = master
+        return result
     }
+
+    func matches(_ song: Settings) -> Bool { applying(song) == self }
 
     static func load() -> Settings {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
