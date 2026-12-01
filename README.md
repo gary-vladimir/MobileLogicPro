@@ -140,7 +140,7 @@ Do these steps one time.
 2. iPhone and Mac: connect the iPhone to the Mac with a USB-C cable.
 3. iPhone: unlock it. When it asks "Trust This Computer?", press Trust and enter the passcode of the iPhone.
 4. Mac: if macOS asks to allow the accessory to connect, press Allow.
-5. iPhone: open Settings > Privacy & Security and scroll to the bottom. Press Developer Mode and turn it on. Press Restart. The Developer Mode row exists only after the iPhone was connected to the Mac while Xcode was open.
+5. iPhone: open Settings > Privacy & Security and scroll to the bottom. Press Developer Mode and turn it on. Press Restart. The Developer Mode row exists only after Xcode used the iPhone. If the row is missing, select the iPhone in Xcode and press Run (steps 1 and 3 of Install the app). Xcode reports that Developer Mode is disabled. Then close the Settings app on the iPhone and open it again.
 6. iPhone: after the restart, unlock it. When it asks to turn on Developer Mode, press Turn On and enter the passcode.
 
 ### Install the app
