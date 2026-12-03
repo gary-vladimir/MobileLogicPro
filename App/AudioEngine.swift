@@ -170,7 +170,7 @@ final class AudioEngine {
         let input = session.currentRoute.inputs.first?.portName ?? "No input"
         let output = session.currentRoute.outputs.first?.portName ?? "No output"
         let latency = (session.inputLatency + session.outputLatency + session.ioBufferDuration) * 1000
-        route = "\(input) (\(inputFormat.channelCount) ch) -> \(output), \(Int(inputFormat.sampleRate / 1000)) kHz, \(Int(latency.rounded())) ms"
+        route = "\(input) (\(inputFormat.channelCount) ch) -> \(output)\n\(Int(inputFormat.sampleRate / 1000)) kHz, \(Int(latency.rounded())) ms"
     }
 
     private struct DevicesNotConfirmed: Error {}

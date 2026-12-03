@@ -1,37 +1,60 @@
 import DSP
 import SwiftUI
 
+/// Colors of the screen. The accent colors are system colors: orange and teal for the channel strips, green for audio that runs, red for recording and overload.
+private enum Theme {
+    static let ground = Color(red: 0.04, green: 0.04, blue: 0.047)
+    static let bar = Color(red: 0.067, green: 0.067, blue: 0.078)
+    static let card = Color(red: 0.082, green: 0.082, blue: 0.094)
+    static let line = Color.white.opacity(0.08)
+    static let fill = Color.white.opacity(0.10)
+    static let secondary = Color(red: 0.63, green: 0.63, blue: 0.66)
+}
+
+private extension View {
+    func card() -> some View {
+        padding(16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.line))
+    }
+}
+
+/// The scroll area holds the songs, the two channel strips and the song settings. The power button stays at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
 struct ContentView: View {
     @Bindable var audio: AudioEngine
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                header
                 if let message = audio.message {
-                    Text(message)
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 }
                 SongBar(audio: audio)
                 StripCard(strip: $audio.settings.first, tempo: $audio.settings.tempo, input: audio.settings.swapped ? 2 : 1, tint: .orange, channel: audio.mixer?.first)
                 Button { audio.settings.swapped.toggle() } label: {
                     Text("\(Image(systemName: "arrow.up.arrow.down")) Swap inputs")
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                         .frame(height: 40)
-                        .background(Color.white.opacity(0.12), in: Capsule())
+                        .background(Theme.fill, in: Capsule())
                 }
                 StripCard(strip: $audio.settings.second, tempo: $audio.settings.tempo, input: audio.settings.swapped ? 1 : 2, tint: .teal, channel: audio.mixer?.second)
                 KeyTempoCard(audio: audio)
                 OutputCard(audio: audio)
                 ResetButton(audio: audio)
             }
-            .padding()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
         }
-        .background(Color.black)
+        .background(Theme.ground)
+        .safeAreaInset(edge: .top, spacing: 0) { TopBar(audio: audio) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { TransportBar(audio: audio) }
         .alert("Unknown audio device", isPresented: Binding(get: { audio.unconfirmedDevices != nil }, set: { _ in audio.unconfirmedDevices = nil }), presenting: audio.unconfirmedDevices) { devices in
             Button("Use this device") { audio.confirm(devices: devices) }
             Button("Cancel", role: .cancel) {}
@@ -39,25 +62,122 @@ struct ContentView: View {
             Text("The app found \(devices), not the Behringer UMC202HD. Turn the speaker down before you continue.")
         }
     }
+}
 
-    private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("MobileLogicPro").font(.title2.bold())
-                Text(audio.route).font(.caption).foregroundStyle(.secondary)
+/// The name of the app, the state of the audio, the devices in use and the power button.
+private struct TopBar: View {
+    let audio: AudioEngine
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Glyph()
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text("MobileLogicPro").font(.system(size: 19, weight: .bold))
+                    HStack(spacing: 5) {
+                        Circle().frame(width: 7, height: 7)
+                        Text(audio.running ? "LIVE" : "OFF").font(.caption2.bold())
+                    }
+                    .foregroundStyle(audio.running ? Color.green : Theme.secondary)
+                }
+                Text(audio.running ? audio.route : "Press the power button to start")
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(2, reservesSpace: true)
             }
-            Spacer()
+            Spacer(minLength: 0)
             Button {
                 if audio.running { audio.stop() } else { audio.start() }
             } label: {
                 Image(systemName: "power")
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
+                    .font(.title3.bold())
+                    .foregroundStyle(audio.running ? .black : .white)
+                    .frame(width: 48, height: 48)
                     .background(audio.running ? Color.green : Color.white.opacity(0.15), in: Circle())
             }
             .accessibilityLabel(audio.running ? "Stop audio" : "Start audio")
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Theme.bar)
+        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+    }
+}
+
+/// The five bars of the app icon.
+private struct Glyph: View {
+    private static let heights: [CGFloat] = [0.4, 0.74, 1, 0.63, 0.34]
+
+    var body: some View {
+        LinearGradient(colors: [.orange, .teal], startPoint: .leading, endPoint: .trailing)
+            .mask {
+                HStack(spacing: 3) {
+                    ForEach(Self.heights, id: \.self) { Capsule().frame(width: 4, height: 30 * $0) }
+                }
+            }
+            .frame(width: 32, height: 30)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Record, Volume and the limiter light.
+private struct TransportBar: View {
+    @Bindable var audio: AudioEngine
+
+    var body: some View {
+        let recording = audio.recordingSince != nil
+        let saving = audio.savingVideos > 0
+        HStack(spacing: 12) {
+            Button { audio.toggleRecording() } label: {
+                HStack(spacing: 8) {
+                    if let since = audio.recordingSince {
+                        RoundedRectangle(cornerRadius: 3).frame(width: 14, height: 14)
+                        Text(since, style: .timer).monospacedDigit()
+                    } else if saving {
+                        ProgressView().tint(.white)
+                        Text("Saving")
+                    } else {
+                        Circle().fill(.red).frame(width: 14, height: 14)
+                        Text("Record")
+                    }
+                }
+                .font(.headline)
+                .foregroundStyle(.white)
+                .frame(width: 118, height: 48)
+                .background(recording ? Color.red : Color.white.opacity(0.15), in: Capsule())
+            }
+            .disabled(!audio.running || saving)
+            .opacity(audio.running && !saving ? 1 : 0.4)
+            .accessibilityLabel(recording ? "Stop recording" : saving ? "Saving to Photos" : "Record")
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Volume")
+                    Spacer()
+                    Text(decibelLabel(audio.settings.master)).monospacedDigit()
+                }
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+                Slider(value: $audio.settings.master, in: 0...1)
+                    .tint(.white)
+                    .accessibilityLabel("Volume")
+            }
+            // The light is red while the limiter lowers the gain.
+            TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
+                let limiting = (audio.mixer?.limiterGain ?? 1) < 0.98
+                Text("LIMIT")
+                    .font(.caption2.bold())
+                    .foregroundStyle(limiting ? .white : Theme.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 5)
+                    .background(limiting ? Color.red : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(limiting ? Color.red : Color.white.opacity(0.25)))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+        .background(Theme.bar)
+        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
     }
 }
 
@@ -99,15 +219,15 @@ private struct SongBar: View {
     /// The chip of a song is green while the current settings are the settings of the song.
     private func chip(_ label: Text, selected: Bool) -> some View {
         label
-            .font(.subheadline.bold())
+            .font(.subheadline.weight(selected ? .bold : .semibold))
             .foregroundStyle(selected ? .black : .white)
             .padding(.horizontal, 14)
             .frame(height: 40)
-            .background(selected ? Color.green : Color.white.opacity(0.12), in: Capsule())
+            .background(selected ? Color.green : Theme.fill, in: Capsule())
     }
 }
 
-/// One channel strip: the input number, a menu for the instrument, a level meter, a mute button, and the presets and effects of the instrument.
+/// One channel strip: the input number, a menu for the instrument, a mute button, a level meter, and the presets and effects of the instrument.
 private struct StripCard: View {
     @Binding var strip: Settings.Strip
     @Binding var tempo: Float
@@ -118,70 +238,88 @@ private struct StripCard: View {
 
     var body: some View {
         let instrument = strip.kind
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
+                Text("\(input)")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(width: 36, height: 36)
+                    .background(tint, in: Circle())
+                    .accessibilityHidden(true)
                 Menu {
                     Picker("Instrument", selection: Binding { strip.kind } set: { strip.select($0) }) {
                         ForEach(Instrument.allCases, id: \.self) { Text($0.name).tag($0) }
                     }
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Input \(input)").font(.caption).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        SectionLabel("Input \(input)")
                         Text("\(instrument.name) \(Image(systemName: "chevron.down"))").font(.headline).foregroundStyle(tint)
                     }
                     .fixedSize()
                 }
-                Meter(level: { channel?.level ?? 0 }, tint: tint)
+                Spacer(minLength: 0)
                 // The style is inside the label, so the full shape reacts to a tap, not only the text.
                 Button { strip.muted.toggle() } label: {
                     Text(strip.muted ? "Muted" : "Mute")
-                        .font(.caption.bold())
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(strip.muted ? .black : .white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(strip.muted ? Color.red : Color.white.opacity(0.15), in: Capsule())
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
+                        .background(strip.muted ? Color.red : Theme.fill, in: Capsule())
                 }
             }
+            Meter(level: { channel?.level ?? 0 })
             Picker("Preset", selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
                 ForEach(instrument.presets.indices, id: \.self) { Text(instrument.presets[$0].name).tag($0) }
             }
             .pickerStyle(.segmented)
             SliderRow(title: "Level", label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
-            SliderRow(title: "Reverb", label: "\(Int(strip.reverb * 100)) %", value: $strip.reverb, range: 0...1)
-            Divider()
-            if instrument.hasPitch {
-                PitchControls(strip: $strip, corrector: channel?.corrector)
-                Divider()
-            }
-            if instrument.hasDrive { EffectRow(title: "Drive", effect: $strip.drive) }
-            EffectRow(title: "Chorus", effect: $strip.chorus)
-            if instrument.hasTremolo { EffectRow(title: "Tremolo", effect: $strip.tremolo) }
-            DelayControls(title: instrument == .voice ? "Echo" : "Delay", strip: $strip, tempo: $tempo)
+            SliderRow(title: "Reverb", label: percentLabel(strip.reverb), value: $strip.reverb, range: 0...1)
+            if instrument.hasPitch { PitchControls(strip: $strip, corrector: channel?.corrector) }
+            EffectControls(strip: $strip, tempo: $tempo)
         }
-        .padding()
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+        .card()
         .tint(tint)
     }
 }
 
-/// Peak meter from -60 dB to 0 dB. It turns red above -3 dB.
+/// Small heading in capitals for a group of controls.
+private struct SectionLabel: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.caption2.weight(.semibold))
+            .kerning(0.8)
+            .foregroundStyle(Theme.secondary)
+    }
+}
+
+/// Peak meter with 32 segments from -60 dB to 0 dB. The segments are green, yellow above -12 dB and red above -3 dB.
 private struct Meter: View {
+    private static let count = 32
+
     let level: () -> Float
-    let tint: Color
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
             let decibels = 20 * log10(max(level(), 0.001))
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12))
-                    Capsule()
-                        .fill(decibels > -3 ? Color.red : tint)
-                        .frame(width: geometry.size.width * CGFloat(min(max((decibels + 60) / 60, 0), 1)))
+            let lit = Int((min(max((decibels + 60) / 60, 0), 1) * Float(Self.count)).rounded())
+            Canvas { context, size in
+                let gap: CGFloat = 2
+                let width = (size.width - gap * CGFloat(Self.count - 1)) / CGFloat(Self.count)
+                for index in 0..<Self.count {
+                    let top = -60 + 60 * Float(index + 1) / Float(Self.count)
+                    let color: Color = top > -3 ? .red : top > -12 ? .yellow : .green
+                    let segment = CGRect(x: CGFloat(index) * (width + gap), y: 0, width: width, height: size.height)
+                    context.fill(Path(roundedRect: segment, cornerRadius: 1.5), with: .color(index < lit ? color : Color.white.opacity(0.1)))
                 }
             }
         }
-        .frame(height: 8)
+        .frame(height: 10)
+        .accessibilityHidden(true)
     }
 }
 
@@ -196,10 +334,10 @@ private struct SliderRow: View {
             HStack {
                 Text(title)
                 Spacer()
-                Text(label).monospacedDigit().foregroundStyle(.secondary)
+                Text(label).monospacedDigit().foregroundStyle(Theme.secondary)
             }
             .font(.subheadline)
-            Slider(value: $value, in: range)
+            Slider(value: $value, in: range).accessibilityLabel(title)
         }
     }
 }
@@ -208,121 +346,56 @@ private func decibelLabel(_ gain: Float) -> String {
     gain > 0.001 ? String(format: "%+.1f dB", 20 * log10(gain)) : "Off"
 }
 
-/// One effect: a button that turns it on or off, and a slider for its amount.
-private struct EffectRow: View {
+private func percentLabel(_ value: Float) -> String { "\(Int((value * 100).rounded())) %" }
+
+/// Switch with the name of an effect. It has the color of the channel strip while the effect is on.
+private struct Chip: View {
     let title: String
-    @Binding var effect: Settings.Effect
+    @Binding var on: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button { effect.on.toggle() } label: {
-                Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(effect.on ? .black : .white)
-                    .frame(width: 84, height: 36)
-                    .background(effect.on ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.white.opacity(0.12)), in: RoundedRectangle(cornerRadius: 8))
-            }
-            Slider(value: $effect.amount, in: 0...1)
-                .disabled(!effect.on)
-                .opacity(effect.on ? 1 : 0.4)
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { on.toggle() }
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(on ? .bold : .semibold))
+                .foregroundStyle(on ? .black : .white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(on ? AnyShapeStyle(.tint) : AnyShapeStyle(Theme.fill), in: RoundedRectangle(cornerRadius: 12))
         }
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
-/// The delay effect with its preset menu.
-private struct DelayControls: View {
-    let title: String
-    @Binding var strip: Settings.Strip
-    @Binding var tempo: Float
-
-    var body: some View {
-        EffectRow(title: title, effect: $strip.delay)
-        if strip.delay.on {
-            HStack {
-                Text("\(title) preset").font(.subheadline)
-                Spacer()
-                Picker("\(title) preset", selection: preset) {
-                    ForEach(DelayPreset.all.indices, id: \.self) { Text(DelayPreset.all[$0].name).tag($0) }
-                }
-                .pickerStyle(.menu)
-            }
-        }
-    }
-
-    /// A new preset also sets its recommended level. A preset made for one song also sets the tempo of the song.
-    private var preset: Binding<Int> {
-        Binding { strip.delayPreset } set: { index in
-            let preset = DelayPreset.all[index]
-            strip.delayPreset = index
-            strip.delay.amount = preset.mix
-            if let songTempo = preset.tempo { tempo = songTempo }
-        }
-    }
-}
-
-/// Key, scale and tempo of the song. Pitch correction and harmony of every voice use the key and the scale. The delay presets that are set in beats use the tempo.
-private struct KeyTempoCard: View {
-    @Bindable var audio: AudioEngine
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Key and tempo").font(.headline).foregroundStyle(.purple)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
-                ForEach(0..<12, id: \.self) { key in
-                    Button { audio.settings.key = key } label: {
-                        Text(Tuning.noteNames[key])
-                            .font(.subheadline.bold())
-                            .foregroundStyle(audio.settings.key == key ? .black : .white)
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(audio.settings.key == key ? Color.purple : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-                    }
-                }
-            }
-            Picker("Scale", selection: $audio.settings.scale) {
-                ForEach(Scale.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
-            }
-            .pickerStyle(.segmented)
-            HStack(spacing: 12) {
-                Stepper(value: $audio.settings.tempo, in: 40...240, step: 1) {
-                    Text("\(Int(audio.settings.tempo)) BPM").font(.subheadline).monospacedDigit()
-                }
-                Button { audio.tapTempo() } label: {
-                    Text("Tap")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(width: 72, height: 44)
-                        .background(Color.purple.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
-                }
-            }
-        }
-        .padding()
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-/// Pitch correction and harmony of one voice.
+/// Pitch correction and harmony of one voice: one switch for each, and the controls of each one that is on.
 private struct PitchControls: View {
     @Binding var strip: Settings.Strip
     let corrector: PitchCorrector?
+    /// The harmony interval that the Harmony switch turns on: the last one in use, or a third above.
+    @State private var harmonySteps = 2
 
     var body: some View {
-        Toggle("Pitch correction", isOn: $strip.pitchCorrection)
-            .font(.subheadline)
+        SectionLabel("Pitch")
+        HStack(spacing: 8) {
+            Chip(title: "Correction", on: $strip.pitchCorrection)
+            Chip(title: "Harmony", on: Binding { strip.harmonySteps != 0 } set: { on in
+                if !on { harmonySteps = strip.harmonySteps }
+                strip.harmonySteps = on ? harmonySteps : 0
+            })
+        }
         if strip.pitchCorrection {
             SliderRow(title: "Retune speed", label: "\(Int(strip.retuneTime * 1000)) ms", value: $strip.retuneTime, range: 0...0.2)
         }
-        HStack {
-            Text("Harmony").font(.subheadline)
+        if strip.harmonySteps != 0 {
             Picker("Harmony", selection: $strip.harmonySteps) {
-                Text("Off").tag(0)
                 Text("3rd up").tag(2)
                 Text("3rd down").tag(-2)
                 Text("5th up").tag(4)
             }
             .pickerStyle(.segmented)
-        }
-        if strip.harmonySteps != 0 {
-            SliderRow(title: "Harmony level", label: "\(Int(strip.harmonyLevel * 100)) %", value: $strip.harmonyLevel, range: 0...1)
+            SliderRow(title: "Harmony level", label: percentLabel(strip.harmonyLevel), value: $strip.harmonyLevel, range: 0...1)
         }
         if strip.pitchCorrection || strip.harmonySteps != 0 { PitchReadout(corrector: corrector) }
     }
@@ -344,8 +417,8 @@ private struct PitchReadout: View {
                     .frame(width: 52, alignment: .leading)
                 GeometryReader { geometry in
                     ZStack {
-                        Capsule().fill(Color.white.opacity(0.12)).frame(height: 4)
-                        Rectangle().fill(Color.white.opacity(0.4)).frame(width: 2, height: 16)
+                        Capsule().fill(Color.white.opacity(0.14)).frame(height: 4)
+                        Rectangle().fill(Color.white.opacity(0.45)).frame(width: 2, height: 16)
                         Circle()
                             .fill(inTune ? Color.green : Color.orange)
                             .frame(width: 14, height: 14)
@@ -357,10 +430,98 @@ private struct PitchReadout: View {
                 .frame(height: 20)
                 Text(note > 0 ? String(format: "%+.0f", cents) : "")
                     .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondary)
                     .frame(width: 40, alignment: .trailing)
             }
         }
+    }
+}
+
+/// The effects of the instrument: one switch for each effect, and one amount slider for each effect that is on.
+private struct EffectControls: View {
+    @Binding var strip: Settings.Strip
+    @Binding var tempo: Float
+
+    var body: some View {
+        let instrument = strip.kind
+        let delayTitle = instrument == .voice ? "Echo" : "Delay"
+        SectionLabel("Effects")
+        HStack(spacing: 8) {
+            if instrument.hasDrive { Chip(title: "Drive", on: $strip.drive.on) }
+            Chip(title: "Chorus", on: $strip.chorus.on)
+            if instrument.hasTremolo { Chip(title: "Tremolo", on: $strip.tremolo.on) }
+            Chip(title: delayTitle, on: $strip.delay.on)
+        }
+        if instrument.hasDrive, strip.drive.on { amount("Drive", $strip.drive.amount) }
+        if strip.chorus.on { amount("Chorus", $strip.chorus.amount) }
+        if instrument.hasTremolo, strip.tremolo.on { amount("Tremolo", $strip.tremolo.amount) }
+        if strip.delay.on {
+            amount(delayTitle, $strip.delay.amount)
+            HStack {
+                Text("\(delayTitle) preset").font(.subheadline)
+                Spacer()
+                Picker("\(delayTitle) preset", selection: delayPreset) {
+                    ForEach(DelayPreset.all.indices, id: \.self) { Text(DelayPreset.all[$0].name).tag($0) }
+                }
+                .pickerStyle(.menu)
+            }
+        }
+    }
+
+    private func amount(_ title: String, _ value: Binding<Float>) -> some View {
+        SliderRow(title: title, label: percentLabel(value.wrappedValue), value: value, range: 0...1)
+    }
+
+    /// A new preset also sets its recommended level. A preset made for one song also sets the tempo of the song.
+    private var delayPreset: Binding<Int> {
+        Binding { strip.delayPreset } set: { index in
+            let preset = DelayPreset.all[index]
+            strip.delayPreset = index
+            strip.delay.amount = preset.mix
+            if let songTempo = preset.tempo { tempo = songTempo }
+        }
+    }
+}
+
+/// Key, scale and tempo of the song. Pitch correction and harmony of every voice use the key and the scale. The delay presets that are set in beats use the tempo.
+private struct KeyTempoCard: View {
+    @Bindable var audio: AudioEngine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Key and tempo").font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
+                ForEach(0..<12, id: \.self) { key in
+                    let selected = audio.settings.key == key
+                    Button { audio.settings.key = key } label: {
+                        Text(Tuning.noteNames[key])
+                            .font(.subheadline.bold())
+                            .foregroundStyle(selected ? .black : .white)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(selected ? Color.white : Theme.fill, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            Picker("Scale", selection: $audio.settings.scale) {
+                ForEach(Scale.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+            HStack(spacing: 10) {
+                Text("\(Int(audio.settings.tempo))").font(.system(size: 34, weight: .bold)).monospacedDigit()
+                Text("BPM").font(.footnote).foregroundStyle(Theme.secondary)
+                Spacer(minLength: 0)
+                Stepper("Tempo", value: $audio.settings.tempo, in: 40...240, step: 1).labelsHidden()
+                Button { audio.tapTempo() } label: {
+                    Text("Tap")
+                        .font(.headline)
+                        .foregroundStyle(.black)
+                        .frame(width: 72, height: 44)
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
+        }
+        .card()
     }
 }
 
@@ -368,44 +529,15 @@ private struct OutputCard: View {
     @Bindable var audio: AudioEngine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Output").font(.headline).foregroundStyle(.blue)
-                Spacer()
-                TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
-                    Text("LIMIT")
-                        .font(.caption.bold())
-                        .foregroundStyle((audio.mixer?.limiterGain ?? 1) < 0.98 ? Color.red : Color.white.opacity(0.2))
-                }
-            }
-            SliderRow(title: "Volume", label: decibelLabel(audio.settings.master), value: $audio.settings.master, range: 0...1)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Output").font(.headline)
             Picker("Output mode", selection: $audio.settings.stereo) {
                 Text("Mono").tag(false)
                 Text("Stereo").tag(true)
             }
             .pickerStyle(.segmented)
-            Button {
-                audio.toggleRecording()
-            } label: {
-                HStack {
-                    Image(systemName: audio.recordingSince == nil ? "record.circle" : "stop.circle.fill")
-                    if let since = audio.recordingSince {
-                        Text(since, style: .timer).monospacedDigit()
-                    } else {
-                        Text(audio.savingVideos > 0 ? "Saving to Photos" : "Record")
-                    }
-                }
-                .font(.headline)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(audio.recordingSince == nil ? Color.white.opacity(0.15) : Color.red, in: RoundedRectangle(cornerRadius: 12))
-            }
-            .disabled(!audio.running || audio.savingVideos > 0)
-            .opacity(audio.running && audio.savingVideos == 0 ? 1 : 0.4)
         }
-        .padding()
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-        .tint(.blue)
+        .card()
     }
 }
 
@@ -417,11 +549,10 @@ private struct ResetButton: View {
     var body: some View {
         Button { asking = true } label: {
             Text("\(Image(systemName: "arrow.counterclockwise")) Reset all settings")
-                .font(.subheadline.bold())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(height: 40)
-                .background(Color.white.opacity(0.12), in: Capsule())
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.secondary)
+                .padding(.horizontal, 16)
+                .frame(height: 44)
         }
         .alert("Reset all settings?", isPresented: $asking) {
             Button("Reset", role: .destructive) { audio.settings = Settings() }
