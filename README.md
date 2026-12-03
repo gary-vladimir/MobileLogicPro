@@ -2,6 +2,22 @@
 
 A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes two inputs from a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, and can record the mix.
 
+## Screen
+
+<p>
+<img src="docs/stage-top.png" width="250" alt="Top of the screen while audio runs and a recording is in progress: the top bar, the songs and the channel strip of a voice">
+<img src="docs/stage-effects.png" width="250" alt="Channel strip of a guitar with Drive and Delay on, and the Key and tempo card">
+<img src="docs/stage-bottom.png" width="250" alt="End of the scroll area: Key and tempo, Output and Reset all settings">
+</p>
+
+The pictures come from a simulator, which uses the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty.
+
+The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
+
+- Top bar: LIVE or OFF, the devices in use, the sample rate, the latency and the power button.
+- Scroll area: the songs, the two channel strips, Swap inputs, Key and tempo, Output and Reset all settings.
+- Bottom bar: Record, Volume and the LIMIT light.
+
 ## Hardware
 
 1. Connect a microphone or an instrument to input 1 and to input 2 of the Behringer UMC202HD interface. Every combination works, for example a microphone and a guitar, two guitars, a guitar and a piano, or two microphones. One input can stay empty.
@@ -29,7 +45,7 @@ The limiter keeps the output of the app below full level, but it does not stop f
 3. Connect all cables. Then turn on +48 V and wait 10 seconds. The +48 V switch makes a loud noise when the speaker is on.
 4. Keep the microphone behind the speaker and point it away from the speaker.
 5. Turn on Airplane Mode. A phone call interrupts audio, and with the interface connected the speaker can also play the notification sounds of the iPhone.
-6. Open the app and press the power button. Check that the header shows the name of the interface.
+6. Open the app and press the power button. Check that the top bar shows LIVE and the name of the interface.
 7. Set the volume of the iPhone to the maximum with its volume buttons. The volume of the iPhone sets the output level of the interface, and at a low value the speaker stays silent.
 8. Turn on the speaker at a low volume. Raise the GAIN knobs until the meters in the app move. Then raise Volume in the app, which is 0 in a new installation and after a reset, and raise the OUTPUT knob slowly.
 
@@ -65,22 +81,22 @@ The instrument of a channel strip decides which parts of the channel strip run (
 - Tempo: the speed of the song in beats per minute (BPM).
 - Delay preset: the time, the number and the tone of the repeats. Slapback gives one repeat after 110 ms. Quarter repeats on every beat with a dark tone. Dotted 8th repeats after 3/4 of a beat, so picked eighth notes turn into a stream of sixteenth notes. Ambient gives many soft repeats. Take It All is the dotted eighth delay for the song "Take It All" by Hillsong United. Jungle is the delay of the intro of "Welcome to the Jungle" by Guns N' Roses: one repeat every 318 ms. All presets except Slapback and Jungle follow the tempo.
 - Reverb send: how much of a channel strip goes to the shared reverb.
-- Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT label turns red when it works.
+- Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT light in the bottom bar turns red when it works.
 - Mono: both outputs of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
 - Song: a named copy of the key, the scale, the tempo and the effects of both channel strips. A song does not change the instruments, their presets, Level, Mute, Swap inputs, Mono or Stereo, and Volume. A new installation has two songs: Take It All and Welcome to the Jungle.
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
 
-1. Do the steps in Safety. The header shows the input device, the output device, the sample rate and the input-to-output latency of the interface.
+1. Do the steps in Safety. The top bar shows the input device, the output device, the sample rate and the input-to-output latency of the interface.
 2. On each channel strip, press the instrument name and select what is connected to its input. If the cables are connected the other way around, press Swap inputs.
-3. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
-4. For pitch correction and harmony of a voice, select the key and the scale of the song under Key and tempo. The readout shows the target note and the distance of the sung note from it in cents (1 cent is 1/100 of a semitone). Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
-5. Press the name of an effect to turn it on or off. The slider next to the name sets its amount.
+3. Set Level and Reverb for each channel strip and select a preset. The segments of a meter are green, yellow above -12 dB and red above -3 dB. Keep the meters out of the red zone.
+4. For a voice, press Correction or Harmony under Pitch to turn pitch correction or harmony on or off, and select the key and the scale of the song under Key and tempo. While Harmony is on, select 3rd up, 3rd down or 5th up. The readout shows the target note and the distance of the sung note from it in cents (1 cent is 1/100 of a semitone). Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
+5. Press the name of an effect under Effects to turn it on or off. The name has the color of the channel strip while the effect is on, and a slider for its amount shows below.
 6. For a delay, select a delay preset and set the tempo of the song under Key and tempo: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
 7. Press a song at the top of the screen to apply it. The song is green while the current key, tempo and effects are the ones of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
-8. Press Record to record. Press it again to stop. The app saves three videos to the Photos app: the mix, input 1 and input 2. Keep the app open while the button shows Saving to Photos.
-9. Press Reset all settings at the bottom of the screen to set every setting to its value in a new installation. The songs stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
+8. Press Record to record. Press it again to stop. The app saves three videos to the Photos app: the mix, input 1 and input 2. Keep the app open while the button shows Saving.
+9. Press Reset all settings at the end of the scroll area to set every setting to its value in a new installation. The songs stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
 
 The picture of each video is one still image. For the mix it shows a music note, the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input the instrument, the preset and the effects that are on when you stop. The sound of each video is the recording in AAC format at 192 kbit/s. If the app cannot save a video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
@@ -112,6 +128,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
 - `AppIcon.svg`: the source of the app icon. `App/Assets.xcassets` contains the PNG file that Xcode uses.
+- `docs/`: the pictures of the screen for this file.
 - `about.md`: the original goal and hardware description.
 - `agents.md`: rules for LLM sessions.
 
@@ -192,4 +209,4 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency and the videos of the two inputs are not verified on the iPhone. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified.
