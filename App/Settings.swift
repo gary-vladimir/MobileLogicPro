@@ -68,7 +68,8 @@ struct Settings: Codable, Equatable {
     /// Beats per minute.
     var tempo: Float = 120
     var stereo = false
-    var master: Float = 0.8
+    /// 0 by default, so a new installation and a reset are silent until the user raises the volume.
+    var master: Float = 0
 
     private static let storageKey = "settings"
 

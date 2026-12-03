@@ -31,7 +31,7 @@ The limiter keeps the output of the app below full level, but it does not stop f
 5. Turn on Airplane Mode. A phone call interrupts audio, and with the interface connected the speaker can also play the notification sounds of the iPhone.
 6. Open the app and press the power button. Check that the header shows the name of the interface.
 7. Set the volume of the iPhone to the maximum with its volume buttons. The volume of the iPhone sets the output level of the interface, and at a low value the speaker stays silent.
-8. Turn on the speaker at a low volume. Raise the GAIN knobs until the meters in the app move, then raise the OUTPUT knob slowly.
+8. Turn on the speaker at a low volume. Raise the GAIN knobs until the meters in the app move. Then raise Volume in the app, which is 0 in a new installation and after a reset, and raise the OUTPUT knob slowly.
 
 To stop, turn the speaker down first, then press the power button, then turn off +48 V.
 
@@ -80,7 +80,7 @@ The instrument of a channel strip decides which parts of the channel strip run (
 6. For a delay, select a delay preset and set the tempo of the song under Key and tempo: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
 7. Press a song at the top of the screen to apply it. The song is green while the current key, tempo and effects are the ones of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
 8. Press Record to record the mix. Press it again to stop. The app saves the recording to the Photos app as a video. Keep the app open while the button shows Saving to Photos.
-9. Press Reset all settings at the bottom of the screen to set every setting to its value in a new installation. The songs stay. The reset also sets Level, Mute and Volume, so turn the speaker down first.
+9. Press Reset all settings at the bottom of the screen to set every setting to its value in a new installation. The songs stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
 
 The picture of the video is one still image. It shows the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input the instrument, the preset and the effects that are on when you stop. The sound of the video is the recording in AAC format at 192 kbit/s. If the app cannot save the video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
