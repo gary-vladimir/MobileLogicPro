@@ -34,6 +34,8 @@ final class AudioEngine {
     private var engine = AVAudioEngine()
     private var unit: AVAudioUnit?
     private var file: AVAudioFile?
+    /// One file for each input of the interface, with the signal before the channel strips.
+    private var inputFiles: [AVAudioFile] = []
     private var configurationObserver: NSObjectProtocol?
     private var starting = false
     private var taps: [Date] = []
@@ -220,39 +222,53 @@ final class AudioEngine {
         let format = unit.outputFormat(forBus: 0)
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
-        let url = URL.documentsDirectory.appending(path: "Gig \(formatter.string(from: .now)).m4a")
-        do {
-            let file = try AVAudioFile(forWriting: url, settings: [
+        let name = "Gig \(formatter.string(from: .now))"
+        func makeFile(_ name: String, channels: Int) throws -> AVAudioFile {
+            try AVAudioFile(forWriting: URL.documentsDirectory.appending(path: "\(name).m4a"), settings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
                 AVSampleRateKey: format.sampleRate,
-                AVNumberOfChannelsKey: 2,
+                AVNumberOfChannelsKey: channels,
                 AVEncoderBitRateKey: 192_000,
             ])
+        }
+        do {
+            let file = try makeFile(name, channels: 2)
+            let input = engine.inputNode
+            let inputFiles = try (1...Int(input.outputFormat(forBus: 0).channelCount)).map { try makeFile("\(name) input \($0)", channels: 1) }
             Self.installTap(on: unit, format: format, file: file)
+            Self.installTap(on: input, files: inputFiles)
             self.file = file
+            self.inputFiles = inputFiles
             recordingSince = .now
         } catch {
             message = "Recording did not start: \(error.localizedDescription)"
         }
     }
 
-    /// Closes the audio file and saves it to the Photos app as a video. The audio file is removed only after the video is in Photos, so a failure does not lose the recording.
+    /// Closes the audio files and saves each one to the Photos app as a video: the mix, then each input. An audio file is removed only after its video is in Photos, so a failure does not lose the recording.
     private func stopRecording() {
         guard let started = recordingSince, let file else { return }
         unit?.removeTap(onBus: 0)
-        file.close()
-        self.file = nil
-        recordingSince = nil
+        engine.inputNode.removeTap(onBus: 0)
         let song = songs.first { settings.matches($0.settings) }?.name
-        let card = RecordingVideo.Card(song: song, date: started, settings: settings)
+        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings))]
+        for (index, inputFile) in inputFiles.enumerated() {
+            recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: index + 1)))
+        }
+        recordings.forEach { $0.0.close() }
+        self.file = nil
+        inputFiles = []
+        recordingSince = nil
         savingVideos += 1
         Task {
             defer { savingVideos -= 1 }
             do {
-                try await RecordingVideo.save(audio: file.url, card: card)
-                try? FileManager.default.removeItem(at: file.url)
+                for (file, card) in recordings {
+                    try await RecordingVideo.save(audio: file.url, card: card)
+                    try? FileManager.default.removeItem(at: file.url)
+                }
             } catch {
-                message = "The video was not saved to Photos. The audio recording is in the Files app, in the MobileLogicPro folder. \(error.localizedDescription)"
+                message = "A video was not saved to Photos. The audio recordings without a video are in the Files app, in the MobileLogicPro folder. \(error.localizedDescription)"
             }
         }
     }
@@ -261,6 +277,21 @@ final class AudioEngine {
     private nonisolated static func installTap(on node: AVAudioNode, format: AVAudioFormat, file: AVAudioFile) {
         node.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
             try? file.write(from: buffer)
+        }
+    }
+
+    /// Writes each channel of the node to its own mono file.
+    private nonisolated static func installTap(on node: AVAudioNode, files: [AVAudioFile]) {
+        let format = node.outputFormat(forBus: 0)
+        guard let mono = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1) else { return }
+        node.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+            guard let source = buffer.floatChannelData else { return }
+            for (channel, file) in files.enumerated() {
+                guard let copy = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: buffer.frameLength), let target = copy.floatChannelData else { continue }
+                copy.frameLength = buffer.frameLength
+                target[0].update(from: source[channel], count: Int(buffer.frameLength))
+                try? file.write(from: copy)
+            }
         }
     }
 }

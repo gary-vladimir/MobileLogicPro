@@ -10,17 +10,33 @@ enum RecordingVideo {
         let title: String
         let date: Date
         let lines: [String]
+        /// Name of the system image at the top of the still image. It tells the three videos of one recording apart.
+        let symbol: String
 
-        /// `song` is the name of the song whose key, tempo and effects are in use, if there is one.
+        /// Card of the mix. `song` is the name of the song whose key, tempo and effects are in use, if there is one.
         init(song: String?, date: Date, settings: Settings) {
             title = song ?? "Recording"
             self.date = date
-            let scale = Scale(rawValue: settings.scale) ?? .major
+            symbol = "music.note"
             lines = [
-                "Key \(Tuning.noteNames[settings.key]) \(scale.name.lowercased()), \(Int(settings.tempo)) BPM",
+                Self.keyLine(settings),
                 Self.line(settings.first, input: settings.swapped ? 2 : 1),
                 Self.line(settings.second, input: settings.swapped ? 1 : 2),
             ]
+        }
+
+        /// Card of the signal of one input of the interface before the channel strip. `input` is 1 or 2.
+        init(song: String?, date: Date, settings: Settings, rawInput input: Int) {
+            title = song ?? "Recording"
+            self.date = date
+            symbol = "\(input).circle.fill"
+            let strip = (input == 1) != settings.swapped ? settings.first : settings.second
+            lines = [Self.keyLine(settings), "Input \(input): \(strip.kind.name), raw signal without effects"]
+        }
+
+        private static func keyLine(_ settings: Settings) -> String {
+            let scale = Scale(rawValue: settings.scale) ?? .major
+            return "Key \(Tuning.noteNames[settings.key]) \(scale.name.lowercased()), \(Int(settings.tempo)) BPM"
         }
 
         /// Instrument, preset and the effects that are on, for example "Input 2: Electric guitar, Crunch, Drive, Delay Jungle".
@@ -155,7 +171,7 @@ private struct CardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: "music.note")
+            Image(systemName: card.symbol)
                 .font(.system(size: 90, weight: .bold))
                 .foregroundStyle(.green)
             Spacer()
