@@ -5,7 +5,7 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 ## Hardware
 
 1. Connect a microphone or an instrument to input 1 and to input 2 of the Behringer UMC202HD interface. Every combination works, for example a microphone and a guitar, two guitars, a guitar and a piano, or two microphones. One input can stay empty.
-2. Set the switches of the interface. A condenser microphone, such as the C01, needs the +48 V switch on. A guitar needs the LINE/INST button of its input in the INST position. A piano with a line output needs the LINE position.
+2. Set the switches of the interface. A condenser microphone, such as the C01, needs the +48 V switch on. A guitar needs the LINE/INST button of its input in the INST position. A piano with a line output needs the LINE position. If the CLIP light of an input turns on while the GAIN knob is low, press the PAD button of that input.
 3. Connect the main output of the interface to the Alto TS410 speaker.
 4. Connect the USB port of the interface to the USB-C port of the iPhone.
 5. Turn off the DIRECT MONITOR button on the interface. When it is on, the speaker also plays the unprocessed inputs.
@@ -30,7 +30,8 @@ The limiter keeps the output of the app below full level, but it does not stop f
 4. Keep the microphone behind the speaker and point it away from the speaker.
 5. Turn on Airplane Mode. A phone call interrupts audio, and with the interface connected the speaker can also play the notification sounds of the iPhone.
 6. Open the app and press the power button. Check that the header shows the name of the interface.
-7. Turn on the speaker at a low volume. Raise the GAIN knobs until the meters in the app move, then raise the OUTPUT knob slowly.
+7. Set the volume of the iPhone to the maximum with its volume buttons. The volume of the iPhone sets the output level of the interface, and at a low value the speaker stays silent.
+8. Turn on the speaker at a low volume. Raise the GAIN knobs until the meters in the app move, then raise the OUTPUT knob slowly.
 
 To stop, turn the speaker down first, then press the power button, then turn off +48 V.
 
@@ -79,6 +80,7 @@ The instrument of a channel strip decides which parts of the channel strip run (
 6. For a delay, select a delay preset and set the tempo of the song under Key and tempo: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
 7. Press a song at the top of the screen to apply it. The song is green while the current key, tempo and effects are the ones of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
 8. Press Record to record the mix. Press it again to stop. The app saves the recording to the Photos app as a video. Keep the app open while the button shows Saving to Photos.
+9. Press Reset all settings at the bottom of the screen to set every setting to its value in a new installation. The songs stay. The reset also sets Level, Mute and Volume, so turn the speaker down first.
 
 The picture of the video is one still image. It shows the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input the instrument, the preset and the effects that are on when you stop. The sound of the video is the recording in AAC format at 192 kbit/s. If the app cannot save the video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
@@ -90,12 +92,24 @@ For "Welcome to the Jungle", press the Welcome to the Jungle song. It turns on D
 
 The app saves all settings and songs and restores them at the next start. An update of the app keeps them. The screen stays on while audio runs, and audio continues when the screen is locked.
 
+## Live sound and recording
+
+The recording is the signal that the app sends to the speaker. While you play, the effects sound weaker than in the recording, about half as strong at a low speaker volume. The app does not cause the difference:
+
+- You hear your voice inside your head, and the guitar directly, without effects. The corrected voice, the harmony voice, the reverb and the delay repeats come only from the speaker.
+- The room adds its own reverb, which hides the reverb of the app.
+
+The audience is farther from you and hears mostly the speaker, so the audience hears a sound close to the recording. Set the amount of each effect with a recording and headphones, not by ear while you play.
+
+A second cause is possible: the interface adds the unprocessed inputs to its output. To check, set Volume in the app to 0 and play. The speaker must be silent. If it is not, turn off the DIRECT MONITOR button.
+
 ## Layout
 
 - `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos.
 - `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
+- `AppIcon.svg`: the source of the app icon. `App/Assets.xcassets` contains the PNG file that Xcode uses.
 - `about.md`: the original goal and hardware description.
 - `agents.md`: rules for LLM sessions.
 
@@ -116,6 +130,14 @@ xcodebuild -project MobileLogicPro.xcodeproj -target MobileLogicPro -sdk iphones
 ```
 
 On a simulator the app uses the microphone and the speakers of the Mac. A simulator has no USB port, so the app does not require a USB audio interface there, and it asks before it starts with the devices of the Mac. Set Volume to 0 before you press the power button: the speakers feed back into the microphone. At the first start, macOS asks for microphone access for the Simulator. Allow it and open the app again, because the app closes when the request waits longer than 9 seconds.
+
+## App icon
+
+After a change of `AppIcon.svg`, make the PNG file again:
+
+```bash
+docker run --rm -v "$PWD":/workspace -w /workspace debian:trixie-slim sh -c "apt-get update -qq && apt-get install -y -qq librsvg2-bin && rsvg-convert -w 1024 -h 1024 AppIcon.svg -o App/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+```
 
 ## Install on the iPhone
 
@@ -168,4 +190,4 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and saves it to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, and swaps the inputs while audio runs. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. The app is not yet tested on the iPhone with the interface: input 2, the sound of the effects, of the amplifier presets and of the piano presets, and the latency are not verified.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and saves it to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets and the latency are not verified on the iPhone.
