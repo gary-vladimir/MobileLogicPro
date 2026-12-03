@@ -27,6 +27,7 @@ struct ContentView: View {
                 StripCard(strip: $audio.settings.second, tempo: $audio.settings.tempo, input: audio.settings.swapped ? 1 : 2, tint: .teal, channel: audio.mixer?.second)
                 KeyTempoCard(audio: audio)
                 OutputCard(audio: audio)
+                ResetButton(audio: audio)
             }
             .padding()
         }
@@ -405,5 +406,28 @@ private struct OutputCard: View {
         .padding()
         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
         .tint(.blue)
+    }
+}
+
+/// Sets every setting to its value in a new installation, after a confirmation. The songs stay.
+private struct ResetButton: View {
+    @Bindable var audio: AudioEngine
+    @State private var asking = false
+
+    var body: some View {
+        Button { asking = true } label: {
+            Text("\(Image(systemName: "arrow.counterclockwise")) Reset all settings")
+                .font(.subheadline.bold())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .frame(height: 40)
+                .background(Color.white.opacity(0.12), in: Capsule())
+        }
+        .alert("Reset all settings?", isPresented: $asking) {
+            Button("Reset", role: .destructive) { audio.settings = Settings() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every setting returns to its value in a new installation. The songs stay.")
+        }
     }
 }
