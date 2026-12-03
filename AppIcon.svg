@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bars" gradientUnits="userSpaceOnUse" x1="160" y1="0" x2="864" y2="0">
+      <stop offset="0" stop-color="#ff9f0a"/>
+      <stop offset="1" stop-color="#30b0c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#111111"/>
+  <g fill="url(#bars)">
+    <rect x="160" y="372" width="96" height="280" rx="48"/>
+    <rect x="312" y="252" width="96" height="520" rx="48"/>
+    <rect x="464" y="162" width="96" height="700" rx="48"/>
+    <rect x="616" y="292" width="96" height="440" rx="48"/>
+    <rect x="768" y="392" width="96" height="240" rx="48"/>
+  </g>
+</svg>
