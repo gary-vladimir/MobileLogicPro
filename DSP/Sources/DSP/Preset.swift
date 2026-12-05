@@ -22,6 +22,8 @@ public enum Instrument: Int, CaseIterable, Sendable {
 
     /// Pitch correction and harmony need one note at a time, so only the voice has them.
     public var hasPitch: Bool { self == .voice }
+    /// The Body filter is measured from an acoustic guitar.
+    public var hasBody: Bool { self == .acousticGuitar }
     public var hasDrive: Bool { self == .acousticGuitar || self == .electricGuitar }
     public var hasTremolo: Bool { self != .voice }
 }

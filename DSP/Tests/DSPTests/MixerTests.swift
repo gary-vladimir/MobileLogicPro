@@ -158,6 +158,24 @@ private func threadTime() -> Double {
     #endif
 }
 
+/// The body filter is the most expensive part of a channel strip: 2048 products for every sample.
+@Test func processesFasterThanRealTimeWithBody() {
+    let mixer = Mixer(sampleRate: sampleRate)
+    mixer.first.pitchCorrection = true
+    mixer.first.corrector.harmonySteps = 2
+    mixer.second.body = 1
+    mixer.second.chorus = 0.5
+    mixer.second.delay = 0.5
+    let start = threadTime()
+    _ = render(mixer, input1: voiceLike(213, seconds: 3), input2: voiceLike(160, seconds: 3))
+    let factor = 3 / (threadTime() - start)
+    print("Real-time factor with body: \(factor)")
+    // A debug build has no optimization, so only a release build must reach real time.
+    #if !DEBUG
+    #expect(factor > 3)
+    #endif
+}
+
 @Test func twoVoicesGetPitchCorrection() {
     let mixer = Mixer(sampleRate: sampleRate)
     for strip in [mixer.first, mixer.second] {
@@ -177,8 +195,11 @@ private func threadTime() -> Double {
         change(mixer.second)
         return render(mixer, input1: nil, input2: input).left
     }
-    // The voice has no drive and no tremolo. The piano has no drive. Only the voice has pitch correction.
+    // The voice has no drive and no tremolo. The piano has no drive. Only the voice has pitch correction. Only the acoustic guitar has the body.
     #expect(maxDifference(output(.voice), output(.voice) { $0.drive = 0.5; $0.tremolo = 0.5 }) == 0)
+    for instrument in Instrument.allCases where instrument != .acousticGuitar {
+        #expect(maxDifference(output(instrument), output(instrument) { $0.body = 1 }) == 0)
+    }
     #expect(maxDifference(output(.piano), output(.piano) { $0.drive = 0.5 }) == 0)
     #expect(maxDifference(output(.piano), output(.piano) { $0.tremolo = 0.5 }) > 0.01)
     #expect(maxDifference(output(.acousticGuitar), output(.acousticGuitar) { $0.pitchCorrection = true; $0.corrector.harmonySteps = 2 }) == 0)
@@ -221,7 +242,7 @@ private func takeItAllMixer(delay: Float) -> Mixer {
     let input = voiceLike(147)
     let clean = render(Mixer(sampleRate: sampleRate), input1: nil, input2: input).left
     #expect(maxDifference(clean, render(Mixer(sampleRate: sampleRate), input1: nil, input2: input).left) == 0)
-    for effect in [\ChannelStrip.drive, \.chorus, \.tremolo] {
+    for effect in [\ChannelStrip.body, \.drive, \.chorus, \.tremolo] {
         let mixer = Mixer(sampleRate: sampleRate)
         mixer.second[keyPath: effect] = 0.5
         #expect(maxDifference(clean, render(mixer, input1: nil, input2: input).left) > 0.01)

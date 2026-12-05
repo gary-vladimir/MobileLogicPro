@@ -1,6 +1,6 @@
 import Foundation
 
-/// Processing chain of one input: pitch correction and harmony, EQ, compressor, drive, speaker cabinet, chorus, tremolo, delay, gain. The instrument decides which parts run.
+/// Processing chain of one input: body, pitch correction and harmony, EQ, compressor, drive, speaker cabinet, chorus, tremolo, delay, gain. The instrument decides which parts run.
 ///
 /// The UI thread writes the public parameters and the audio thread reads them. Each parameter is one machine word, so a read never sees a partial write.
 public final class ChannelStrip {
@@ -13,6 +13,8 @@ public final class ChannelStrip {
     /// Amount of this strip sent to the reverb, 0 to 1.
     public var reverbSend: Float = 0.25
     public var pitchCorrection = false
+    /// Share of the microphone sound of an acoustic guitar, 0 to 1. At 0 the strip uses the cable signal alone.
+    public var body: Float = 0
     /// Amount of each effect, 0 to 1. 0 turns the effect off.
     public var drive: Float = 0
     public var chorus: Float = 0
@@ -36,6 +38,8 @@ public final class ChannelStrip {
     private var cabinetHighPass = Biquad()
     private var cabinetLowPass = (Biquad(), Biquad())
     private var smoothedGain: Float = 0
+    private let bodyUnit = Body()
+    private var bodyAmount: Float = 0
     private var highPass = Biquad()
     private var lowShelf = Biquad()
     private var peak = Biquad()
@@ -74,7 +78,10 @@ public final class ChannelStrip {
     @inline(__always)
     func process(_ input: Float) -> Float {
         if appliedPreset != presetIndex || appliedInstrument != instrument { applyPreset() }
-        var x = input
+        let body = instrument.hasBody ? self.body : 0
+        // The amount moves to its new value over a few milliseconds, so the switch makes no click.
+        bodyAmount = body > 0 || bodyAmount > 0.001 ? bodyAmount + (body - bodyAmount) * 0.002 : 0
+        var x = bodyUnit.process(input, amount: bodyAmount)
         if instrument.hasPitch, pitchCorrection || corrector.harmonySteps != 0 {
             x = corrector.process(x, correct: pitchCorrection)
         }

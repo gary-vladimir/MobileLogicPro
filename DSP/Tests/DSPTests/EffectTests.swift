@@ -40,6 +40,27 @@ import Testing
     #expect(jungle.time(tempo: 180) == 0.318)
 }
 
+@Test func bodyBlendsCableAndMicrophoneSound() {
+    let taps = BodyFilter.taps
+    func response(amount: Float) -> [Float] {
+        let body = Body()
+        return taps.indices.map { body.process($0 == 0 ? 1 : 0, amount: amount) }
+    }
+    // An impulse at full amount gives the taps of the filter. At 0 it stays an impulse. At 0.5 the output is half of each.
+    #expect(zip(response(amount: 1), taps).allSatisfy { abs($0 - $1) < 1e-6 })
+    #expect(response(amount: 0) == [1] + [Float](repeating: 0, count: taps.count - 1))
+    let half = response(amount: 0.5)
+    #expect(abs(half[0] - (0.5 + 0.5 * taps[0])) < 1e-6)
+    #expect(zip(half, taps).dropFirst().allSatisfy { abs($0 - 0.5 * $1) < 1e-6 })
+}
+
+@Test func bodyKeepsHistoryWhileOff() {
+    let body = Body()
+    _ = body.process(1, amount: 0)
+    // The impulse entered while the amount was 0. Its response continues when the amount rises.
+    #expect(abs(body.process(0, amount: 1) - BodyFilter.taps[1]) < 1e-6)
+}
+
 @Test func chorusAddsMovingCopy() {
     let input = sine(440, seconds: 2)
     let dry = Chorus(sampleRate: sampleRate)
