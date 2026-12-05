@@ -275,6 +275,13 @@ private struct StripCard: View {
             .pickerStyle(.segmented)
             SliderRow(title: "Level", label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
             SliderRow(title: "Reverb", label: percentLabel(strip.reverb), value: $strip.reverb, range: 0...1)
+            if instrument.hasBody {
+                SectionLabel("Microphone sound")
+                Chip(title: "Body", on: $strip.body.on)
+                if strip.body.on {
+                    SliderRow(title: "Body", label: percentLabel(strip.body.amount), value: $strip.body.amount, range: 0...1)
+                }
+            }
             if instrument.hasPitch { PitchControls(strip: $strip, corrector: channel?.corrector) }
             EffectControls(strip: $strip, tempo: $tempo)
         }

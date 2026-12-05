@@ -20,6 +20,8 @@ struct Settings: Codable, Equatable {
         var gain: Float = 1
         var muted = false
         var reverb: Float = 0.25
+        /// Share of the microphone sound of an acoustic guitar. At 0 the strip uses the cable signal alone.
+        var body = Effect(amount: 1)
         var pitchCorrection = true
         /// Seconds.
         var retuneTime: Float = 0.03
@@ -48,10 +50,11 @@ struct Settings: Codable, Equatable {
             if amount > 0 { drive.amount = amount }
         }
 
-        /// A song does not change what is connected to an input: the instrument, its preset, its level and the mute switch.
+        /// A song does not change what is connected to an input: the instrument, its preset, its body setting, its level and the mute switch.
         fileprivate mutating func keepSetup(of other: Strip) {
             instrument = other.instrument
             preset = other.preset
+            body = other.body
             gain = other.gain
             muted = other.muted
         }

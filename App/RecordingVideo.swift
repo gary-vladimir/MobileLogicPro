@@ -43,6 +43,7 @@ enum RecordingVideo {
         private static func line(_ strip: Settings.Strip, input: Int) -> String {
             let instrument = strip.kind
             var parts = [instrument.name, instrument.presets[strip.preset].name]
+            if instrument.hasBody, strip.body.on { parts.append("Body") }
             if instrument.hasPitch {
                 if strip.pitchCorrection { parts.append("Pitch correction") }
                 if strip.harmonySteps != 0 { parts.append("Harmony") }

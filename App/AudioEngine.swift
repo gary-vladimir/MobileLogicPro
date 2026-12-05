@@ -200,6 +200,7 @@ final class AudioEngine {
             strip.muted = values.muted
             strip.reverbSend = values.reverb
             strip.presetIndex = values.preset
+            strip.body = values.body.value
             strip.drive = values.drive.value
             strip.chorus = values.chorus.value
             strip.tremolo = values.tremolo.value

@@ -10,7 +10,7 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 <img src="docs/stage-bottom.png" width="250" alt="End of the scroll area: Key and tempo, Output and Reset all settings">
 </p>
 
-The pictures come from a simulator, which uses the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty.
+The pictures come from a simulator, which uses the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. The pictures do not show the Body switch of the Acoustic guitar, which is between Reverb and Effects.
 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
@@ -58,7 +58,7 @@ input 1 -> channel strip -> level --+--> limiter -> volume -> output
 input 2 -> channel strip -> level --+
 each level output -> reverb send -> shared reverb --+
 
-channel strip: pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay
+channel strip: body -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay
 ```
 
 The instrument of a channel strip decides which parts of the channel strip run (see Instrument in the Glossary). The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level.
@@ -67,10 +67,11 @@ The instrument of a channel strip decides which parts of the channel strip run (
 
 - Interface: the USB audio device that connects the microphones, the instruments and the speaker to the iPhone.
 - Channel strip: the processing chain of one input. The app has two. The label above the instrument name shows the input of the channel strip.
-- Instrument: what is connected to an input: Voice, Acoustic guitar, Electric guitar or Piano. The instrument sets the presets and the effects of the channel strip. Voice has pitch correction, harmony, chorus and echo. Acoustic guitar and Electric guitar have drive, chorus, tremolo and delay. Piano has chorus, tremolo and delay. Both channel strips can have the same instrument.
+- Instrument: what is connected to an input: Voice, Acoustic guitar, Electric guitar or Piano. The instrument sets the presets and the effects of the channel strip. Voice has pitch correction, harmony, chorus and echo. Acoustic guitar and Electric guitar have drive, chorus, tremolo and delay. Acoustic guitar also has Body. Piano has chorus, tremolo and delay. Both channel strips can have the same instrument.
 - Preset: the EQ and compressor settings of a channel strip. Voice, Acoustic guitar and Piano have Natural, Warm, Bright and Flat. Electric guitar has Clean, Crunch, Lead and Flat. Flat applies no EQ and no compression.
 - Amplifier preset: Clean, Crunch and Lead of the Electric guitar. They are for a guitar that is connected to the interface without an amplifier. Each one sets the drive and adds a speaker cabinet filter. The filter removes the frequencies above 5 kHz, like the speaker of a guitar amplifier. Use Flat when the guitar comes from an amplifier simulator or from pedals.
 - Swap inputs: exchanges the inputs of the two channel strips. Use it when the cables are connected the other way around.
+- Body: makes the cable signal of the Acoustic guitar sound like a microphone in front of the guitar. The pickup under the saddle of the guitar does not hear the resonance of the guitar body. Body adds this resonance with a filter that is measured from one guitar (see Body filter). At 0 % the channel strip uses the cable signal alone, at 100 % the microphone sound alone, and at 50 % half of each. Body adds no latency.
 - Pitch correction: moves each sung note to the nearest note of the selected key and scale.
 - Retune speed: the time pitch correction takes to reach the target note. 0 ms gives the hard robotic effect, 30 ms sounds natural, higher values keep vibrato.
 - Harmony: adds a second voice a third above, a third below or a fifth above the sung note. The second voice uses only notes of the selected key and scale. With the Chromatic scale it uses the major scale. The second voice is silent on sounds without pitch, such as "s" and "t".
@@ -83,7 +84,7 @@ The instrument of a channel strip decides which parts of the channel strip run (
 - Reverb send: how much of a channel strip goes to the shared reverb.
 - Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT light in the bottom bar turns red when it works.
 - Mono: both outputs of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
-- Song: a named copy of the key, the scale, the tempo and the effects of both channel strips. A song does not change the instruments, their presets, Level, Mute, Swap inputs, Mono or Stereo, and Volume. A new installation has two songs: Take It All and Welcome to the Jungle.
+- Song: a named copy of the key, the scale, the tempo and the effects of both channel strips. A song does not change the instruments, their presets, Body, Level, Mute, Swap inputs, Mono or Stereo, and Volume. A new installation has two songs: Take It All and Welcome to the Jungle.
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
@@ -92,11 +93,12 @@ The instrument of a channel strip decides which parts of the channel strip run (
 2. On each channel strip, press the instrument name and select what is connected to its input. If the cables are connected the other way around, press Swap inputs.
 3. Set Level and Reverb for each channel strip and select a preset. The segments of a meter are green, yellow above -12 dB and red above -3 dB. Keep the meters out of the red zone.
 4. For a voice, press Correction or Harmony under Pitch to turn pitch correction or harmony on or off, and select the key and the scale of the song under Key and tempo. While Harmony is on, select 3rd up, 3rd down or 5th up. The readout shows the target note and the distance of the sung note from it in cents (1 cent is 1/100 of a semitone). Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
-5. Press the name of an effect under Effects to turn it on or off. The name has the color of the channel strip while the effect is on, and a slider for its amount shows below.
-6. For a delay, select a delay preset and set the tempo of the song under Key and tempo: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
-7. Press a song at the top of the screen to apply it. The song is green while the current key, tempo and effects are the ones of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
-8. Press Record to record. Press it again to stop. The app saves three videos to the Photos app: the mix, input 1 and input 2. Keep the app open while the button shows Saving.
-9. Press Reset all settings at the end of the scroll area to set every setting to its value in a new installation. The songs stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
+5. For an acoustic guitar, press Body under Microphone sound and set the Body slider. Body makes the low range of the guitar louder, so feedback can start at a lower speaker volume. If a low tone builds up, lower the Body slider.
+6. Press the name of an effect under Effects to turn it on or off. The name has the color of the channel strip while the effect is on, and a slider for its amount shows below.
+7. For a delay, select a delay preset and set the tempo of the song under Key and tempo: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
+8. Press a song at the top of the screen to apply it. The song is green while the current key, tempo and effects are the ones of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
+9. Press Record to record. Press it again to stop. The app saves three videos to the Photos app: the mix, input 1 and input 2. Keep the app open while the button shows Saving.
+10. Press Reset all settings at the end of the scroll area to set every setting to its value in a new installation. The songs stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
 
 The picture of each video is one still image. For the mix it shows a music note, the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input the instrument, the preset and the effects that are on when you stop. The sound of each video is the recording in AAC format at 192 kbit/s. If the app cannot save a video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
@@ -127,6 +129,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
+- `tools/body_filter.py`: makes the Body filter (see Body filter).
 - `AppIcon.svg`: the source of the app icon. `App/Assets.xcassets` contains the PNG file that Xcode uses.
 - `docs/`: the pictures of the screen for this file.
 - `about.md`: the original goal and hardware description.
@@ -140,7 +143,7 @@ Run the DSP tests in Docker from the repository root:
 docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 ```
 
-The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, harmony, drive, chorus, tremolo, delay, the presets of every instrument, the speaker cabinet filter, the swap of the inputs, mono and stereo output, and processing speed. Add `-c release` after `swift test` to measure the processing speed of an optimized build, which is the build that the app uses.
+The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, the speaker cabinet filter, the swap of the inputs, mono and stereo output, and processing speed. Add `-c release` after `swift test` to measure the processing speed of an optimized build, which is the build that the app uses.
 
 Check that the app compiles, without a simulator or a device:
 
@@ -157,6 +160,23 @@ After a change of `AppIcon.svg`, make the PNG file again:
 ```bash
 docker run --rm -v "$PWD":/workspace -w /workspace debian:trixie-slim sh -c "apt-get update -qq && apt-get install -y -qq librsvg2-bin && rsvg-convert -w 1024 -h 1024 AppIcon.svg -o App/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
 ```
+
+## Body filter
+
+The Body filter fits one guitar, its pickup and one microphone position. `DSP/Sources/DSP/BodyFilter.swift` contains the filter. To make it for another guitar:
+
+1. Turn the speaker off. Connect a microphone to input 1 and the cable of the guitar to input 2. Put the microphone 20 to 30 cm in front of the guitar.
+2. Record 5 minutes of both inputs at the same time: every string, chords, single notes, soft and loud, strummed and picked. The CLIP lights must stay off.
+3. Save each input as a mono WAV file at 48 kHz and 16 bits: `measure/cable.wav` and `measure/mic.wav`. The two files must start at the same moment. Git ignores the `measure` folder.
+4. Run the tool in Docker from the repository root:
+
+```bash
+docker run --rm -v "$PWD":/workspace -w /workspace python:3.12-slim sh -c "pip install -q numpy scipy && python tools/body_filter.py measure/cable.wav measure/mic.wav"
+```
+
+5. Run the tests, then install the app again.
+
+The tool finds the 2048 filter values (43 ms at 48 kHz, the sample rate that the app requests) that make the cable signal as close as possible to the microphone signal. That result is too quiet in the ranges that a filter cannot predict, mainly the treble, so the tool raises those ranges by up to 12 dB to the long-term level of the microphone. Then it sets the loudness of the result to the loudness of the cable, so the Body slider does not change the level much: at 50 % the level is about 2 dB lower. The tool does not learn from the seconds 60 to 90 and 260 to 290 of the recording. It prints how much of the microphone signal the filter explains in these parts. For the filter in the app this value is 57 %. The rest is the movement of the guitar, the noise of the pick and the fingers, and the room, which a fixed filter cannot add.
 
 ## Install on the iPhone
 
@@ -209,4 +229,4 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified. The Body filter passes its tests, and its sound is checked by ear with files made on the Mac from a recording of the guitar. The Body switch and the Body slider show on a simulator. Body is not verified with sound in the app, on a simulator or on the iPhone. The processing speed with Body is measured in Docker only, where a release build is 6 times faster than real time.
