@@ -40,7 +40,7 @@ func detectorFindsPitch(frequency: Float) {
     #expect(Tuning.snap(58.2, key: 5, scale: .major) == 58)
     #expect(Tuning.snap(60.4, key: 9, scale: .minor) == 60)
     #expect(Tuning.snap(61.4, key: 0, scale: .chromatic) == 61)
-    #expect(Tuning.name(note: 57) == "A3")
+    #expect(Tuning.name(note: 57, key: 0, scale: .major) == "A3")
     #expect(abs(Tuning.note(frequency: 220) - 57) < 0.001)
 }
 
@@ -124,4 +124,57 @@ func harmonyAddsVoiceInKey(steps: Int, frequency: Float) {
     let noise = (0..<48000).map { _ in Float.random(in: -0.1...0.1, using: &generator) }
     let output = noise.map { corrector.process($0, correct: false) }
     #expect(abs(rms(output) - rms(noise)) < 0.05 * rms(noise))
+}
+
+@Test func scalesHaveTheirNotes() {
+    #expect(Scale.major.mask == 0b1010_1011_0101)
+    #expect(Scale.minor.mask == 0b0101_1010_1101)
+    #expect(Scale.harmonicMinor.mask == 0b1001_1010_1101)
+    #expect(Scale.majorPentatonic.mask == 0b0010_1001_0101)
+    #expect(Scale.minorPentatonic.mask == 0b0100_1010_1001)
+    // The app stores the index of a scale, so the first three keep their place.
+    #expect(Scale.presets.prefix(3).map(\.name) == ["Major", "Minor", "Chromatic"])
+    #expect(Scale.harmonicMinor.name == "Harmonic minor")
+}
+
+@Test func customScaleAddsAndRemovesNotes() {
+    // C major without F: an F moves to E, the nearer of E and G.
+    let custom = Scale.major.toggling(interval: 5)
+    #expect(custom.name == "Custom")
+    #expect(!custom.contains(interval: 5))
+    #expect(Tuning.snap(65.1, key: 0, scale: custom) == 64)
+    #expect(Tuning.snap(66.2, key: 0, scale: custom) == 67)
+    #expect(custom.toggling(interval: 5) == .major)
+    // In Eb the same scale has no Ab (68).
+    #expect(Tuning.snap(68.2, key: 3, scale: custom) == 67)
+    // A scale with one note moves every note to it.
+    let root = Scale(mask: 1)
+    #expect(Tuning.snap(65.6, key: 0, scale: root) == 60)
+    #expect(Tuning.snap(66.4, key: 0, scale: root) == 72)
+    #expect(Scale(mask: 0) == .chromatic)
+    #expect(root.toggling(interval: 0) == .chromatic)
+}
+
+@Test func harmonyUsesAScaleWithSevenNotes() {
+    #expect(Scale.harmonicMinor.harmony == .harmonicMinor)
+    #expect(Scale.chromatic.harmony == .major)
+    #expect(Scale.majorPentatonic.harmony == .major)
+    #expect(Scale.minorPentatonic.harmony == .minor)
+}
+
+@Test func noteNamesFollowTheKey() {
+    let majorKeys = (0..<12).map { Tuning.noteNames(key: $0, scale: .major)[$0] }
+    #expect(majorKeys == ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"])
+    let minorKeys = (0..<12).map { Tuning.noteNames(key: $0, scale: .minor)[$0] }
+    #expect(minorKeys == ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"])
+    #expect(Tuning.name(note: 58, key: 3, scale: .major) == "Bb3")
+    #expect(Tuning.name(note: 58, key: 11, scale: .major) == "A#3")
+}
+
+@Test func correctorMovesNoteAcrossARemovedNote() {
+    // C major without B: the nearest scale notes of a B (246.94 Hz) are A (220 Hz) and C (261.63 Hz). A B that is slightly sharp moves to C.
+    let corrector = PitchCorrector(sampleRate: sampleRate)
+    corrector.scale = Scale.major.toggling(interval: 11)
+    let moved = detect(voiceLike(250).map { corrector.process($0) })
+    #expect(abs(cents(moved, from: 261.63)) < 6)
 }

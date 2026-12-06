@@ -209,7 +209,7 @@ final class AudioEngine {
             strip.tempo = settings.tempo
             strip.pitchCorrection = values.pitchCorrection
             strip.corrector.key = settings.key
-            strip.corrector.scale = Scale(rawValue: settings.scale) ?? .major
+            strip.corrector.scale = settings.selectedScale
             strip.corrector.retuneTime = values.retuneTime
             strip.corrector.harmonySteps = values.harmonySteps
             strip.corrector.harmonyLevel = values.harmonyLevel

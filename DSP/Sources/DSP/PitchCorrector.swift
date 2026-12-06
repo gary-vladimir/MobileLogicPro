@@ -7,7 +7,7 @@ public final class PitchCorrector {
     public var scale = Scale.major
     /// Seconds to reach the target note. 0 gives the hard robotic effect, 0.03 sounds natural, larger values keep vibrato.
     public var retuneTime: Float = 0.03
-    /// Scale notes from the sung note to the harmony voice: 2 is a third above, -2 is a third below, 4 is a fifth above. 0 turns the harmony voice off. With the chromatic scale the harmony voice uses the major scale.
+    /// Scale notes from the sung note to the harmony voice: 2 is a third above, -2 is a third below, 4 is a fifth above. 0 turns the harmony voice off. With a scale that does not have 7 notes, the harmony voice uses the major scale or the minor scale.
     public var harmonySteps = 0
     /// Level of the harmony voice relative to the sung voice, 0 to 1.
     public var harmonyLevel: Float = 0.5
@@ -66,11 +66,11 @@ public final class PitchCorrector {
         target = snapped
         let blend = retuneTime > 0 ? 1 - expf(-detector.hopSeconds / retuneTime) : 1
         correction += (Float(target) - note - correction) * blend
-        correction = min(max(correction, -2), 2)
+        correction = min(max(correction, -6), 6)
         ratio = powf(2, correction / 12)
         period = sampleRate / frequency
         if harmonySteps != 0 {
-            let harmonyNote = Tuning.step(target, by: harmonySteps, key: key, scale: scale == .chromatic ? .major : scale)
+            let harmonyNote = Tuning.step(target, by: harmonySteps, key: key, scale: scale.harmony)
             harmonyShift += (Float(harmonyNote) - note - harmonyShift) * blend
             harmonyRatio = powf(2, harmonyShift / 12)
         }

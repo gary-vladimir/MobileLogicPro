@@ -419,7 +419,7 @@ private struct PitchReadout: View {
             let cents = note > 0 ? (note - Float(target)) * 100 : 0
             let inTune = note > 0 && abs(cents) < 10
             HStack(spacing: 12) {
-                Text(note > 0 ? Tuning.name(note: target) : "--")
+                Text(note > 0 ? Tuning.name(note: target, key: corrector?.key ?? 0, scale: corrector?.scale ?? .major) : "--")
                     .font(.title3.bold().monospaced())
                     .frame(width: 52, alignment: .leading)
                 GeometryReader { geometry in
@@ -495,13 +495,15 @@ private struct KeyTempoCard: View {
     @Bindable var audio: AudioEngine
 
     var body: some View {
+        let scale = audio.settings.selectedScale
         VStack(alignment: .leading, spacing: 14) {
             Text("Key and tempo").font(.headline)
+            SectionLabel("Key")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
                 ForEach(0..<12, id: \.self) { key in
                     let selected = audio.settings.key == key
                     Button { audio.settings.key = key } label: {
-                        Text(Tuning.noteNames[key])
+                        Text(Tuning.noteNames(key: key, scale: scale)[key])
                             .font(.subheadline.bold())
                             .foregroundStyle(selected ? .black : .white)
                             .frame(maxWidth: .infinity, minHeight: 40)
@@ -510,10 +512,18 @@ private struct KeyTempoCard: View {
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            Picker("Scale", selection: $audio.settings.scale) {
-                ForEach(Scale.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
+            HStack {
+                Text("Scale").font(.subheadline)
+                Spacer()
+                Picker("Scale", selection: preset) {
+                    ForEach(Scale.presets.indices, id: \.self) { Text(Scale.presets[$0].name).tag($0) }
+                    if audio.settings.notes != 0 { Text("Custom").tag(-1) }
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
             }
-            .pickerStyle(.segmented)
+            SectionLabel("Notes of the scale")
+            NoteKeyboard(names: audio.settings.noteNames, key: audio.settings.key, scale: $audio.settings.selectedScale)
             HStack(spacing: 10) {
                 Text("\(Int(audio.settings.tempo))").font(.system(size: 34, weight: .bold)).monospacedDigit()
                 Text("BPM").font(.footnote).foregroundStyle(Theme.secondary)
@@ -529,6 +539,47 @@ private struct KeyTempoCard: View {
             }
         }
         .card()
+    }
+
+    /// Index in `Scale.presets`, or -1 for a custom scale.
+    private var preset: Binding<Int> {
+        Binding { audio.settings.notes != 0 ? -1 : audio.settings.scale } set: { index in
+            if index >= 0 { audio.settings.selectedScale = Scale.presets[index].scale }
+        }
+    }
+}
+
+/// One octave of piano keys from C to B. A key is green while its note is in the scale, and the key of the song has a white border. A press adds the note to the scale or removes it from the scale.
+private struct NoteKeyboard: View {
+    /// For each note from C: its white key, or for a black key the white key on its left.
+    private static let whiteKey = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
+    private static let blackKeys: Set = [1, 3, 6, 8, 10]
+
+    let names: [String]
+    let key: Int
+    @Binding var scale: Scale
+
+    var body: some View {
+        GeometryReader { geometry in
+            let gap: CGFloat = 6
+            let width = (geometry.size.width - 6 * gap) / 7
+            ForEach(0..<12, id: \.self) { note in
+                let black = Self.blackKeys.contains(note)
+                let interval = (note - key + 12) % 12
+                let on = scale.contains(interval: interval)
+                Button { scale = scale.toggling(interval: interval) } label: {
+                    Text(names[note])
+                        .font(.subheadline.bold())
+                        .foregroundStyle(on ? .black : .white)
+                        .frame(width: width, height: 40)
+                        .background(on ? Color.green : Theme.fill, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white, lineWidth: interval == 0 ? 3 : 0))
+                }
+                .position(x: CGFloat(Self.whiteKey[note]) * (width + gap) + (black ? width + gap / 2 : width / 2), y: black ? 20 : 66)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .frame(height: 86)
     }
 }
 

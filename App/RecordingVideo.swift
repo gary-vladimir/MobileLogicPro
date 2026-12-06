@@ -35,8 +35,8 @@ enum RecordingVideo {
         }
 
         private static func keyLine(_ settings: Settings) -> String {
-            let scale = Scale(rawValue: settings.scale) ?? .major
-            return "Key \(Tuning.noteNames[settings.key]) \(scale.name.lowercased()), \(Int(settings.tempo)) BPM"
+            let scale = settings.selectedScale.name.lowercased()
+            return "Key \(settings.noteNames[settings.key]) \(scale), \(Int(settings.tempo)) BPM"
         }
 
         /// Instrument, preset and the effects that are on, for example "Input 2: Electric guitar, Crunch, Drive, Delay Jungle".

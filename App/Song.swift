@@ -17,10 +17,10 @@ struct Song: Codable, Identifiable, Equatable {
         takeItAll.tempo = 152
         takeItAll.second.delay = Settings.Effect(on: true, amount: 0.5)
         takeItAll.second.delayPreset = delayPreset("Take It All")
-        // The original recording is in D# minor at 122 BPM, with the guitars tuned one semitone down.
+        // The original recording is in Eb minor at 122 BPM, with the guitars tuned one semitone down.
         var jungle = Settings()
         jungle.key = 3
-        jungle.scale = Scale.minor.rawValue
+        jungle.selectedScale = .minor
         jungle.tempo = 122
         jungle.second.drive = Settings.Effect(on: true, amount: 0.7)
         jungle.second.delay = Settings.Effect(on: true, amount: 0.5)

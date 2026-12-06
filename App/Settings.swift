@@ -66,8 +66,10 @@ struct Settings: Codable, Equatable {
     var swapped = false
     /// 0 for C up to 11 for B.
     var key = 0
-    /// Raw value of `DSP.Scale`.
+    /// Index in `Scale.presets`.
     var scale = 0
+    /// Mask of a scale that is not in `Scale.presets`. 0 when the scale is the one that `scale` selects.
+    var notes = 0
     /// Beats per minute.
     var tempo: Float = 120
     var stereo = false
@@ -75,6 +77,25 @@ struct Settings: Codable, Equatable {
     var master: Float = 0
 
     private static let storageKey = "settings"
+
+    /// The scale of the song.
+    var selectedScale: Scale {
+        get {
+            if notes != 0 { return Scale(mask: UInt16(truncatingIfNeeded: notes)) }
+            return Scale.presets.indices.contains(scale) ? Scale.presets[scale].scale : .major
+        }
+        set {
+            if let index = Scale.presets.firstIndex(where: { $0.scale == newValue }) {
+                scale = index
+                notes = 0
+            } else {
+                notes = Int(newValue.mask)
+            }
+        }
+    }
+
+    /// Names of the 12 notes from C, with sharps or flats as the key and the scale need.
+    var noteNames: [String] { Tuning.noteNames(key: key, scale: selectedScale) }
 
     /// These settings after a song is applied. A song changes the key, the scale, the tempo and the effects. The rest belongs to the hardware and the room, so it stays.
     func applying(_ song: Settings) -> Settings {
