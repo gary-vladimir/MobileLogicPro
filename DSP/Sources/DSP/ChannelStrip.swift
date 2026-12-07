@@ -12,6 +12,8 @@ public final class ChannelStrip {
     public var muted = false
     /// Amount of this strip sent to the reverb, 0 to 1.
     public var reverbSend: Float = 0.25
+    /// false keeps this strip out of the loop: the loop does not record it.
+    public var looped = true
     public var pitchCorrection = false
     /// Share of the microphone sound of an acoustic guitar, 0 to 1. At 0 the strip uses the cable signal alone.
     public var body: Float = 0

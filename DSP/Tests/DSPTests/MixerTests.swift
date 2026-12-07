@@ -129,6 +129,26 @@ func presetsChangeTone(instrument: Instrument) {
     #expect(mixer.limiterGain < 1)
 }
 
+@Test func loopRecordsOnlyTheStripsThatAreInTheLoop() {
+    let mixer = Mixer(sampleRate: sampleRate, loopSeconds: 2)
+    mixer.stereo = true
+    mixer.first.reverbSend = 0
+    mixer.first.looped = false
+    mixer.looper.press(.loop)
+    _ = render(mixer, input1: sine(220, seconds: 1, amplitude: 0.1), input2: sine(330, seconds: 1, amplitude: 0.1))
+    mixer.looper.press(.loop)
+    let silence = [Float](repeating: 0, count: 48000)
+    let output = render(mixer, input1: silence, input2: nil)
+    #expect(amplitude(of: 330, in: output.left) > 0.05)
+    #expect(amplitude(of: 220, in: output.left) < 0.001)
+    // The loop goes to the reverb with the reverb send of its recording, so the two outputs differ.
+    #expect(maxDifference(output.left, output.right) > 0.001)
+
+    mixer.looper.level = 0.5
+    let half = render(mixer, input1: silence, input2: nil)
+    #expect(abs(dB(rms(half.left) / rms(output.left)) + 6) < 0.5)
+}
+
 /// CPU time of this thread in seconds. Other tests run at the same time, so the wall clock is not a stable measure.
 private func threadTime() -> Double {
     var time = timespec()
