@@ -90,6 +90,11 @@ final class AudioEngine {
         if recordingSince == nil { startRecording() } else { stopRecording() }
     }
 
+    /// One press of a loop button. The four buttons on the screen and the four buttons of the pedal call it.
+    func press(_ button: Looper.Button) {
+        mixer?.looper.press(button)
+    }
+
     func select(_ song: Song) {
         settings = settings.applying(song.settings)
     }
@@ -151,7 +156,8 @@ final class AudioEngine {
         guard let audioUnit = unit.auAudioUnit as? MixerAudioUnit else {
             throw NSError(domain: "MobileLogicPro", code: 2, userInfo: [NSLocalizedDescriptionKey: "The mixer audio unit did not load."])
         }
-        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate))
+        // The loop memory holds 5 minutes: 115 MB at 48 kHz.
+        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate), loopSeconds: 300)
         audioUnit.mixer = mixer
         self.mixer = mixer
         self.unit = unit
@@ -169,8 +175,9 @@ final class AudioEngine {
         UIApplication.shared.isIdleTimerDisabled = true
         let input = session.currentRoute.inputs.first?.portName ?? "No input"
         let output = session.currentRoute.outputs.first?.portName ?? "No output"
-        let latency = (session.inputLatency + session.outputLatency + session.ioBufferDuration) * 1000
-        route = "\(input) (\(inputFormat.channelCount) ch) -> \(output)\n\(Int(inputFormat.sampleRate / 1000)) kHz, \(Int(latency.rounded())) ms"
+        let latency = session.inputLatency + session.outputLatency + session.ioBufferDuration
+        mixer.looper.latency = Int(latency * inputFormat.sampleRate)
+        route = "\(input) (\(inputFormat.channelCount) ch) -> \(output)\n\(Int(inputFormat.sampleRate / 1000)) kHz, \(Int((latency * 1000).rounded())) ms"
     }
 
     private struct DevicesNotConfirmed: Error {}
@@ -199,6 +206,7 @@ final class AudioEngine {
             strip.gain = values.gain
             strip.muted = values.muted
             strip.reverbSend = values.reverb
+            strip.looped = values.looped
             strip.presetIndex = values.preset
             strip.body = values.body.value
             strip.drive = values.drive.value
@@ -216,6 +224,7 @@ final class AudioEngine {
         }
         mixer.swapped = settings.swapped
         mixer.stereo = settings.stereo
+        mixer.looper.level = settings.loopLevel
     }
 
     private func startRecording() {

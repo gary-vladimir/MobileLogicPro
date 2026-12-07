@@ -20,6 +20,8 @@ struct Settings: Codable, Equatable {
         var gain: Float = 1
         var muted = false
         var reverb: Float = 0.25
+        /// false keeps the channel strip out of the loop.
+        var looped = true
         /// Share of the microphone sound of an acoustic guitar. At 0 the strip uses the cable signal alone.
         var body = Effect(amount: 1)
         var pitchCorrection = true
@@ -50,13 +52,14 @@ struct Settings: Codable, Equatable {
             if amount > 0 { drive.amount = amount }
         }
 
-        /// A song does not change what is connected to an input: the instrument, its preset, its body setting, its level and the mute switch.
+        /// A song does not change what is connected to an input: the instrument, its preset, its body setting, its level, the mute switch and the loop switch.
         fileprivate mutating func keepSetup(of other: Strip) {
             instrument = other.instrument
             preset = other.preset
             body = other.body
             gain = other.gain
             muted = other.muted
+            looped = other.looped
         }
     }
 
@@ -73,6 +76,8 @@ struct Settings: Codable, Equatable {
     /// Beats per minute.
     var tempo: Float = 120
     var stereo = false
+    /// Linear gain of the loop in the mix.
+    var loopLevel: Float = 1
     /// 0 by default, so a new installation and a reset are silent until the user raises the volume.
     var master: Float = 0
 
@@ -104,6 +109,7 @@ struct Settings: Codable, Equatable {
         result.second.keepSetup(of: second)
         result.swapped = swapped
         result.stereo = stereo
+        result.loopLevel = loopLevel
         result.master = master
         return result
     }

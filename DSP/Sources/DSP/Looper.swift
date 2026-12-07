@@ -38,6 +38,7 @@ public final class Looper {
     public private(set) var active = 0
     /// Frames that the memory holds. Every layer uses as many frames as the loop is long.
     public let capacity: Int
+    public let sampleRate: Float
 
     /// false when the memory has no room for one more layer.
     public var canOverdub: Bool { length > 0 && (active + 1) * length <= capacity && active < Self.maxLayers }
@@ -61,6 +62,7 @@ public final class Looper {
     private var clearing = false
 
     public init(sampleRate: Float, seconds: Float) {
+        self.sampleRate = sampleRate
         capacity = Int(seconds * sampleRate)
         buffer = .allocate(capacity: 2 * capacity)
         // The write makes the system supply every memory page now, so the audio thread never waits for one.

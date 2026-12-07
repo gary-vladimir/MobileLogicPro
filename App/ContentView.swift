@@ -19,7 +19,7 @@ private extension View {
     }
 }
 
-/// The scroll area holds the songs, the two channel strips and the song settings. The power button stays at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
+/// The scroll area holds the songs, the loop, the two channel strips and the song settings. The power button stays at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
 struct ContentView: View {
     @Bindable var audio: AudioEngine
 
@@ -35,6 +35,7 @@ struct ContentView: View {
                         .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 }
                 SongBar(audio: audio)
+                LoopCard(audio: audio)
                 StripCard(strip: $audio.settings.first, tempo: $audio.settings.tempo, input: audio.settings.swapped ? 2 : 1, tint: .orange, channel: audio.mixer?.first)
                 Button { audio.settings.swapped.toggle() } label: {
                     Text("\(Image(systemName: "arrow.up.arrow.down")) Swap inputs")
@@ -224,6 +225,84 @@ private struct SongBar: View {
             .padding(.horizontal, 14)
             .frame(height: 40)
             .background(selected ? Color.green : Theme.fill, in: Capsule())
+    }
+}
+
+/// The loop: its state, its position, one button for each of the four pedal buttons, its level and the inputs that it records.
+private struct LoopCard: View {
+    @Bindable var audio: AudioEngine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
+                let looper = audio.mixer?.looper
+                let state = looper?.state ?? .empty
+                let length = looper?.length ?? 0
+                let position = looper?.position ?? 0
+                let layers = looper?.layers ?? 0
+                let active = looper?.active ?? 0
+                let recording = state == .recording || state == .overdubbing
+                let color: Color = recording ? .red : state == .playing ? .green : Theme.secondary
+                let rate = Double(looper?.sampleRate ?? 48000)
+                HStack {
+                    Text("Loop").font(.headline)
+                    Spacer()
+                    Text(status(state, seconds: Double(position) / rate, length: Double(length) / rate, layers: active))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(color)
+                }
+                // During the first recording the bar shows the used part of the loop memory. After that it shows the position in the loop.
+                GeometryReader { geometry in
+                    let total = state == .recording ? looper?.capacity ?? 0 : length
+                    Capsule().fill(Color.white.opacity(0.1))
+                    Capsule().fill(color).frame(width: total > 0 ? geometry.size.width * CGFloat(position) / CGFloat(total) : 0)
+                }
+                .frame(height: 6)
+                .accessibilityHidden(true)
+                HStack(spacing: 8) {
+                    button(.loop, state == .empty ? "Record" : state == .playing ? "Overdub" : "Play",
+                           color: recording ? .red : nil, enabled: state != .playing || looper?.canOverdub == true)
+                    button(.stop, state == .stopped ? "Play" : "Stop", color: nil, enabled: state != .empty)
+                    button(.undo, active < layers ? "Redo" : "Undo", color: nil, enabled: recording || layers > 1)
+                    button(.clear, "Clear", color: nil, enabled: state != .empty)
+                }
+            }
+            SliderRow(title: "Loop level", label: decibelLabel(audio.settings.loopLevel), value: $audio.settings.loopLevel, range: 0...1)
+                .tint(.white)
+            SectionLabel("Inputs in the loop")
+            HStack(spacing: 8) {
+                Chip(title: audio.settings.first.kind.name, on: $audio.settings.first.looped).tint(.orange)
+                Chip(title: audio.settings.second.kind.name, on: $audio.settings.second.looped).tint(.teal)
+            }
+        }
+        .card()
+    }
+
+    private func status(_ state: Looper.State, seconds: Double, length: Double, layers: Int) -> String {
+        switch state {
+        case .empty: "Empty"
+        case .recording: String(format: "Recording %.1f s", seconds)
+        case .playing: String(format: "Playing %.1f / %.1f s, layers: %d", seconds, length, layers)
+        case .overdubbing: String(format: "Overdub %.1f / %.1f s, layers: %d", seconds, length, layers)
+        case .stopped: String(format: "Stopped %.1f s, layers: %d", length, layers)
+        }
+    }
+
+    /// The number above the name is the number of the pedal button that does the same.
+    private func button(_ button: Looper.Button, _ title: String, color: Color?, enabled: Bool) -> some View {
+        let enabled = enabled && audio.running
+        return Button { audio.press(button) } label: {
+            VStack(spacing: 2) {
+                Text("\(button.rawValue + 1)").font(.caption2.bold()).opacity(0.6)
+                Text(title).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(color ?? Theme.fill, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+        .accessibilityLabel("Loop: \(title)")
     }
 }
 

@@ -1,6 +1,6 @@
 # MobileLogicPro
 
-A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes two inputs from a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, and can record the mix.
+A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes two inputs from a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix.
 
 ## Screen
 
@@ -8,14 +8,15 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 <img src="docs/stage-top.png" width="250" alt="Top of the screen while audio runs and a recording is in progress: the top bar, the songs and the channel strip of a voice">
 <img src="docs/stage-effects.png" width="250" alt="Channel strip of a guitar with Drive and Delay on, and the Key and tempo card">
 <img src="docs/stage-bottom.png" width="250" alt="End of the scroll area while audio is off: Key and tempo with the key Eb major, Output and Reset all settings">
+<img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.7 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level and the inputs in the loop">
 </p>
 
-The pictures come from a simulator. In the first two pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. The second picture is from an earlier version of the app. It does not show the Body switch of the Acoustic guitar, which is between Reverb and Effects, and its Key and tempo card does not have the Scale menu.
+The pictures come from a simulator. In the first two pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. The second picture is from an earlier version of the app. It does not show the Body switch of the Acoustic guitar, which is between Reverb and Effects, and its Key and tempo card does not have the Scale menu. The first three pictures are from versions without the Loop card, which is between the songs and the first channel strip.
 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
 - Top bar: LIVE or OFF, the devices in use, the sample rate, the latency and the power button.
-- Scroll area: the songs, the two channel strips, Swap inputs, Key and tempo, Output and Reset all settings.
+- Scroll area: the songs, the Loop card, the two channel strips, Swap inputs, Key and tempo, Output and Reset all settings.
 - Bottom bar: Record, Volume and the LIMIT light.
 
 ## Hardware
@@ -56,12 +57,14 @@ To stop, turn the speaker down first, then press the power button, then turn off
 ```
 input 1 -> channel strip -> level --+--> limiter -> volume -> output
 input 2 -> channel strip -> level --+
+loop -------------------------------+
 each level output -> reverb send -> shared reverb --+
+loop reverb send -> shared reverb
 
 channel strip: body -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay
 ```
 
-The instrument of a channel strip decides which parts of the channel strip run (see Instrument in the Glossary). The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level.
+The instrument of a channel strip decides which parts of the channel strip run (see Instrument in the Glossary). The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level. The loop records the level output and the reverb send of each channel strip that is in the loop. The recording of the mix contains the loop.
 
 ## Glossary
 
@@ -88,6 +91,10 @@ The instrument of a channel strip decides which parts of the channel strip run (
 - Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT light in the bottom bar turns red when it works.
 - Mono: both outputs of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
 - Song: a named copy of the key, the scale, the tempo and the effects of both channel strips. A song does not change the instruments, their presets, Body, Level, Mute, Swap inputs, Mono or Stereo, and Volume. A new installation has two songs: Take It All and Welcome to the Jungle.
+- Loop: a recording that the app repeats without a pause. The first recording sets the length of the loop.
+- Layer: one recording in the loop. The first recording is layer 1.
+- Overdub: a recording while the loop plays. It adds one layer to the loop.
+- Pedal: a Bluetooth foot pedal with four buttons. The app does not read the pedal yet (see Loop).
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
@@ -113,7 +120,33 @@ For "Take It All", press the Take It All song. It turns on Delay with the Take I
 
 For "Welcome to the Jungle", press the Welcome to the Jungle song. It turns on Drive and Delay with the Jungle delay preset. The delay time of 318 ms, the five to six repeats and the repeat level equal to the picked notes are the settings of the original recording. The amount of Drive is an estimate. The original uses the delay in the intro only, so turn Delay off after the intro. The song sets the tempo to 122 BPM and the key to Eb minor, because the guitars of the original are tuned one semitone down. With a guitar in standard tuning, select the key E.
 
-The app saves all settings and songs and restores them at the next start. An update of the app keeps them. The screen stays on while audio runs, and audio continues when the screen is locked.
+The app saves all settings and songs and restores them at the next start. It does not save the loop. An update of the app keeps them. The screen stays on while audio runs, and audio continues when the screen is locked.
+
+## Loop
+
+The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. Each action needs one press, because a pedal button cannot report a long press. The app does not read the pedal yet, so press the buttons on the screen. The name on a button shows what the next press does.
+
+1. Under Inputs in the loop, select the inputs that the loop records. To sing over a guitar loop, turn the voice off there.
+2. Press button 1 (Record) on the first beat of the part and play the part.
+3. Press button 1 (Play) on the first beat of the repeat. The recording ends and the loop plays.
+4. To add a layer, press button 1 (Overdub), play, and press button 1 (Play). An overdub can be shorter or longer than the loop.
+5. Press button 3 (Undo) to remove the last layer. Press it again (Redo) to bring the layer back. A new overdub erases a layer that Undo removed.
+6. Press button 2 (Stop) to stop the loop. Press it again (Play) to play the loop from its start.
+7. Press button 4 (Clear) to erase the loop.
+
+During the first recording, button 2 ends the recording and the loop stays stopped, and buttons 3 and 4 cancel the recording. During an overdub, button 3 ends the overdub and removes its layer.
+
+The status line of the Loop card shows the state, the position, the length of the loop and the number of layers that play. The bar shows the position in the loop. During the first recording the bar shows the used part of the loop memory.
+
+The loop records each input as the speaker plays it, with its preset, its effects, its Level and its reverb send. A later change of a channel strip, Mute included, changes only what you play live. Loop level sets the volume of the loop. A song does not change Loop level and the inputs in the loop.
+
+Stop, Clear, Undo and Redo fade the sound over a few milliseconds, so a button makes no click. At the end of the first recording the app records for a few more milliseconds and mixes this sound into the start of the loop, so the point where the loop starts again makes no click.
+
+The interface delays the sound: you hear the loop late, and your notes reach the app late. The app moves each overdub back by the latency that the top bar shows, so a layer stays in time with the loop.
+
+The loop memory holds 5 minutes of audio and uses 115 MB at 48 kHz. Each layer uses the length of the loop, so a loop of 30 seconds has room for 10 layers. A loop has 32 layers at most. When the first recording fills the memory, the recording ends and the loop plays. While the memory has no room for one more layer, button 1 is gray during play.
+
+The loop exists only while audio runs. The power button, a disconnected interface and a phone call erase it.
 
 ## Live sound and recording
 
@@ -146,7 +179,7 @@ Run the DSP tests in Docker from the repository root:
 docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 ```
 
-The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, the speaker cabinet filter, the swap of the inputs, mono and stereo output, and processing speed. Add `-c release` after `swift test` to measure the processing speed of an optimized build, which is the build that the app uses.
+The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, the speaker cabinet filter, the swap of the inputs, mono and stereo output, processing speed, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit and the inputs in the loop. Add `-c release` after `swift test` to measure the processing speed of an optimized build, which is the build that the app uses.
 
 Check that the app compiles, without a simulator or a device:
 
@@ -232,4 +265,4 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. The key names, the Scale menu and the note keyboard are checked on a simulator. Pitch correction in Eb major sounds right by ear on the iPhone. The other new scales and a Custom scale pass their tests and are not verified with sound in the app. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified. The Body filter passes its tests, and its sound is checked by ear with files made on the Mac from a recording of the guitar. The Body switch and the Body slider show on a simulator. On the iPhone with the guitar, Body sounds right by ear. The processing speed with Body is measured in Docker only, where a release build is 6 times faster than real time.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. The key names, the Scale menu and the note keyboard are checked on a simulator. Pitch correction in Eb major sounds right by ear on the iPhone. The other new scales and a Custom scale pass their tests and are not verified with sound in the app. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified. The Body filter passes its tests, and its sound is checked by ear with files made on the Mac from a recording of the guitar. The Body switch and the Body slider show on a simulator. On the iPhone with the guitar, Body sounds right by ear. The processing speed with Body is measured in Docker only, where a release build is 6 times faster than real time. The loop passes its tests in Docker. The loop is not verified with sound, on the iPhone, or with the pedal. In this check the simulator could not start audio, because the Mac did not give it microphone access. So the buttons of the Loop card are checked on a simulator with a test tone in place of the audio engine: record, play, overdub, undo, redo, stop and clear. The Loop level slider and the switches under Inputs in the loop show on a simulator and are not verified in the app.
