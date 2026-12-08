@@ -63,9 +63,12 @@ struct Settings: Codable, Equatable {
         }
     }
 
-    /// The first channel strip takes input 1 and the second takes input 2, or the reverse when `swapped` is true.
+    /// The first channel strip takes input 1 and the second takes input 2, or the reverse when `swapped` is true. The third takes input 3 and the fourth takes input 4. An interface with two inputs uses the first two.
     var first = Strip()
     var second = Strip(instrument: Instrument.acousticGuitar.rawValue)
+    /// Muted by default, so an input that is new on the screen is silent until the user turns it on.
+    var third = Strip(muted: true)
+    var fourth = Strip(instrument: Instrument.acousticGuitar.rawValue, muted: true)
     var swapped = false
     /// 0 for C up to 11 for B.
     var key = 0
@@ -82,6 +85,27 @@ struct Settings: Codable, Equatable {
     var master: Float = 0
 
     private static let storageKey = "settings"
+
+    static let stripCount = 4
+
+    /// The channel strip at a position on the screen, 0 to 3.
+    subscript(strip index: Int) -> Strip {
+        get { [first, second, third, fourth][index] }
+        set {
+            switch index {
+            case 0: first = newValue
+            case 1: second = newValue
+            case 2: third = newValue
+            default: fourth = newValue
+            }
+        }
+    }
+
+    /// Number of the input that the channel strip at a position on the screen takes.
+    func input(ofStrip index: Int) -> Int { swapped && index < 2 ? 2 - index : index + 1 }
+
+    /// Position on the screen of the channel strip that takes an input.
+    func strip(ofInput input: Int) -> Int { swapped && input <= 2 ? 2 - input : input - 1 }
 
     /// The scale of the song.
     var selectedScale: Scale {
@@ -107,6 +131,8 @@ struct Settings: Codable, Equatable {
         var result = song
         result.first.keepSetup(of: first)
         result.second.keepSetup(of: second)
+        result.third.keepSetup(of: third)
+        result.fourth.keepSetup(of: fourth)
         result.swapped = swapped
         result.stereo = stereo
         result.loopLevel = loopLevel

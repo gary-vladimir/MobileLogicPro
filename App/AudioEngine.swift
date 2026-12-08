@@ -19,6 +19,10 @@ final class AudioEngine {
     }
 
     private(set) var running = false
+    /// Channel strips on the screen: one for each input of the interface at the last start, and 2 or more. The app reads the count from the interface at each start, so no setting selects the interface.
+    private(set) var strips = min(max(UserDefaults.standard.integer(forKey: "strips"), 2), Settings.stripCount) {
+        didSet { UserDefaults.standard.set(strips, forKey: "strips") }
+    }
     /// Input and output device names, sample rate and latency.
     private(set) var route = "Stopped"
     private(set) var message: String?
@@ -141,16 +145,16 @@ final class AudioEngine {
         try session.setActive(true)
         try check(session.currentRoute)
         // Without this request iOS can open a USB interface with one channel only.
-        try? session.setPreferredInputNumberOfChannels(min(2, session.maximumInputNumberOfChannels))
+        try? session.setPreferredInputNumberOfChannels(min(Settings.stripCount, session.maximumInputNumberOfChannels))
         try? session.setPreferredOutputNumberOfChannels(min(2, session.maximumOutputNumberOfChannels))
 
         // A new engine reads the format of the current input device.
         engine = AVAudioEngine()
         let inputFormat = engine.inputNode.outputFormat(forBus: 0)
-        // The mixer audio unit accepts 1 or 2 input channels. Another count makes the connection fail with an exception.
-        guard (1...2).contains(inputFormat.channelCount), inputFormat.sampleRate > 0,
+        // The mixer audio unit accepts 1 to 4 input channels. Another count makes the connection fail with an exception.
+        guard (1...Settings.stripCount).contains(Int(inputFormat.channelCount)), inputFormat.sampleRate > 0,
               let outputFormat = AVAudioFormat(standardFormatWithSampleRate: inputFormat.sampleRate, channels: 2) else {
-            throw NSError(domain: "MobileLogicPro", code: 1, userInfo: [NSLocalizedDescriptionKey: "The input device has \(inputFormat.channelCount) channels. The app needs 1 or 2."])
+            throw NSError(domain: "MobileLogicPro", code: 1, userInfo: [NSLocalizedDescriptionKey: "The input device has \(inputFormat.channelCount) channels. The app needs 1 to 4."])
         }
         let unit = try await AVAudioUnit.instantiate(with: MixerAudioUnit.description, options: [])
         guard let audioUnit = unit.auAudioUnit as? MixerAudioUnit else {
@@ -165,6 +169,7 @@ final class AudioEngine {
         engine.connect(engine.inputNode, to: unit, format: inputFormat)
         engine.connect(unit, to: engine.mainMixerNode, format: outputFormat)
         running = true
+        strips = max(2, Int(inputFormat.channelCount))
         apply()
         try engine.start()
         // Posted when the interface is connected or disconnected.
@@ -201,7 +206,8 @@ final class AudioEngine {
     private func apply() {
         guard running, let mixer else { return }
         engine.mainMixerNode.outputVolume = settings.master
-        for (strip, values) in [(mixer.first, settings.first), (mixer.second, settings.second)] {
+        for (index, strip) in mixer.strips.enumerated() {
+            let values = settings[strip: index]
             strip.instrument = values.kind
             strip.gain = values.gain
             strip.muted = values.muted
@@ -261,7 +267,7 @@ final class AudioEngine {
         unit?.removeTap(onBus: 0)
         engine.inputNode.removeTap(onBus: 0)
         let song = songs.first { settings.matches($0.settings) }?.name
-        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings))]
+        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings, strips: strips))]
         for (index, inputFile) in inputFiles.enumerated() {
             recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: index + 1)))
         }

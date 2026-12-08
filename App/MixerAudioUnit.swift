@@ -1,7 +1,7 @@
 import AVFoundation
 import DSP
 
-/// Audio unit that runs the DSP mixer inside AVAudioEngine. It takes input 1 and input 2 of the interface. The output is always stereo.
+/// Audio unit that runs the DSP mixer inside AVAudioEngine. It takes up to four inputs of the interface. The output is always stereo.
 final class MixerAudioUnit: AUAudioUnit {
     static let description = AudioComponentDescription(
         componentType: kAudioUnitType_Effect,
@@ -66,8 +66,8 @@ final class MixerAudioUnit: AUAudioUnit {
     override var inputBusses: AUAudioUnitBusArray { inputBusArray }
     override var outputBusses: AUAudioUnitBusArray { outputBusArray }
 
-    /// Pairs of input and output channel counts: mono or stereo in, stereo out.
-    override var channelCapabilities: [NSNumber]? { [1, 2, 2, 2] }
+    /// Pairs of input and output channel counts: 1 to 4 channels in, stereo out.
+    override var channelCapabilities: [NSNumber]? { [1, 2, 2, 2, 3, 2, 4, 2] }
 
     override func allocateRenderResources() throws {
         try super.allocateRenderResources()
@@ -100,11 +100,15 @@ final class MixerAudioUnit: AUAudioUnit {
                 outputs[channel].mData = UnsafeMutableRawPointer(output + channel * state.capacity)
             }
             // The upstream node may replace the buffer pointers, so read them back from the list.
-            let input1 = inputList[0].mData?.assumingMemoryBound(to: Float.self)
-            let input2 = state.channels > 1 ? inputList[1].mData?.assumingMemoryBound(to: Float.self) : nil
+            func samples(_ channel: Int) -> UnsafePointer<Float>? {
+                guard channel < state.channels, let data = inputList[channel].mData else { return nil }
+                return UnsafePointer(data.assumingMemoryBound(to: Float.self))
+            }
             mixer.process(
-                input1: input1,
-                input2: input2,
+                input1: samples(0),
+                input2: samples(1),
+                input3: samples(2),
+                input4: samples(3),
                 left: outputs[0].mData!.assumingMemoryBound(to: Float.self),
                 right: outputs[1].mData!.assumingMemoryBound(to: Float.self),
                 count: frames

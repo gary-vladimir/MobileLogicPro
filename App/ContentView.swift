@@ -1,7 +1,7 @@
 import DSP
 import SwiftUI
 
-/// Colors of the screen. The accent colors are system colors: orange and teal for the channel strips, green for audio that runs, red for recording and overload.
+/// Colors of the screen. The accent colors are system colors: orange, teal, purple and yellow for the channel strips, green for audio that runs, red for recording and overload.
 private enum Theme {
     static let ground = Color(red: 0.04, green: 0.04, blue: 0.047)
     static let bar = Color(red: 0.067, green: 0.067, blue: 0.078)
@@ -9,6 +9,8 @@ private enum Theme {
     static let line = Color.white.opacity(0.08)
     static let fill = Color.white.opacity(0.10)
     static let secondary = Color(red: 0.63, green: 0.63, blue: 0.66)
+    /// One color for each channel strip, in their order on the screen.
+    static let tints: [Color] = [.orange, .teal, .purple, .yellow]
 }
 
 private extension View {
@@ -19,7 +21,7 @@ private extension View {
     }
 }
 
-/// The scroll area holds the songs, the loop, the two channel strips and the song settings. The power button stays at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
+/// The scroll area holds the songs, the loop, one channel strip for each input of the interface and the song settings. The power button stays at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
 struct ContentView: View {
     @Bindable var audio: AudioEngine
 
@@ -36,16 +38,20 @@ struct ContentView: View {
                 }
                 SongBar(audio: audio)
                 LoopCard(audio: audio)
-                StripCard(strip: $audio.settings.first, tempo: $audio.settings.tempo, input: audio.settings.swapped ? 2 : 1, tint: .orange, channel: audio.mixer?.first)
-                Button { audio.settings.swapped.toggle() } label: {
-                    Text("\(Image(systemName: "arrow.up.arrow.down")) Swap inputs")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .frame(height: 40)
-                        .background(Theme.fill, in: Capsule())
+                ForEach(0..<audio.strips, id: \.self) { index in
+                    StripCard(strip: $audio.settings[strip: index], tempo: $audio.settings.tempo, input: audio.settings.input(ofStrip: index), tint: Theme.tints[index], channel: audio.mixer?.strips[index])
+                    // The swap exchanges input 1 and input 2, so its button is between their channel strips.
+                    if index == 0 {
+                        Button { audio.settings.swapped.toggle() } label: {
+                            Text("\(Image(systemName: "arrow.up.arrow.down")) Swap inputs")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 16)
+                                .frame(height: 40)
+                                .background(Theme.fill, in: Capsule())
+                        }
+                    }
                 }
-                StripCard(strip: $audio.settings.second, tempo: $audio.settings.tempo, input: audio.settings.swapped ? 1 : 2, tint: .teal, channel: audio.mixer?.second)
                 KeyTempoCard(audio: audio)
                 OutputCard(audio: audio)
                 ResetButton(audio: audio)
@@ -60,7 +66,7 @@ struct ContentView: View {
             Button("Use this device") { audio.confirm(devices: devices) }
             Button("Cancel", role: .cancel) {}
         } message: { devices in
-            Text("The app found \(devices), not the Behringer UMC202HD. Turn the speaker down before you continue.")
+            Text("The app found \(devices), not a Behringer UMC202HD or UMC404HD. Turn the speaker down before you continue.")
         }
     }
 }
@@ -270,9 +276,11 @@ private struct LoopCard: View {
             SliderRow(title: "Loop level", label: decibelLabel(audio.settings.loopLevel), value: $audio.settings.loopLevel, range: 0...1)
                 .tint(.white)
             SectionLabel("Inputs in the loop")
-            HStack(spacing: 8) {
-                Chip(title: audio.settings.first.kind.name, on: $audio.settings.first.looped).tint(.orange)
-                Chip(title: audio.settings.second.kind.name, on: $audio.settings.second.looped).tint(.teal)
+            // Two switches in a row, so four inputs give two rows.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
+                ForEach(0..<audio.strips, id: \.self) { index in
+                    Chip(title: audio.settings[strip: index].kind.name, on: $audio.settings[strip: index].looped).tint(Theme.tints[index])
+                }
             }
         }
         .card()

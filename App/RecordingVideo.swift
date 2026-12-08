@@ -10,27 +10,23 @@ enum RecordingVideo {
         let title: String
         let date: Date
         let lines: [String]
-        /// Name of the system image at the top of the still image. It tells the three videos of one recording apart.
+        /// Name of the system image at the top of the still image. It tells the videos of one recording apart.
         let symbol: String
 
-        /// Card of the mix. `song` is the name of the song whose key, tempo and effects are in use, if there is one.
-        init(song: String?, date: Date, settings: Settings) {
+        /// Card of the mix. `song` is the name of the song whose key, tempo and effects are in use, if there is one. `strips` is the number of channel strips on the screen.
+        init(song: String?, date: Date, settings: Settings, strips: Int) {
             title = song ?? "Recording"
             self.date = date
             symbol = "music.note"
-            lines = [
-                Self.keyLine(settings),
-                Self.line(settings.first, input: settings.swapped ? 2 : 1),
-                Self.line(settings.second, input: settings.swapped ? 1 : 2),
-            ]
+            lines = [Self.keyLine(settings)] + (0..<strips).map { Self.line(settings[strip: $0], input: settings.input(ofStrip: $0)) }
         }
 
-        /// Card of the signal of one input of the interface before the channel strip. `input` is 1 or 2.
+        /// Card of the signal of one input of the interface before the channel strip. `input` is 1 to 4.
         init(song: String?, date: Date, settings: Settings, rawInput input: Int) {
             title = song ?? "Recording"
             self.date = date
             symbol = "\(input).circle.fill"
-            let strip = (input == 1) != settings.swapped ? settings.first : settings.second
+            let strip = settings[strip: settings.strip(ofInput: input)]
             lines = [Self.keyLine(settings), "Input \(input): \(strip.kind.name), raw signal without effects"]
         }
 
@@ -180,7 +176,10 @@ private struct CardView: View {
             Text("\(card.date.formatted(date: .abbreviated, time: .shortened)), \(Int(duration) / 60):\(String(format: "%02d", Int(duration) % 60)) min")
                 .font(.system(size: 22))
                 .foregroundStyle(.white.opacity(0.7))
-            ForEach(card.lines, id: \.self) { Text($0).font(.system(size: 20)) }
+            // With more than two inputs each line stays on one row, so the text fits the image.
+            ForEach(card.lines, id: \.self) {
+                Text($0).font(.system(size: 20)).lineLimit(card.lines.count > 3 ? 1 : nil).minimumScaleFactor(0.5)
+            }
             Text("MobileLogicPro").font(.system(size: 16, weight: .bold)).foregroundStyle(.white.opacity(0.4))
         }
         .foregroundStyle(.white)
