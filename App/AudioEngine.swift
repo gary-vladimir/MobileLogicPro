@@ -34,6 +34,8 @@ final class AudioEngine {
     private(set) var savingVideos = 0
     /// The meters read levels from the mixer. nil when the engine is stopped.
     private(set) var mixer: Mixer?
+    /// Share of the available time that the app needs to process the sound, where 1 means that the sound has gaps. 0 when the engine is stopped.
+    var load: Float { (unit?.auAudioUnit as? MixerAudioUnit)?.load ?? 0 }
 
     private var engine = AVAudioEngine()
     private var unit: AVAudioUnit?

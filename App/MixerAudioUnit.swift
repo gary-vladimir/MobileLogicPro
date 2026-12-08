@@ -21,9 +21,22 @@ final class MixerAudioUnit: AUAudioUnit {
         set { state.mixer = newValue }
     }
 
+    /// Share of the available time that the mixer needs to process a block, where 1 means that the sound has gaps. It is the highest value of the last blocks and falls to half in about 0.4 seconds.
+    var load: Float { state.load }
+
     /// Memory shared with the render block. The render block must not capture `self`.
     private final class State {
         var mixer: Mixer?
+        var load: Float = 0
+        /// Seconds for one unit of `mach_absolute_time`.
+        let secondsPerTick: Double
+
+        init() {
+            var timebase = mach_timebase_info_data_t()
+            mach_timebase_info(&timebase)
+            secondsPerTick = Double(timebase.numer) / Double(timebase.denom) / 1e9
+        }
+
         var channels = 0
         var capacity = 0
         var input: UnsafeMutablePointer<Float>?
@@ -104,6 +117,7 @@ final class MixerAudioUnit: AUAudioUnit {
                 guard channel < state.channels, let data = inputList[channel].mData else { return nil }
                 return UnsafePointer(data.assumingMemoryBound(to: Float.self))
             }
+            let start = mach_absolute_time()
             mixer.process(
                 input1: samples(0),
                 input2: samples(1),
@@ -113,6 +127,9 @@ final class MixerAudioUnit: AUAudioUnit {
                 right: outputs[1].mData!.assumingMemoryBound(to: Float.self),
                 count: frames
             )
+            // Time for the block divided by the duration of the block.
+            let load = Float(Double(mach_absolute_time() - start) * state.secondsPerTick * Double(mixer.looper.sampleRate) / Double(max(frames, 1)))
+            state.load = max(load, state.load * 0.995)
             return noErr
         }
     }

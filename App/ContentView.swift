@@ -87,10 +87,13 @@ private struct TopBar: View {
                     }
                     .foregroundStyle(audio.running ? Color.green : Theme.secondary)
                 }
-                Text(audio.running ? audio.route : "Press the power button to start")
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondary)
-                    .lineLimit(2, reservesSpace: true)
+                // The load changes all the time, so the text reads it two times per second.
+                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                    Text(audio.running ? "\(audio.route), load \(Int((audio.load * 100).rounded())) %" : "Press the power button to start")
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(2, reservesSpace: true)
+                }
             }
             Spacer(minLength: 0)
             Button {
