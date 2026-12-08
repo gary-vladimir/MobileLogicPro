@@ -268,3 +268,80 @@ private func takeItAllMixer(delay: Float) -> Mixer {
         #expect(maxDifference(clean, render(mixer, input1: nil, input2: input).left) > 0.01)
     }
 }
+
+private func render4(_ mixer: Mixer, _ inputs: [[Float]]) -> [Float] {
+    let count = inputs[0].count
+    var left = [Float](repeating: 0, count: count), right = left
+    inputs[0].withUnsafeBufferPointer { a in
+        inputs[1].withUnsafeBufferPointer { b in
+            inputs[2].withUnsafeBufferPointer { c in
+                inputs[3].withUnsafeBufferPointer { d in
+                    mixer.process(input1: a.baseAddress, input2: b.baseAddress, input3: c.baseAddress, input4: d.baseAddress, left: &left, right: &right, count: count)
+                }
+            }
+        }
+    }
+    return left
+}
+
+@Test func fourInputsGoToTheirOwnStrips() {
+    let mixer = Mixer(sampleRate: sampleRate)
+    mixer.swapped = true
+    mixer.fourth.muted = true
+    let output = render4(mixer, [110, 230, 330, 470].map { sine($0, amplitude: 0.1) })
+    #expect(mixer.strips.map { $0.level > 0.05 } == [true, true, true, false])
+    // The swap exchanges input 1 and input 2 only.
+    #expect(amplitude(of: 330, in: output) > 0.05)
+    #expect(amplitude(of: 470, in: output) < 0.001)
+}
+
+/// An interface with two inputs gives no input 3 and no input 4. The settings of their channel strips must not change the sound.
+@Test func stripsWithoutAnInputDoNotChangeTheOutput() {
+    let plain = Mixer(sampleRate: sampleRate)
+    let changed = Mixer(sampleRate: sampleRate)
+    for strip in [changed.third, changed.fourth] {
+        strip.gain = 2
+        strip.reverbSend = 1
+        strip.body = 1
+        strip.chorus = 0.5
+        strip.delay = 0.5
+    }
+    let a = render(plain, input1: voiceLike(220), input2: voiceLike(147)).left
+    let b = render(changed, input1: voiceLike(220), input2: voiceLike(147)).left
+    #expect(maxDifference(a, b) == 0)
+    #expect(changed.third.level == 0 && changed.fourth.level == 0)
+}
+
+@Test func loopRecordsTheThirdAndTheFourthStrip() {
+    let mixer = Mixer(sampleRate: sampleRate, loopSeconds: 2)
+    mixer.fourth.looped = false
+    let silence = [Float](repeating: 0, count: 48000)
+    mixer.looper.press(.loop)
+    _ = render4(mixer, [silence, silence, sine(330, seconds: 1, amplitude: 0.1), sine(440, seconds: 1, amplitude: 0.1)])
+    mixer.looper.press(.loop)
+    let output = render4(mixer, [silence, silence, silence, silence])
+    #expect(amplitude(of: 330, in: output) > 0.05)
+    #expect(amplitude(of: 440, in: output) < 0.001)
+}
+
+/// Four voices with pitch correction and harmony, and four acoustic guitars with Body, are the setups that need the most processing.
+@Test(arguments: [Instrument.voice, .acousticGuitar])
+func processesFasterThanRealTimeWithFourInputs(instrument: Instrument) {
+    let mixer = Mixer(sampleRate: sampleRate)
+    for strip in mixer.strips {
+        strip.instrument = instrument
+        strip.pitchCorrection = true
+        strip.corrector.harmonySteps = 2
+        strip.body = 1
+        strip.chorus = 0.5
+        strip.delay = 0.5
+    }
+    let start = threadTime()
+    _ = render4(mixer, [213, 160, 180, 240].map { voiceLike($0, seconds: 3) })
+    let factor = 3 / (threadTime() - start)
+    print("Real-time factor with four inputs, \(instrument.name): \(factor)")
+    // A debug build has no optimization, so only a release build must reach real time.
+    #if !DEBUG
+    #expect(factor > 1.5)
+    #endif
+}
