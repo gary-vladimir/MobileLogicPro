@@ -8,7 +8,7 @@ public final class Body {
     private var index = 0
 
     public init() {
-        precondition(count % 8 == 0)
+        precondition(count % 32 == 0)
         taps = .allocate(capacity: count)
         history = .allocate(capacity: 2 * count)
         for (i, tap) in BodyFilter.taps.enumerated() { taps[count - 1 - i] = tap }
@@ -28,14 +28,18 @@ public final class Body {
         index = index + 1 == count ? 0 : index + 1
         guard amount > 0 else { return x }
         let samples = UnsafeRawPointer(history + index), taps = UnsafeRawPointer(self.taps)
-        // 8 products per step: the processor does them at the same time.
-        var sum = SIMD8<Float>.zero
+        // 8 products per sum: the processor does them at the same time. Four sums that do not depend on each other: the processor does not wait for one addition before it starts the next.
+        var sum0 = SIMD8<Float>.zero, sum1 = sum0, sum2 = sum0, sum3 = sum0
         var offset = 0
+        let step = MemoryLayout<SIMD8<Float>>.size
         let end = count * MemoryLayout<Float>.size
         while offset < end {
-            sum += samples.loadUnaligned(fromByteOffset: offset, as: SIMD8<Float>.self) * taps.loadUnaligned(fromByteOffset: offset, as: SIMD8<Float>.self)
-            offset += MemoryLayout<SIMD8<Float>>.size
+            sum0 += samples.loadUnaligned(fromByteOffset: offset, as: SIMD8<Float>.self) * taps.loadUnaligned(fromByteOffset: offset, as: SIMD8<Float>.self)
+            sum1 += samples.loadUnaligned(fromByteOffset: offset + step, as: SIMD8<Float>.self) * taps.loadUnaligned(fromByteOffset: offset + step, as: SIMD8<Float>.self)
+            sum2 += samples.loadUnaligned(fromByteOffset: offset + 2 * step, as: SIMD8<Float>.self) * taps.loadUnaligned(fromByteOffset: offset + 2 * step, as: SIMD8<Float>.self)
+            sum3 += samples.loadUnaligned(fromByteOffset: offset + 3 * step, as: SIMD8<Float>.self) * taps.loadUnaligned(fromByteOffset: offset + 3 * step, as: SIMD8<Float>.self)
+            offset += 4 * step
         }
-        return x + (sum.sum() - x) * amount
+        return x + (((sum0 + sum1) + (sum2 + sum3)).sum() - x) * amount
     }
 }

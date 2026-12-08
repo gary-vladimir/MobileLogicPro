@@ -77,11 +77,24 @@ public final class PitchDetector {
         // Cumulative mean normalized difference: near 0 at a lag equal to the period.
         var runningSum: Float = 0
         difference[0] = 1
+        let samples = UnsafeRawPointer(frame)
+        let size = MemoryLayout<Float>.size
         for lag in 1...(maxLag + 1) {
-            var sum: Float = 0
-            for j in 0..<window {
+            // 8 differences per sum and two sums that do not depend on each other: the processor does them at the same time.
+            var sum0 = SIMD8<Float>.zero, sum1 = sum0
+            var j = 0
+            while j + 16 <= window {
+                let delta0 = samples.loadUnaligned(fromByteOffset: j * size, as: SIMD8<Float>.self) - samples.loadUnaligned(fromByteOffset: (j + lag) * size, as: SIMD8<Float>.self)
+                let delta1 = samples.loadUnaligned(fromByteOffset: (j + 8) * size, as: SIMD8<Float>.self) - samples.loadUnaligned(fromByteOffset: (j + 8 + lag) * size, as: SIMD8<Float>.self)
+                sum0 += delta0 * delta0
+                sum1 += delta1 * delta1
+                j += 16
+            }
+            var sum = (sum0 + sum1).sum()
+            while j < window {
                 let delta = frame[j] - frame[j + lag]
                 sum += delta * delta
+                j += 1
             }
             runningSum += sum
             difference[lag] = runningSum > 0 ? sum * Float(lag) / runningSum : 1
