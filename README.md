@@ -1,6 +1,6 @@
 # MobileLogicPro
 
-A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes two inputs from a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix.
+A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes the two or four inputs of a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix.
 
 ## Screen
 
@@ -11,38 +11,42 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 <img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.7 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level and the inputs in the loop">
 </p>
 
-The pictures come from a simulator. In the first two pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. The second picture is from an earlier version of the app. It does not show the Body switch of the Acoustic guitar, which is between Reverb and Effects, and its Key and tempo card does not have the Scale menu. The first three pictures are from versions without the Loop card, which is between the songs and the first channel strip.
+The pictures come from a simulator. In the first two pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. The second picture is from an earlier version of the app. It does not show the Body switch of the Acoustic guitar, which is between Reverb and Effects, and its Key and tempo card does not have the Scale menu. The first three pictures are from versions without the Loop card, which is between the songs and the first channel strip. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop.
 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
 - Top bar: LIVE or OFF, the devices in use, the sample rate, the latency and the power button.
-- Scroll area: the songs, the Loop card, the two channel strips, Swap inputs, Key and tempo, Output and Reset all settings.
+- Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Key and tempo, Output and Reset all settings.
 - Bottom bar: Record, Volume and the LIMIT light.
 
 ## Hardware
 
-1. Connect a microphone or an instrument to input 1 and to input 2 of the Behringer UMC202HD interface. Every combination works, for example a microphone and a guitar, two guitars, a guitar and a piano, or two microphones. One input can stay empty.
-2. Set the switches of the interface. A condenser microphone, such as the C01, needs the +48 V switch on. A guitar needs the LINE/INST button of its input in the INST position. A piano with a line output needs the LINE position. If the CLIP light of an input turns on while the GAIN knob is low, press the PAD button of that input.
-3. Connect the main output of the interface to the Alto TS410 speaker.
-4. Connect the USB port of the interface to the USB-C port of the iPhone.
-5. Turn off the DIRECT MONITOR button on the interface. When it is on, the speaker also plays the unprocessed inputs.
+The app works with the Behringer UMC202HD, which has two inputs, and with the Behringer UMC404HD, which has four. The app reads the number of inputs from the interface at each start and shows one channel strip for each input. No setting selects the interface. The app is not verified with a UMC404HD (see Status).
 
-The interface takes its power from the iPhone. If the interface does not start, or stops when +48 V is on, connect it through a powered USB-C hub.
+1. Connect a microphone or an instrument to each input of the interface. Every combination works, for example a microphone and a guitar, four microphones, four guitars, or a piano, two guitars and a microphone. An input can stay empty.
+2. Set the switches of the interface. A condenser microphone, such as the C01, needs the +48 V switch on. A guitar needs the LINE/INST button of its input in the INST position. A piano with a line output needs the LINE position. If the CLIP light of an input turns on while the GAIN knob is low, press the PAD button of that input.
+3. Connect the main output (MAIN OUT) of the interface to the Alto TS410 speaker. The app sends the mix to outputs 1 and 2 of the interface.
+4. Connect the USB port of the interface to the USB-C port of the iPhone.
+5. Stop the interface from sending the unprocessed inputs to the speaker. On the UMC202HD, turn off the DIRECT MONITOR button. The UMC404HD has no such button: turn its MIX knob fully to the playback side (PB).
+
+The UMC202HD takes its power from the iPhone. If it does not start, or stops when +48 V is on, connect it through a powered USB-C hub. The UMC404HD has a power adapter. Connect the adapter to a wall socket, so the UMC404HD does not need power from the iPhone.
 
 ## Safety
 
 The app sends only digital audio through USB, and iOS controls the power of the USB-C port. The app cannot put a harmful voltage on the iPhone or the interface. The risk is loud sound: feedback (the microphone hears the speaker, and the sound builds up to a loud tone) or a loud noise from a switch. Loud sound can damage the speaker and your hearing.
 
-The app has three protections:
+The app has five protections:
 
 - Audio starts only when the input and the output are both a USB audio interface. With the built-in microphone, the built-in speaker, a headphone adapter to a car stereo, CarPlay, or a cable to a laptop, the app shows a message and stays silent.
-- When the USB audio interface is not the Behringer UMC202HD, the app shows its name and asks before it starts. The app asks one time per app start.
+- When the USB audio interface is not a Behringer UMC202HD or UMC404HD, the app shows its name and asks before it starts. The app asks one time per app start.
 - When the interface is disconnected while audio runs, audio stops.
+- The app runs one channel strip for each input of the connected interface. With the UMC202HD the app hides the third and the fourth channel strip and does not run them. Their settings stay stored for the next start with the UMC404HD. So the wrong interface cannot make an unexpected sound.
+- The third and the fourth channel strip are muted in a new installation and after a reset.
 
-The limiter keeps the output of the app below full level, but it does not stop feedback. Do these steps before each start:
+The limiter keeps the output of the app below full level, but it does not stop feedback. Each open microphone lowers the speaker volume at which feedback starts, so mute the channel strip of an input that you do not use. Do these steps before each start:
 
 1. Turn the speaker off, or turn its volume to the minimum.
-2. Turn the OUTPUT knob and both GAIN knobs of the interface to the minimum.
+2. Turn the OUTPUT knob and every GAIN knob of the interface to the minimum.
 3. Connect all cables. Then turn on +48 V and wait 10 seconds. The +48 V switch makes a loud noise when the speaker is on.
 4. Keep the microphone behind the speaker and point it away from the speaker.
 5. Turn on Airplane Mode. A phone call interrupts audio, and with the interface connected the speaker can also play the notification sounds of the iPhone.
@@ -57,6 +61,8 @@ To stop, turn the speaker down first, then press the power button, then turn off
 ```
 input 1 -> channel strip -> level --+--> limiter -> volume -> output
 input 2 -> channel strip -> level --+
+input 3 -> channel strip -> level --+
+input 4 -> channel strip -> level --+
 loop -------------------------------+
 each level output -> reverb send -> shared reverb --+
 loop reverb send -> shared reverb
@@ -64,16 +70,16 @@ loop reverb send -> shared reverb
 channel strip: body -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay
 ```
 
-The instrument of a channel strip decides which parts of the channel strip run (see Instrument in the Glossary). The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level. The loop records the level output and the reverb send of each channel strip that is in the loop. The recording of the mix contains the loop.
+Input 3 and input 4 exist only with an interface that has four inputs. The instrument of a channel strip decides which parts of the channel strip run (see Instrument in the Glossary). The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level. The loop records the level output and the reverb send of each channel strip that is in the loop. The recording of the mix contains the loop.
 
 ## Glossary
 
 - Interface: the USB audio device that connects the microphones, the instruments and the speaker to the iPhone.
-- Channel strip: the processing chain of one input. The app has two. The label above the instrument name shows the input of the channel strip.
-- Instrument: what is connected to an input: Voice, Acoustic guitar, Electric guitar or Piano. The instrument sets the presets and the effects of the channel strip. Voice has pitch correction, harmony, chorus and echo. Acoustic guitar and Electric guitar have drive, chorus, tremolo and delay. Acoustic guitar also has Body. Piano has chorus, tremolo and delay. Both channel strips can have the same instrument.
+- Channel strip: the processing chain of one input. The app has one for each input of the interface, four at most. The label above the instrument name shows the input of the channel strip.
+- Instrument: what is connected to an input: Voice, Acoustic guitar, Electric guitar or Piano. The instrument sets the presets and the effects of the channel strip. Voice has pitch correction, harmony, chorus and echo. Acoustic guitar and Electric guitar have drive, chorus, tremolo and delay. Acoustic guitar also has Body. Piano has chorus, tremolo and delay. More than one channel strip can have the same instrument.
 - Preset: the EQ and compressor settings of a channel strip. Voice, Acoustic guitar and Piano have Natural, Warm, Bright and Flat. Electric guitar has Clean, Crunch, Lead and Flat. Flat applies no EQ and no compression.
 - Amplifier preset: Clean, Crunch and Lead of the Electric guitar. They are for a guitar that is connected to the interface without an amplifier. Each one sets the drive and adds a speaker cabinet filter. The filter removes the frequencies above 5 kHz, like the speaker of a guitar amplifier. Use Flat when the guitar comes from an amplifier simulator or from pedals.
-- Swap inputs: exchanges the inputs of the two channel strips. Use it when the cables are connected the other way around.
+- Swap inputs: exchanges input 1 and input 2 between the first two channel strips. Use it when their cables are connected the other way around. Input 3 and input 4 stay with the third and the fourth channel strip.
 - Body: makes the cable signal of the Acoustic guitar sound like a microphone in front of the guitar. The pickup under the saddle of the guitar does not hear the resonance of the guitar body. Body adds this resonance with a filter that is measured from one guitar (see Body filter). At 0 % the channel strip uses the cable signal alone, at 100 % the microphone sound alone, and at 50 % half of each. Body adds no latency.
 - Key: the first note of the scale, from C to B. The app writes a key the way musicians write it, with a flat or with a sharp, for example Eb major and C# minor.
 - Scale: the notes that pitch correction may move the voice to. The scales with a name are Major, Minor, Chromatic (all 12 notes), Harmonic minor, Major pentatonic and Minor pentatonic. A scale that you change on the note keyboard is a Custom scale.
@@ -89,8 +95,8 @@ The instrument of a channel strip decides which parts of the channel strip run (
 - Delay preset: the time, the number and the tone of the repeats. Slapback gives one repeat after 110 ms. Quarter repeats on every beat with a dark tone. Dotted 8th repeats after 3/4 of a beat, so picked eighth notes turn into a stream of sixteenth notes. Ambient gives many soft repeats. Take It All is the dotted eighth delay for the song "Take It All" by Hillsong United. Jungle is the delay of the intro of "Welcome to the Jungle" by Guns N' Roses: one repeat every 318 ms. All presets except Slapback and Jungle follow the tempo.
 - Reverb send: how much of a channel strip goes to the shared reverb.
 - Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT light in the bottom bar turns red when it works.
-- Mono: both outputs of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
-- Song: a named copy of the key, the scale, the tempo and the effects of both channel strips. A song does not change the instruments, their presets, Body, Level, Mute, Swap inputs, Mono or Stereo, and Volume. A new installation has two songs: Take It All and Welcome to the Jungle.
+- Mono: outputs 1 and 2 of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
+- Song: a named copy of the key, the scale, the tempo and the effects of all four channel strips, also of the ones that the screen does not show. A song does not change the instruments, their presets, Body, Level, Mute, Swap inputs, Mono or Stereo, and Volume. A new installation has two songs: Take It All and Welcome to the Jungle.
 - Loop: a recording that the app repeats without a pause. The first recording sets the length of the loop.
 - Layer: one recording in the loop. The first recording is layer 1.
 - Overdub: a recording while the loop plays. It adds one layer to the loop.
@@ -107,14 +113,14 @@ The instrument of a channel strip decides which parts of the channel strip run (
 6. Press the name of an effect under Effects to turn it on or off. The name has the color of the channel strip while the effect is on, and a slider for its amount shows below.
 7. For a delay, select a delay preset and set the tempo of the song under Key and tempo: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
 8. Press a song at the top of the screen to apply it. The song is green while the current key, tempo and effects are the ones of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
-9. Press Record to record. Press it again to stop. The app saves three videos to the Photos app: the mix, input 1 and input 2. Keep the app open while the button shows Saving.
+9. Press Record to record. Press it again to stop. The app saves one video of the mix and one video of each input to the Photos app: three videos with two inputs, five videos with four inputs. Keep the app open while the button shows Saving.
 10. Press Reset all settings at the end of the scroll area to set every setting to its value in a new installation. The songs stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
 
 The picture of each video is one still image. For the mix it shows a music note, the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input the instrument, the preset and the effects that are on when you stop. The sound of each video is the recording in AAC format at 192 kbit/s. If the app cannot save a video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
-The videos of input 1 and input 2 contain the signal that the interface sends for that input, in mono, before the channel strip: no effects, and Level, Mute and Swap inputs do not change it. Use them to process the song later, for example in Logic Pro. Their picture shows the number of the input in a circle. The two videos start at the same moment, so the two inputs stay in time when you import both. An interface with one input gives one such video.
+The video of an input contains the signal that the interface sends for that input, in mono, before the channel strip: no effects, and Level, Mute and Swap inputs do not change it. Use these videos to process the song later, for example in Logic Pro. Their picture shows the number of the input in a circle. The videos of the inputs start at the same moment, so the inputs stay in time when you import them. An interface with one input gives one such video.
 
-The two songs of a new installation put the guitar effects on the lower channel strip, so select the guitar there. They leave the upper channel strip without effects.
+The two songs of a new installation put the guitar effects on the second channel strip, so select the guitar there. They leave the other channel strips without effects.
 
 For "Take It All", press the Take It All song. It turns on Delay with the Take It All delay preset, and sets the key to B major and the tempo to 152 BPM, the values of the original recording. The repeat comes 296 ms after each note. Pick the riff in eighth notes. If the band plays at another tempo, press Tap in time with the drummer. The level and the number of repeats are usual values for a dotted eighth delay, not values measured from the recording. Change the level with the delay slider.
 
@@ -179,7 +185,7 @@ Run the DSP tests in Docker from the repository root:
 docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 ```
 
-The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, the speaker cabinet filter, the swap of the inputs, mono and stereo output, processing speed, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit and the inputs in the loop. Add `-c release` after `swift test` to measure the processing speed of an optimized build, which is the build that the app uses.
+The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, the speaker cabinet filter, the swap of the inputs, four inputs, mono and stereo output, processing speed with two and with four inputs, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit and the inputs in the loop. Add `-c release` after `swift test` to measure the processing speed of an optimized build, which is the build that the app uses.
 
 Check that the app compiles, without a simulator or a device:
 
@@ -188,6 +194,12 @@ xcodebuild -project MobileLogicPro.xcodeproj -target MobileLogicPro -sdk iphones
 ```
 
 On a simulator the app uses the microphone and the speakers of the Mac. A simulator has no USB port, so the app does not require a USB audio interface there, and it asks before it starts with the devices of the Mac. Set Volume to 0 before you press the power button: the speakers feed back into the microphone. At the first start, macOS asks for microphone access for the Simulator. Allow it and open the app again, because the app closes when the request waits longer than 9 seconds.
+
+A simulator has one input, so the app shows two channel strips there. To see four channel strips, close the app, run this command, and open the app again. The app shows four channel strips until audio starts.
+
+```bash
+xcrun simctl spawn booted defaults write com.garynunez.MobileLogicPro strips -int 4
+```
 
 ## App icon
 
@@ -266,3 +278,5 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 ## Status
 
 The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. The key names, the Scale menu and the note keyboard are checked on a simulator. Pitch correction in Eb major sounds right by ear on the iPhone. The other new scales and a Custom scale pass their tests and are not verified with sound in the app. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified. The Body filter passes its tests, and its sound is checked by ear with files made on the Mac from a recording of the guitar. The Body switch and the Body slider show on a simulator. On the iPhone with the guitar, Body sounds right by ear. The processing speed with Body is measured in Docker only, where a release build is 6 times faster than real time. The loop passes its tests in Docker. The loop is not verified with sound, on the iPhone, or with the pedal. In this check the simulator could not start audio, because the Mac did not give it microphone access. So the buttons of the Loop card are checked on a simulator with a test tone in place of the audio engine: record, play, overdub, undo, redo, stop and clear. The Loop level slider and the switches under Inputs in the loop show on a simulator and are not verified in the app.
+
+Four inputs pass their tests in Docker, and the app compiles for the simulator and for the iPhone. The app is not verified with a UMC404HD, and this version of the app is not verified on the iPhone with the UMC202HD. On a simulator the screen with two channel strips looks as before, and the screen with four channel strips shows the third and the fourth channel strip, with the fourth muted, and four switches under Inputs in the loop. The Mute button and the Drive switch of the fourth channel strip work there. Audio with four inputs is not verified anywhere. Behringer lists macOS and Windows for the UMC404HD, not iOS. Check these points in the first test with the UMC404HD: the iPhone accepts the interface with its power adapter connected, the top bar shows its name and "4 ch", the app does not ask about an unknown device, every input moves the meter of its channel strip, the mix comes out of MAIN OUT, and the speaker is silent at Volume 0 with the MIX knob at PB. The position names of the MIX knob come from the manual and are not verified. In Docker a release build with four voices with pitch correction and harmony is 8 times faster than real time. With four acoustic guitars with Body it is 2 times faster than real time, so this setup can cause gaps in the sound on the iPhone and is not verified.
