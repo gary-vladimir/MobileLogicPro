@@ -101,7 +101,7 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 - Loop: a recording that the app repeats without a pause. The first recording sets the length of the loop.
 - Layer: one recording in the loop. The first recording is layer 1.
 - Overdub: a recording while the loop plays. It adds one layer to the loop.
-- Pedal: a Bluetooth foot pedal with four buttons. The app does not read the pedal yet (see Loop).
+- Pedal: a Bluetooth foot pedal with four buttons. The app does not read the pedal yet (see Loop and Pedal).
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
@@ -155,6 +155,54 @@ The loop memory holds 5 minutes of audio and uses 115 MB at 48 kHz. Each layer u
 
 The loop exists only while audio runs. The power button, a disconnected interface and a phone call erase it.
 
+## Pedal
+
+The pedal for the loop is not built yet. The first candidate was the Enya Inspire wireless footswitch, a Bluetooth Low Energy pedal with four buttons that Enya sells for the Inspire guitar. An iPhone app cannot read this footswitch, so the pedal gets its own microcontroller with a standard notify characteristic. It is not decided if the microcontroller goes into a new case or into the case of the Enya footswitch. The rest of this section records what tests on a Mac showed.
+
+### Enya footswitch
+
+- The footswitch is a peripheral (the side that advertises and waits for a connection). Its name is `Enya_SONIC_FSB` and its chip is from WCH. The USB-C port only charges the battery.
+- Its advertisement has no name and no data, and macOS reports it as not connectable. A connection from the Mac works. This is tested only in pairing mode.
+- A slow fade of the lights means that the footswitch searches for its guitar. To start pairing mode, hold buttons 2 and 3 together. The lights then blink fast.
+- It offers one service, `FFEA`, with one characteristic, `FFEB` (read and write, 200 bytes, all zero). It has no characteristic that notifies.
+- It sends one message when a button goes down and one message when the button goes up:
+
+```
+AA 55 00 07 24 11 MM 00 T2 T1 T0 CS
+```
+
+`MM` is the button: `01`, `02`, `04` and `08` for buttons 1 to 4, and `00` for a release. `T2 T1 T0` is the time since the footswitch started, in milliseconds. `CS` is a checksum: the sum of all bytes after `AA 55`, the checksum included, ends in `FF`.
+
+The footswitch sends these messages as notifications with the attribute handle 0. A handle is the number of a value in the table that a Bluetooth device offers, and 0 is not a valid handle. macOS drops these notifications before a program receives them, and iOS uses the same Bluetooth software. Only the system log of the Mac shows them:
+
+```bash
+/usr/bin/log show --last 5m --info --debug --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Unable to find parent service"'
+```
+
+### Enya Inspire guitar
+
+- The guitar advertises with the name `Inspire` and the service `AB00`. It is the central (the side that connects) for the footswitch and a peripheral for an app, both at the same time.
+- It offers the service `AB11` with the characteristics `AB12` (write) and `AB13` (notify).
+- It sends one message on `AB13` for each press of a footswitch button, also when the same button is pressed again:
+
+```
+AA 55 00 0B 20 0C NN 02 00 00 00 00 00 00 00 CS
+```
+
+`NN` is `01`, `02`, `03` and `00` for buttons 1 to 4. The checksum follows the same rule. An app can read the footswitch this way, but the guitar must be on and each press changes the effect of the guitar.
+
+A Mac that advertises as `Inspire` with the service `AB00` and offers the service `AB11` gets no connection from the footswitch.
+
+### Capture tool
+
+`tools/pedal_capture.swift` connects to one Bluetooth Low Energy device, lists its services and characteristics, and prints each value that the device sends. It also reads each readable characteristic two times per second and prints the changes. The argument is the name of the device or the start of its identifier. Without an argument the tool lists the connectable devices and connects to the one with the strongest signal that is not an Apple device.
+
+```bash
+swift tools/pedal_capture.swift Inspire
+```
+
+The tool runs on the Mac and not in Docker, because Docker on a Mac has no access to Bluetooth. Start it from a terminal program that has the Bluetooth permission of macOS.
+
 ## Live sound and recording
 
 The recording is the signal that the app sends to the speaker. While you play, the effects sound weaker than in the recording, about half as strong at a low speaker volume. The app does not cause the difference:
@@ -197,6 +245,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
 - `tools/body_filter.py`: makes the Body filter (see Body filter).
+- `tools/pedal_capture.swift`: prints what a Bluetooth pedal sends (see Pedal).
 - `AppIcon.svg`: the source of the app icon. `App/Assets.xcassets` contains the PNG file that Xcode uses.
 - `docs/`: the pictures of the screen for this file.
 - `about.md`: the original goal and hardware description.
