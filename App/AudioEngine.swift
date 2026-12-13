@@ -45,9 +45,13 @@ final class AudioEngine {
     private var configurationObserver: NSObjectProtocol?
     private var starting = false
     private var taps: [Date] = []
+    let pedal = Pedal()
 
     init() {
         MixerAudioUnit.register()
+        pedal.onPress = { [weak self] button in
+            MainActor.assumeIsolated { self?.press(button) }
+        }
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard type == AVAudioSession.InterruptionType.ended.rawValue else { return }

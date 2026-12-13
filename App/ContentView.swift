@@ -255,6 +255,9 @@ private struct LoopCard: View {
                 let rate = Double(looper?.sampleRate ?? 48000)
                 HStack {
                     Text("Loop").font(.headline)
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                        .foregroundStyle(audio.pedal.connected ? Color.green : Theme.secondary.opacity(0.4))
+                        .accessibilityLabel(audio.pedal.connected ? "Pedal connected" : "Pedal not connected")
                     Spacer()
                     Text(status(state, seconds: Double(position) / rate, length: Double(length) / rate, layers: active))
                         .font(.subheadline.weight(.semibold).monospacedDigit())

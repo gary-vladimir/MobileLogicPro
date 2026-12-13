@@ -11,7 +11,7 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 <img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.7 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level and the inputs in the loop">
 </p>
 
-The pictures come from a simulator. In the first two pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. The second picture is from an earlier version of the app. It does not show the Body switch of the Acoustic guitar, which is between Reverb and Effects, and its Key and tempo card does not have the Scale menu. The first three pictures are from versions without the Loop card, which is between the songs and the first channel strip. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop. No picture shows the load in the top bar.
+The pictures come from a simulator. In the first two pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. The second picture is from an earlier version of the app. It does not show the Body switch of the Acoustic guitar, which is between Reverb and Effects, and its Key and tempo card does not have the Scale menu. The first three pictures are from versions without the Loop card, which is between the songs and the first channel strip. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop. No picture shows the load in the top bar or the pedal icon of the Loop card.
 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
@@ -101,7 +101,7 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 - Loop: a recording that the app repeats without a pause. The first recording sets the length of the loop.
 - Layer: one recording in the loop. The first recording is layer 1.
 - Overdub: a recording while the loop plays. It adds one layer to the loop.
-- Pedal: a Bluetooth foot pedal with four buttons. The app does not read the pedal yet (see Loop and Pedal).
+- Pedal: a Bluetooth foot pedal with four buttons (see Pedal).
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
@@ -131,7 +131,7 @@ The app saves all settings and songs and restores them at the next start. It doe
 
 ## Loop
 
-The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. Each action needs one press, because a pedal button cannot report a long press. The app does not read the pedal yet, so press the buttons on the screen. The name on a button shows what the next press does.
+The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. Each action needs one press, and the app does not use a long press. A button on the screen does the same as the pedal button with its number. The name on a button shows what the next press does. The icon next to the word Loop is green while the pedal is connected (see Pedal).
 
 1. Under Inputs in the loop, select the inputs that the loop records. To sing over a guitar loop, turn the voice off there.
 2. Press button 1 (Record) on the first beat of the part and play the part.
@@ -157,11 +157,13 @@ The loop exists only while audio runs. The power button, a disconnected interfac
 
 ## Pedal
 
-The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons that Enya sells for the Inspire guitar, with a new microcontroller. An iPhone app cannot read the original footswitch (see Enya footswitch). So a Seeed XIAO nRF52840 board goes into the footswitch, and the original board keeps the buttons, the battery, the charger and the power switch. The firmware runs on the board alone: a Mac receives the changes of the pins `D1`, `D2` and `D3`, and `D0` is not tested. The board is not connected to the footswitch yet, and the app does not read the pedal yet.
+The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons that Enya sells for the Inspire guitar, with a new microcontroller. An iPhone app cannot read the original footswitch (see Enya footswitch). So a Seeed XIAO nRF52840 board goes into the footswitch, and the original board keeps the buttons, the battery, the charger and the power switch. The firmware runs on the board alone: a Mac receives the changes of the pins `D1`, `D2` and `D3`, and `D0` is not tested. The board is not connected to the footswitch yet. The app with the pedal code compiles, but it is not verified with the pedal on an iPhone.
 
 ### Firmware
 
 `pedal/code.py` is the firmware for the Seeed XIAO nRF52840 with CircuitPython 10. The pedal is a Bluetooth Low Energy peripheral (the side that advertises and waits for a connection) with the name `Loop Pedal`. It offers the service `F0A68958-AE3F-473D-B2F9-6DF09E5867B3` with one characteristic, `F208F8FD-B08B-4C5B-BFEA-BB5F9EA2490E` (read and notify), that holds one byte. Bit 0 is 1 while button 1 is down, bit 1 is for button 2, bit 2 for button 3 and bit 3 for button 4. The pedal notifies each change of the byte, so the other side receives the press and the release of each button. Buttons 1 to 4 connect the pins `D0` to `D3` to `GND`. After a change the firmware ignores the same button for 20 ms, because the contact of a button bounces.
+
+The app searches for the service of the pedal when it starts, connects, and calls the loop button of each pedal button that goes down. No setting is needed. When the pedal goes off, the app connects again when the pedal comes back. At the first start the iPhone asks for Bluetooth access. Press Allow. To change the answer later, open Settings > Privacy & Security > Bluetooth.
 
 To install the firmware:
 
@@ -253,7 +255,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 
 ## Layout
 
-- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos.
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal.
 - `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).

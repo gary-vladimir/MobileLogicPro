@@ -179,6 +179,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "The app reads the buttons of the loop pedal.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The app processes the inputs of the interface and sends them to the speaker.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "The app saves each recording to Photos as a video.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -207,6 +208,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "The app reads the buttons of the loop pedal.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The app processes the inputs of the interface and sends them to the speaker.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "The app saves each recording to Photos as a video.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
