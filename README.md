@@ -157,7 +157,7 @@ The loop exists only while audio runs. The power button, a disconnected interfac
 
 ## Pedal
 
-The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons that Enya sells for the Inspire guitar, with a new microcontroller. An iPhone app cannot read the original footswitch (see Enya footswitch). So a Seeed XIAO nRF52840 board goes into the footswitch, and the original board keeps the buttons, the battery, the charger and the power switch. The firmware runs on the board alone: a Mac receives the changes of the pins `D1`, `D2` and `D3`, and `D0` is not tested. The board is not connected to the footswitch yet. The app with the pedal code compiles, but it is not verified with the pedal on an iPhone.
+The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons that Enya sells for the Inspire guitar, with a new microcontroller. An iPhone app cannot read the original footswitch (see Enya footswitch). So a Seeed XIAO nRF52840 board goes into the footswitch, and the original board keeps the buttons, the battery, the charger and the power switch. The board is not connected to the footswitch yet. With the board alone, a wire from a pin to `GND` takes the place of a button. This is verified on the iPhone: the app connects to the pedal, the icon in the Loop card turns green, and the pins trigger the loop buttons.
 
 ### Firmware
 
