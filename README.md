@@ -157,11 +157,24 @@ The loop exists only while audio runs. The power button, a disconnected interfac
 
 ## Pedal
 
-The pedal for the loop is not built yet. The first candidate was the Enya Inspire wireless footswitch, a Bluetooth Low Energy pedal with four buttons that Enya sells for the Inspire guitar. An iPhone app cannot read this footswitch, so the pedal gets its own microcontroller with a standard notify characteristic. It is not decided if the microcontroller goes into a new case or into the case of the Enya footswitch. The rest of this section records what tests on a Mac showed.
+The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons that Enya sells for the Inspire guitar, with a new microcontroller. An iPhone app cannot read the original footswitch (see Enya footswitch). So a Seeed XIAO nRF52840 board goes into the footswitch, and the original board keeps the buttons, the battery, the charger and the power switch. The firmware runs on the board alone: a Mac receives the changes of the pins `D1`, `D2` and `D3`, and `D0` is not tested. The board is not connected to the footswitch yet, and the app does not read the pedal yet.
+
+### Firmware
+
+`pedal/code.py` is the firmware for the Seeed XIAO nRF52840 with CircuitPython 10. The pedal is a Bluetooth Low Energy peripheral (the side that advertises and waits for a connection) with the name `Loop Pedal`. It offers the service `F0A68958-AE3F-473D-B2F9-6DF09E5867B3` with one characteristic, `F208F8FD-B08B-4C5B-BFEA-BB5F9EA2490E` (read and notify), that holds one byte. Bit 0 is 1 while button 1 is down, bit 1 is for button 2, bit 2 for button 3 and bit 3 for button 4. The pedal notifies each change of the byte, so the other side receives the press and the release of each button. Buttons 1 to 4 connect the pins `D0` to `D3` to `GND`. After a change the firmware ignores the same button for 20 ms, because the contact of a button bounces.
+
+To install the firmware:
+
+1. Connect the board to the Mac by USB and press its `RST` button two times quickly. The drive `XIAO-SENSE` appears.
+2. Download the CircuitPython 10 file for the board `Seeed_XIAO_nRF52840_Sense` from circuitpython.org. This build also runs on the board without sensors. Copy the file to the drive with `cp -X`. The command reports an input/output error, because the board restarts at the end of the copy. The drive returns with the name `CIRCUITPY`.
+3. Download the Adafruit CircuitPython BLE library for CircuitPython 10 from its GitHub releases. Copy its folder `lib/adafruit_ble` to `CIRCUITPY/lib`.
+4. Copy `pedal/code.py` to `CIRCUITPY/code.py`. The board restarts with the new firmware.
+
+For a later change of the firmware, connect the board and do only step 4.
 
 ### Enya footswitch
 
-- The footswitch is a peripheral (the side that advertises and waits for a connection). Its name is `Enya_SONIC_FSB` and its chip is from WCH. The USB-C port only charges the battery.
+- The footswitch is a peripheral. Its name is `Enya_SONIC_FSB` and its chip is from WCH. The USB-C port only charges the battery.
 - Its advertisement has no name and no data, and macOS reports it as not connectable. A connection from the Mac works. This is tested only in pairing mode.
 - A slow fade of the lights means that the footswitch searches for its guitar. To start pairing mode, hold buttons 2 and 3 together. The lights then blink fast.
 - It offers one service, `FFEA`, with one characteristic, `FFEB` (read and write, 200 bytes, all zero). It has no characteristic that notifies.
@@ -245,6 +258,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
 - `tools/body_filter.py`: makes the Body filter (see Body filter).
+- `pedal/code.py`: the firmware of the pedal (see Pedal).
 - `tools/pedal_capture.swift`: prints what a Bluetooth pedal sends (see Pedal).
 - `AppIcon.svg`: the source of the app icon. `App/Assets.xcassets` contains the PNG file that Xcode uses.
 - `docs/`: the pictures of the screen for this file.
