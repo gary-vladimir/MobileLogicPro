@@ -176,10 +176,13 @@ For a later change of the firmware, connect the board and do only step 4.
 
 ### Enya footswitch
 
-- The footswitch is a peripheral. Its name is `Enya_SONIC_FSB` and its chip is from WCH. The USB-C port only charges the battery.
+- The footswitch is a peripheral. Its name is `Enya_SONIC_FSB`. Its chip is a WCH CH573F, a Bluetooth microcontroller. The USB-C port only charges the battery, through an IP5306 power chip.
 - Its advertisement has no name and no data, and macOS reports it as not connectable. A connection from the Mac works. This is tested only in pairing mode.
 - A slow fade of the lights means that the footswitch searches for its guitar. To start pairing mode, hold buttons 2 and 3 together. The lights then blink fast.
-- Its board has two pads with the label `RST`. A wire that joins the two pads does not stop the lights. This is tested one time. So the plan does not depend on a stopped Enya chip.
+- The board has a row of holes with the labels `RX`, `TX`, `TIO`, `TCK` and `GND`, and two pairs of holes with the labels `RST` and `BOOT`. The maker of the chip documents these connections for the installation of new firmware. This is not tested on this board.
+- A wire that joins the two `RST` holes does not stop the lights. This is tested one time. A probable cause is that the reset function of that pin is off, which is the default of this chip family.
+- Each button has a 5.1 kilohm resistor and a capacitor next to it.
+- Each of the four lights is an RGB light of about 2 mm with a driver chip inside its package. The lights and the copper lines around them are too small for work with a hand soldering iron.
 - It offers one service, `FFEA`, with one characteristic, `FFEB` (read and write, 200 bytes, all zero). It has no characteristic that notifies.
 - It sends one message when a button goes down and one message when the button goes up:
 
