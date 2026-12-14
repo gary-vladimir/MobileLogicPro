@@ -179,6 +179,7 @@ For a later change of the firmware, connect the board and do only step 4.
 - The footswitch is a peripheral. Its name is `Enya_SONIC_FSB` and its chip is from WCH. The USB-C port only charges the battery.
 - Its advertisement has no name and no data, and macOS reports it as not connectable. A connection from the Mac works. This is tested only in pairing mode.
 - A slow fade of the lights means that the footswitch searches for its guitar. To start pairing mode, hold buttons 2 and 3 together. The lights then blink fast.
+- Its board has two pads with the label `RST`. A wire that joins the two pads does not stop the lights. This is tested one time. So the plan does not depend on a stopped Enya chip.
 - It offers one service, `FFEA`, with one characteristic, `FFEB` (read and write, 200 bytes, all zero). It has no characteristic that notifies.
 - It sends one message when a button goes down and one message when the button goes up:
 
