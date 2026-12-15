@@ -234,9 +234,24 @@ The result is `pedal/firmware/build/firmware.bin`. At this time the Makefile bui
 
 The footswitch has no power switch that stays in a position. Its power control is a push button that springs back. After a press the board gives power for about 10 seconds. In that time the firmware must keep the power on, as the Enya firmware did. The example does not do that, so it sends its Bluetooth signal for about 6 seconds after an installation and then the board switches off. While the power button is down, the board also stays on.
 
-Pin `PA12` of the chip keeps the power on while it is high. This is measured: test firmware held `PA12` high and the board stayed on, and the board switched off in the moment when the firmware released the pin. The board pulls `PA4`, `PA12` and `PA15` low and `PB4`, `PB7`, `PB12` and `PB13` high. The four high pins are probably the four buttons, which is not verified yet. The use of `PA4` and `PA15` is not known.
+The pins of the chip on this board are measured with test firmware:
 
-`pedal/firmware/pins` is the test firmware (`make APP=pins OUT=build/pins`). It keeps the power on for 2 minutes and reports the level of every pin in its advertisement, with the name `Pedal Pins`.
+| Function | Pin | Level |
+|---|---|---|
+| Keep the power on | `PA12` | high keeps the board on, low switches it off |
+| Power button | `PA4` | low while the button is down |
+| Button 1 | `PB4` | low while the button is down |
+| Button 2 | `PB7` | low while the button is down |
+| Button 3 | `PB12` | low while the button is down |
+| Button 4 | `PB13` | low while the button is down |
+
+The board pulls `PA15` low. Its use and the pin of the lights are not known yet.
+
+`pedal/firmware/pins` is the test firmware that found these pins (`make APP=pins OUT=build/pins`). It keeps the power on for 2 minutes and reports the level of every pin in its advertisement, with the name `Pedal Pins`.
+
+`pedal/firmware/pedal` is the firmware of the pedal (`make APP=pedal OUT=build/pedal`). It offers the same service as the firmware for the XIAO board (see Firmware), so the app needs no change. It keeps the power on with `PA12`. To switch the pedal off, hold the power button for 1.5 seconds and release it. It does not control the lights yet, and it is not verified on the footswitch yet.
+
+To install a firmware file, join the `BOOT` holes, connect the USB-C port to the Mac, press the power button and hold it. While the button is down, run `wchisp flash` with the file. Hold the button until the tool reports `Verify OK`, which takes about 5 seconds. With a short press the board can lose power before the end of the installation.
 
 ### Capture tool
 
