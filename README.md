@@ -1,6 +1,6 @@
 # MobileLogicPro
 
-A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes the two or four inputs of a USB audio interface, each one a voice, an acoustic guitar, an electric guitar, a piano, a ukulele or any other instrument, for example a drum pad. It adds effects in real time, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix. A Bluetooth foot pedal with four buttons controls the loop and switches effects.
+A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes the two or four inputs of a USB audio interface, each one a voice, an acoustic guitar, an electric guitar, a piano, a ukulele or any other instrument, for example a drum pad. It adds effects in real time, plays drum sounds for a MIDI drum pad, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix. A Bluetooth foot pedal with four buttons controls the loop and switches effects.
 
 ## Screen
 
@@ -16,7 +16,7 @@ The pictures come from a simulator. In the first three pictures audio runs with 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
 - Top bar: LIVE or OFF, the devices in use, the sample rate, the latency, the load and the power button.
-- Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Key and tempo, Output, Pedal and Reset all settings.
+- Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Drums, Key and tempo, Output, Pedal and Reset all settings.
 - Bottom bar: Record, Volume and the LIMIT light.
 
 ## Hardware
@@ -30,6 +30,8 @@ The app works with the Behringer UMC202HD, which has two inputs, and with the Be
 5. Stop the interface from sending the unprocessed inputs to the speaker. On the UMC202HD, turn off the DIRECT MONITOR button. The UMC404HD has no such button: turn its MIX knob fully to the playback side (PB).
 
 The loop works without more hardware. To control it with a foot, use the pedal (see Pedal). The pedal connects to the iPhone by Bluetooth and needs no cable.
+
+A MIDI drum pad with a USB port connects to the same powered USB-C hub as the interface. The pad sends a MIDI note for each hit, and the app plays its own drum sound for that note. Turn the volume of the pad fully down, so the speaker plays only the drums of the app. The app listens to every MIDI device that is connected, also one that is connected while audio runs.
 
 The UMC202HD takes its power from the iPhone. If it does not start, or stops when +48 V is on, connect it through a powered USB-C hub. The UMC404HD has a power adapter. Connect the adapter to a wall socket, so the UMC404HD does not need power from the iPhone.
 
@@ -66,13 +68,15 @@ input 2 -> channel strip -> level --+
 input 3 -> channel strip -> level --+
 input 4 -> channel strip -> level --+
 loop -------------------------------+
+drums -> level ---------------------+
 each level output -> reverb send -> shared reverb --+
 loop reverb send -> shared reverb
+drums reverb send -> shared reverb
 
 channel strip: body -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay
 ```
 
-Input 3 and input 4 exist only with an interface that has four inputs. The instrument of a channel strip decides which parts of the channel strip run (see Instrument in the Glossary). The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level. The loop records the level output and the reverb send of each channel strip that is in the loop. The recording of the mix contains the loop.
+Input 3 and input 4 exist only with an interface that has four inputs. The instrument of a channel strip decides which parts of the channel strip run (see Instrument in the Glossary). The app records the signal after the limiter and before the volume control, so the volume slider does not change the recording level. The loop records the level output and the reverb send of each channel strip that is in the loop. The recording of the mix contains the loop and the drums. The drums are not in the loop.
 
 ## Glossary
 
@@ -80,6 +84,7 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 - Channel strip: the processing chain of one input. The app has one for each input of the interface, four at most. The label above the instrument name shows the input of the channel strip.
 - Off: the state of a channel strip whose input you do not use. Press Off on the channel strip to turn it off, and Turn on to turn it on again. The app does not process an input that is off, does not record a video of it, and leaves it out of the loop and out of the picture of the mix video. Its channel strip shows only the input number, the instrument and Turn on. Its settings stay stored. Mute only silences a channel strip: the app still processes and records its input.
 - Instrument: what is connected to an input: Voice, Acoustic guitar, Electric guitar, Piano, Ukulele or Track. The instrument sets the presets and the effects of the channel strip. Voice has pitch correction, harmony, chorus and echo. Acoustic guitar and Electric guitar have drive, chorus, tremolo and delay. Acoustic guitar also has Body. Piano and Ukulele have chorus, tremolo and delay. Track is for any other instrument, for example a drum pad: it has Level and Reverb, and no EQ, compressor or effect. More than one channel strip can have the same instrument.
+- Drums: the sounds that the app plays for a MIDI drum pad. The pad sends General MIDI drum notes (MIDI is the standard protocol for notes between instruments): 36 kick, 38 snare, 42 closed hi-hat, 43 floor tom, 45 low tom, 48 high tom, 49 crash, 51 ride and 57 second crash. A harder hit plays louder: the pad sends a velocity of 104 at most, so the app plays velocity 104 at full level. A second hit of the same pad within 50 ms is a false trigger of the pad, and the app ignores it. The Drums card has Level and Reverb. A song sets the drum reverb and keeps the drum level.
 - Preset: the EQ and compressor settings of a channel strip. Voice, Acoustic guitar, Piano and Ukulele have Natural, Warm, Bright and Flat. Track has only Flat, so its channel strip shows no preset. Electric guitar has Clean, Crunch, Lead and Flat. Flat applies no EQ and no compression.
 - Amplifier preset: Clean, Crunch and Lead of the Electric guitar. They are for a guitar that is connected to the interface without an amplifier. Each one sets the drive and adds a speaker cabinet filter. The filter removes the frequencies above 5 kHz, like the speaker of a guitar amplifier. Use Flat when the guitar comes from an amplifier simulator or from pedals.
 - Swap inputs: exchanges input 1 and input 2 between the first two channel strips. Use it when their cables are connected the other way around. Input 3 and input 4 stay with the third and the fourth channel strip.
@@ -382,13 +387,15 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - A song sets the effects of all four channel strips, also of the hidden ones. Example: with the UMC404HD you turn on Chorus on the third channel strip. Later, with the UMC202HD, you press a song that was saved without this Chorus. The song turns it off, and the screen does not show the change.
 - A song that an older version of the app saved has no effects on the third and the fourth channel strip. To add them, set the effects, press and hold the song, and save the current settings to it.
 - Before audio starts, the screen shows the channel strips of the last start. Example: after a gig with the UMC404HD, the screen shows four channel strips with the UMC202HD connected, until you press the power button.
+- The drum sounds are made from sine waves and noise in `Drums.swift`. They are placeholders until the app has recorded drum samples.
+- The drums are not in the loop, and a recording makes no separate file of the drums.
 - With an interface that gives more than four inputs, the app shows a message and stays silent.
 - A recording with four inputs makes five videos, about 7 MB per minute in total, and Saving takes longer.
 
 ## Layout
 
-- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, tells a press of its buttons from a hold, and sets its lights.
-- `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker. `Looper.swift` is the loop, and `NoteDetector.swift` finds the starts of notes for Snap to notes.
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, tells a press of its buttons from a hold, and sets its lights. `DrumPad.swift` reads the notes of a MIDI drum pad.
+- `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker. `Looper.swift` is the loop, and `NoteDetector.swift` finds the starts of notes for Snap to notes. `Drums.swift` plays the drum sounds.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
 - `tools/body_filter.py`: makes the Body filter (see Body filter).
@@ -408,7 +415,7 @@ Run the DSP tests in Docker from the repository root:
 docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 ```
 
-The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the speaker cabinet filter, the swap of the inputs, inputs that are off, four inputs, mono and stereo output, processing speed with two and with four inputs, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit, the inputs in the loop, the detection of notes, and Snap to notes: the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop. Add `-c release` after `swift test` to test an optimized build, which is the build that the app uses.
+The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the drums, the speaker cabinet filter, the swap of the inputs, inputs that are off, four inputs, mono and stereo output, processing speed with two and with four inputs, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit, the inputs in the loop, the detection of notes, and Snap to notes: the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop. Add `-c release` after `swift test` to test an optimized build, which is the build that the app uses.
 
 ### Processing speed
 
@@ -518,6 +525,8 @@ The pedal works with our firmware: it starts with a short press on its battery, 
 Hold actions are checked on a simulator, where a test sends button changes to the code of the pedal. A press of 0.2 seconds does Clear, and a release after 1 second does nothing. A hold of 2 seconds switches Drive and Harmony on and off, and selects the colour of the lights. A release after 2.05 seconds, before the late timer of the hold, switches the control one time. Button 1 acts when it goes down. With input 2 off, a hold of button 4 does nothing and does not clear the loop. The Pedal card lists the controls of each input that is on, selects a control and Nothing, and keeps Nothing after a restart. It shows the reason in red when the instrument of an input has no such control, and Reset all settings restores the default hold actions.
 
 Ukulele and Track pass their tests in Docker. On a simulator the channel strip of Track shows only Level and Reverb, and the channel strip of Ukulele shows Chorus, Tremolo and Delay. The EQ values of the Ukulele presets are estimates and are not checked by ear. Neither instrument is verified on the iPhone.
+
+The drums pass their tests in Docker. On the Mac, the drum pad shows as a class compliant USB MIDI device named "USB MIDI" and sends the notes in Drums (see Glossary). On a simulator the Drums card shows, but a simulator does not see the MIDI devices of the Mac. The drums are not verified on the iPhone.
 
 Off passes its test in Docker. On a simulator, Off collapses the channel strip and removes its input from Inputs in the loop, and Turn on brings both back. A recording with an input that is off is not verified.
 

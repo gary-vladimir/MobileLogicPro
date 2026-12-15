@@ -52,6 +52,7 @@ struct ContentView: View {
                         }
                     }
                 }
+                DrumsCard(audio: audio)
                 KeyTempoCard(audio: audio)
                 OutputCard(audio: audio)
                 PedalCard(audio: audio)
@@ -708,6 +709,27 @@ private struct NoteKeyboard: View {
             }
         }
         .frame(height: 86)
+    }
+}
+
+/// The drums that a MIDI drum pad plays.
+private struct DrumsCard: View {
+    @Bindable var audio: AudioEngine
+
+    var body: some View {
+        let devices = audio.drumPad.devices
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 1) {
+                SectionLabel("MIDI drum pad")
+                Text("Drums").font(.headline)
+            }
+            Text(devices.isEmpty ? "Connect a drum pad with USB MIDI." : devices.joined(separator: ", "))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            SliderRow(title: "Level", label: decibelLabel(audio.settings.drumLevel), value: $audio.settings.drumLevel, range: 0...2)
+            SliderRow(title: "Reverb", label: percentLabel(audio.settings.drumReverb), value: $audio.settings.drumReverb, range: 0...1)
+        }
+        .card()
     }
 }
 

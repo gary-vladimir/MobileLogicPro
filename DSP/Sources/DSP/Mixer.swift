@@ -1,4 +1,4 @@
-/// Complete signal path: four channel strips with their effects, the loop, one shared reverb, a limiter and the stereo output. An interface with two inputs uses the first two channel strips.
+/// Complete signal path: four channel strips with their effects, the drums of a MIDI drum pad, the loop, one shared reverb, a limiter and the stereo output. An interface with two inputs uses the first two channel strips.
 public final class Mixer {
     public let first: ChannelStrip
     public let second: ChannelStrip
@@ -7,6 +7,7 @@ public final class Mixer {
     /// The four channel strips in their order on the screen.
     public let strips: [ChannelStrip]
     public let looper: Looper
+    public let drums: Drums
     /// false sends input 1 to the first channel strip and input 2 to the second. true sends input 2 to the first and input 1 to the second. Input 3 and input 4 always go to the third and the fourth.
     public var swapped = false
     /// false sends the same signal to both outputs, so one speaker cable carries the full mix.
@@ -17,8 +18,9 @@ public final class Mixer {
     private let reverb: Reverb
     private var limiter = Limiter()
 
-    /// `loopSeconds` is the audio that the loop memory holds. With 0 the loop cannot record.
-    public init(sampleRate: Float, loopSeconds: Float = 0) {
+    /// `loopSeconds` is the audio that the loop memory holds. With 0 the loop cannot record. `drumHits` brings the hits of a drum pad.
+    public init(sampleRate: Float, loopSeconds: Float = 0, drumHits: DrumHits = DrumHits()) {
+        drums = Drums(sampleRate: sampleRate, hits: drumHits)
         looper = Looper(sampleRate: sampleRate, seconds: loopSeconds)
         first = ChannelStrip(sampleRate: sampleRate)
         second = ChannelStrip(sampleRate: sampleRate)
@@ -38,6 +40,7 @@ public final class Mixer {
         let input3 = third.enabled ? input3 : nil
         let input4 = fourth.enabled ? input4 : nil
         looper.handlePresses()
+        drums.handleHits()
         for i in 0..<count {
             let a = firstIn.map { first.process($0[i]) } ?? 0
             let b = secondIn.map { second.process($0[i]) } ?? 0
@@ -67,6 +70,9 @@ public final class Mixer {
                     loopSend += d * fourth.reverbSend
                 }
             }
+            let k = drums.process()
+            signal += k
+            send += k * drums.reverbSend
             let loop = looper.process(signal: loopSignal, send: loopSend, input: loopInput)
             let dry = signal + loop.signal
             let wet = reverb.process(send + loop.send)

@@ -46,6 +46,7 @@ final class AudioEngine {
     private var starting = false
     private var taps: [Date] = []
     let pedal = Pedal()
+    let drumPad = DrumPad()
 
     init() {
         MixerAudioUnit.register()
@@ -197,7 +198,7 @@ final class AudioEngine {
             throw NSError(domain: "MobileLogicPro", code: 2, userInfo: [NSLocalizedDescriptionKey: "The mixer audio unit did not load."])
         }
         // The loop memory holds 5 minutes: 115 MB at 48 kHz.
-        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate), loopSeconds: 300)
+        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate), loopSeconds: 300, drumHits: drumPad.hits)
         audioUnit.mixer = mixer
         self.mixer = mixer
         self.unit = unit
@@ -265,6 +266,8 @@ final class AudioEngine {
             strip.corrector.harmonySteps = values.harmonySteps
             strip.corrector.harmonyLevel = values.harmonyLevel
         }
+        mixer.drums.level = settings.drumLevel
+        mixer.drums.reverbSend = settings.drumReverb
         mixer.swapped = settings.swapped
         mixer.stereo = settings.stereo
         mixer.looper.level = settings.loopLevel

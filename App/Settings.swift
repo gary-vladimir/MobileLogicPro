@@ -131,6 +131,9 @@ struct Settings: Codable, Equatable {
     var third = Strip(muted: true)
     var fourth = Strip(instrument: Instrument.acousticGuitar.rawValue, muted: true)
     var swapped = false
+    /// Linear gain of the drums of a MIDI drum pad.
+    var drumLevel: Float = 1
+    var drumReverb: Float = 0.15
     /// 0 for C up to 11 for B.
     var key = 0
     /// Index in `Scale.presets`.
@@ -212,7 +215,7 @@ struct Settings: Codable, Equatable {
     /// Names of the 12 notes from C, with sharps or flats as the key and the scale need.
     var noteNames: [String] { Tuning.noteNames(key: key, scale: selectedScale) }
 
-    /// These settings after a song is applied. A song changes the key, the scale, the tempo and the effects. The rest belongs to the hardware and the room, so it stays.
+    /// These settings after a song is applied. A song changes the key, the scale, the tempo, the effects and the drum reverb. The rest belongs to the hardware and the room, so it stays.
     func applying(_ song: Settings) -> Settings {
         var result = song
         result.first.keepSetup(of: first)
@@ -220,6 +223,7 @@ struct Settings: Codable, Equatable {
         result.third.keepSetup(of: third)
         result.fourth.keepSetup(of: fourth)
         result.swapped = swapped
+        result.drumLevel = drumLevel
         result.stereo = stereo
         result.loopLevel = loopLevel
         result.loopSnap = loopSnap
