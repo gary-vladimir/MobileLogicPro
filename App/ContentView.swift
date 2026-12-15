@@ -388,10 +388,12 @@ private struct StripCard: View {
     @ViewBuilder private var controls: some View {
         let instrument = strip.kind
         Meter(level: { channel?.level ?? 0 })
-        Picker("Preset", selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
-            ForEach(instrument.presets.indices, id: \.self) { Text(instrument.presets[$0].name).tag($0) }
+        if instrument.presets.count > 1 {
+            Picker("Preset", selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
+                ForEach(instrument.presets.indices, id: \.self) { Text(instrument.presets[$0].name).tag($0) }
+            }
+            .pickerStyle(.segmented)
         }
-        .pickerStyle(.segmented)
         SliderRow(title: "Level", label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
         SliderRow(title: "Reverb", label: percentLabel(strip.reverb), value: $strip.reverb, range: 0...1)
         if instrument.hasBody {
@@ -402,7 +404,7 @@ private struct StripCard: View {
             }
         }
         if instrument.hasPitch { PitchControls(strip: $strip, corrector: channel?.corrector) }
-        EffectControls(strip: $strip, tempo: $tempo)
+        if instrument.hasEffects { EffectControls(strip: $strip, tempo: $tempo) }
     }
 
     /// The style is inside the label, so the full shape reacts to a tap, not only the text.

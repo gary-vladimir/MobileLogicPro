@@ -105,7 +105,7 @@ private func mixer(_ instrument: Instrument, preset: Int = 0) -> Mixer {
     #expect(abs(level) < 3)
 }
 
-@Test(arguments: [Instrument.voice, .acousticGuitar, .piano])
+@Test(arguments: [Instrument.voice, .acousticGuitar, .piano, .ukulele])
 func presetsChangeTone(instrument: Instrument) {
     let input = sine(8000, amplitude: 0.01)
     let levels = instrument.presets.indices.map { index in
@@ -117,9 +117,17 @@ func presetsChangeTone(instrument: Instrument) {
 }
 
 @Test func everyInstrumentHasFourPresetsWithDifferentNames() {
-    for instrument in Instrument.allCases {
+    for instrument in Instrument.allCases where instrument != .track {
         #expect(Set(instrument.presets.map(\.name)).count == 4)
     }
+    #expect(Instrument.track.presets.map(\.name) == ["Flat"])
+}
+
+@Test func trackKeepsTheLevel() {
+    let input = voiceLike(147)
+    let output = render(mixer(.track), input1: nil, input2: input).left
+    let level = dB(rms(Array(output.suffix(4800))) / rms(Array(input.suffix(4800))))
+    #expect(abs(level) < 0.2)
 }
 
 @Test func electricGuitarPresetsAddSpeakerCabinet() {
@@ -237,6 +245,9 @@ private func threadTime() -> Double {
     }
     #expect(maxDifference(output(.piano), output(.piano) { $0.drive = 0.5 }) == 0)
     #expect(maxDifference(output(.piano), output(.piano) { $0.tremolo = 0.5 }) > 0.01)
+    #expect(maxDifference(output(.ukulele), output(.ukulele) { $0.drive = 0.5 }) == 0)
+    // Track has no effect at all.
+    #expect(maxDifference(output(.track), output(.track) { $0.drive = 0.5; $0.chorus = 0.5; $0.tremolo = 0.5; $0.delay = 0.5 }) == 0)
     #expect(maxDifference(output(.acousticGuitar), output(.acousticGuitar) { $0.pitchCorrection = true; $0.corrector.harmonySteps = 2 }) == 0)
     #expect(maxDifference(output(.voice), output(.voice) { $0.corrector.harmonySteps = 2 }) > 0.01)
 }

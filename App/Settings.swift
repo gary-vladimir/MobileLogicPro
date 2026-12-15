@@ -68,7 +68,8 @@ struct Settings: Codable, Equatable {
         func has(_ control: Hold.Control) -> Bool {
             switch control {
             case .nothing: false
-            case .mute, .chorus, .delay: true
+            case .mute: true
+            case .chorus, .delay: kind.hasEffects
             case .body: kind.hasBody
             case .correction, .harmony: kind.hasPitch
             case .drive: kind.hasDrive

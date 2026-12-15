@@ -1,6 +1,7 @@
 /// Kind of sound source on an input. It selects the presets and the effects of a channel strip.
 public enum Instrument: Int, CaseIterable, Sendable {
-    case voice, acousticGuitar, electricGuitar, piano
+    /// New cases go at the end: the settings store the raw value.
+    case voice, acousticGuitar, electricGuitar, piano, ukulele, track
 
     public var name: String {
         switch self {
@@ -8,6 +9,8 @@ public enum Instrument: Int, CaseIterable, Sendable {
         case .acousticGuitar: "Acoustic guitar"
         case .electricGuitar: "Electric guitar"
         case .piano: "Piano"
+        case .ukulele: "Ukulele"
+        case .track: "Track"
         }
     }
 
@@ -17,6 +20,8 @@ public enum Instrument: Int, CaseIterable, Sendable {
         case .acousticGuitar: Preset.acousticGuitar
         case .electricGuitar: Preset.electricGuitar
         case .piano: Preset.piano
+        case .ukulele: Preset.ukulele
+        case .track: [Preset.flat]
         }
     }
 
@@ -25,7 +30,9 @@ public enum Instrument: Int, CaseIterable, Sendable {
     /// The Body filter is measured from an acoustic guitar.
     public var hasBody: Bool { self == .acousticGuitar }
     public var hasDrive: Bool { self == .acousticGuitar || self == .electricGuitar }
-    public var hasTremolo: Bool { self != .voice }
+    /// Track is for any other instrument, for example a drum pad: it has Level and Reverb, and no other effect.
+    public var hasEffects: Bool { self != .track }
+    public var hasTremolo: Bool { hasEffects && self != .voice }
 }
 
 /// Tone of a channel strip: EQ and compressor settings, and for an electric guitar the amplifier.
@@ -81,6 +88,14 @@ public struct Preset: Sendable {
         Preset(name: "Natural", highPass: 40, lowShelf: (150, -1), peak: (2500, 1), highShelf: (9000, 1.5), compressor: (-16, 2, 1.5)),
         Preset(name: "Warm", highPass: 40, lowShelf: (150, 2), peak: (3000, -2), highShelf: (8000, -2), compressor: (-16, 2, 1.5)),
         Preset(name: "Bright", highPass: 60, lowShelf: (200, -2), peak: (4000, 2), highShelf: (9000, 4), compressor: (-16, 2.5, 2)),
+        flat,
+    ]
+
+    /// A ukulele sounds higher than a guitar, so the high-pass filter is higher. The peak cut near 1.5 kHz reduces the harsh sound of an under-saddle pickup.
+    public static let ukulele = [
+        Preset(name: "Natural", highPass: 100, lowShelf: (250, -2), peak: (1500, -3), highShelf: (8000, 2), compressor: (-16, 2.5, 2)),
+        Preset(name: "Warm", highPass: 90, lowShelf: (250, 2), peak: (2500, -4), highShelf: (7000, -2), compressor: (-16, 2.5, 2)),
+        Preset(name: "Bright", highPass: 120, lowShelf: (300, -3), peak: (4000, 2), highShelf: (9000, 3), compressor: (-16, 3, 2)),
         flat,
     ]
 }

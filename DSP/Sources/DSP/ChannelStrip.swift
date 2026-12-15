@@ -105,6 +105,8 @@ public final class ChannelStrip {
         // An effect that the instrument does not have stays off.
         let drive = instrument.hasDrive ? self.drive : 0
         let tremolo = instrument.hasTremolo ? self.tremolo : 0
+        let chorus = instrument.hasEffects ? self.chorus : 0
+        let delay = instrument.hasEffects ? self.delay : 0
         if drive > 0 || driveAmount > 0.001 {
             driveAmount += (drive - driveAmount) * 0.002
             // Below an amount of 0.05 the output fades to the clean signal.

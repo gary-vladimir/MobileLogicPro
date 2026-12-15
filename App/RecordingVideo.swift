@@ -45,9 +45,9 @@ enum RecordingVideo {
                 if strip.harmonySteps != 0 { parts.append("Harmony") }
             }
             if instrument.hasDrive, strip.drive.on { parts.append("Drive") }
-            if strip.chorus.on { parts.append("Chorus") }
+            if instrument.hasEffects, strip.chorus.on { parts.append("Chorus") }
             if instrument.hasTremolo, strip.tremolo.on { parts.append("Tremolo") }
-            if strip.delay.on { parts.append("\(instrument == .voice ? "Echo" : "Delay") \(DelayPreset.all[strip.delayPreset].name)") }
+            if instrument.hasEffects, strip.delay.on { parts.append("\(instrument == .voice ? "Echo" : "Delay") \(DelayPreset.all[strip.delayPreset].name)") }
             return "Input \(input): " + parts.joined(separator: ", ") + (strip.muted ? " (muted)" : "")
         }
     }
