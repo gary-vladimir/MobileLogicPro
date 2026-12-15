@@ -1,13 +1,17 @@
 # Builds the firmware inside the Docker image of this folder. SDK is the kit of the chip maker in the image.
 # APP is the folder with the application sources. The default is the Bluetooth example of the kit, without changes.
-# The options are the options of the project files of the kit. DEFINES=-DDEBUG=1 adds the text output on the serial pin TX.
+# The options and the order of the files are those of the project files of the kit.
+# DEFINES=-DDEBUG=1 adds the text output on the serial pin TX, as in the build of the chip maker.
 APP ?= $(SDK)/BLE/Peripheral
 OUT ?= build
 DEFINES ?=
+# The compiler runs in the output folder, so the path of the application must be complete.
+override APP := $(abspath $(APP))
 
 CROSS = riscv-none-embed-
-SOURCES = $(wildcard $(SDK)/SRC/StdPeriphDriver/*.c) $(SDK)/SRC/RVMSIS/core_riscv.c $(SDK)/SRC/Startup/startup_CH573.S \
-          $(wildcard $(SDK)/BLE/HAL/*.c) $(wildcard $(APP)/APP/*.c) $(wildcard $(APP)/Profile/*.c)
+SOURCES = $(sort $(wildcard $(SDK)/SRC/StdPeriphDriver/*.c)) $(SDK)/SRC/Startup/startup_CH573.S $(SDK)/SRC/RVMSIS/core_riscv.c \
+          $(sort $(wildcard $(APP)/Profile/*.c)) $(sort $(wildcard $(SDK)/BLE/HAL/*.c)) $(sort $(wildcard $(APP)/APP/*.c))
+OBJECTS = $(addprefix $(OUT)/obj/,$(addsuffix .o,$(basename $(notdir $(SOURCES)))))
 INCLUDES = -I$(SDK)/SRC/StdPeriphDriver/inc -I$(SDK)/SRC/RVMSIS -I$(SDK)/BLE/HAL/include -I$(SDK)/BLE/LIB \
            -I$(APP)/APP/include -I$(APP)/Profile/include
 ARCH = -march=rv32imac -mabi=ilp32 -mcmodel=medany -msmall-data-limit=8 -mno-save-restore
@@ -19,6 +23,6 @@ LDFLAGS = $(ARCH) -nostartfiles -T $(SDK)/SRC/Ld/Link.ld -Wl,--gc-sections -Wl,-
 $(OUT)/firmware.bin: $(SOURCES)
 	rm -rf $(OUT)/obj && mkdir -p $(OUT)/obj
 	cd $(OUT)/obj && $(CROSS)gcc $(CFLAGS) -c $(SOURCES)
-	$(CROSS)gcc $(OUT)/obj/*.o $(LDFLAGS) -o $(OUT)/firmware.elf
+	$(CROSS)gcc $(OBJECTS) $(LDFLAGS) -o $(OUT)/firmware.elf
 	$(CROSS)objcopy -O binary $(OUT)/firmware.elf $@
 	$(CROSS)size $(OUT)/firmware.elf
