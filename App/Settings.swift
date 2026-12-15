@@ -31,6 +31,8 @@ struct Settings: Codable, Equatable {
         var retuneTime: Float = 0.03
         /// Scale notes from the sung note to the harmony voice. 0 is off.
         var harmonySteps = 0
+        /// The interval that harmony turns on with: the last one in use.
+        var harmonyInterval = 2
         var harmonyLevel: Float = 0.5
         var drive = Effect(amount: 0.4)
         var chorus = Effect(amount: 0.5)
@@ -54,6 +56,49 @@ struct Settings: Codable, Equatable {
             if amount > 0 { drive.amount = amount }
         }
 
+        mutating func toggleHarmony() {
+            if harmonySteps == 0 {
+                harmonySteps = harmonyInterval
+            } else {
+                harmonyInterval = harmonySteps
+                harmonySteps = 0
+            }
+        }
+
+        func has(_ control: Hold.Control) -> Bool {
+            switch control {
+            case .nothing: false
+            case .mute, .chorus, .delay: true
+            case .body: kind.hasBody
+            case .correction, .harmony: kind.hasPitch
+            case .drive: kind.hasDrive
+            case .tremolo: kind.hasTremolo
+            }
+        }
+
+        /// The controls of the instrument that a hold can switch.
+        var controls: [Hold.Control] { Hold.Control.allCases.filter(has) }
+
+        /// The voice calls its delay Echo.
+        func name(of control: Hold.Control) -> String {
+            control == .delay && kind == .voice ? "Echo" : control.rawValue.capitalized
+        }
+
+        /// Switches a control on or off and returns its new state. An effect keeps its amount.
+        mutating func toggle(_ control: Hold.Control) -> Bool {
+            switch control {
+            case .nothing: return false
+            case .mute: muted.toggle(); return muted
+            case .body: body.on.toggle(); return body.on
+            case .correction: pitchCorrection.toggle(); return pitchCorrection
+            case .harmony: toggleHarmony(); return harmonySteps != 0
+            case .drive: drive.on.toggle(); return drive.on
+            case .chorus: chorus.on.toggle(); return chorus.on
+            case .tremolo: tremolo.on.toggle(); return tremolo.on
+            case .delay: delay.on.toggle(); return delay.on
+            }
+        }
+
         /// A song does not change what is connected to an input: the instrument, its preset, its body setting, its level, the mute switch, the off switch and the loop switch.
         fileprivate mutating func keepSetup(of other: Strip) {
             instrument = other.instrument
@@ -64,6 +109,18 @@ struct Settings: Codable, Equatable {
             enabled = other.enabled
             looped = other.looped
         }
+    }
+
+    /// What a hold of pedal button 3 or 4 does: it switches a control of one channel strip on or off.
+    struct Hold: Codable, Equatable {
+        /// `nothing` and not an optional, because a stored nil would load as the default.
+        enum Control: String, Codable, CaseIterable {
+            case nothing, mute, body, correction, harmony, drive, chorus, tremolo, delay
+        }
+
+        /// Position of the channel strip on the screen, 0 to 3.
+        var strip = 0
+        var control = Control.nothing
     }
 
     /// The first channel strip takes input 1 and the second takes input 2, or the reverse when `swapped` is true. The third takes input 3 and the fourth takes input 4. An interface with two inputs uses the first two.
@@ -88,6 +145,9 @@ struct Settings: Codable, Equatable {
     var loopSnap = true
     /// 0 by default, so a new installation and a reset are silent until the user raises the volume.
     var master: Float = 0
+    /// The defaults fit the default instruments: a voice on the first channel strip and a guitar on the second.
+    var undoHold = Hold(strip: 0, control: .harmony)
+    var clearHold = Hold(strip: 1, control: .drive)
 
     private static let storageKey = "settings"
 
@@ -104,6 +164,26 @@ struct Settings: Codable, Equatable {
             default: fourth = newValue
             }
         }
+    }
+
+    /// The hold action of a pedal button. Buttons 1 and 2 have none: the moment of their press sets the start and the end of a loop, so they cannot wait to tell a press from a hold.
+    subscript(hold button: Looper.Button) -> Hold {
+        get { button == .undo ? undoHold : button == .clear ? clearHold : Hold() }
+        set {
+            if button == .undo { undoHold = newValue }
+            if button == .clear { clearHold = newValue }
+        }
+    }
+
+    /// Why a hold does nothing with an interface of `strips` inputs. nil when it works or has no control.
+    func problem(with hold: Hold, strips: Int) -> String? {
+        guard hold.control != .nothing else { return nil }
+        let input = input(ofStrip: hold.strip)
+        let strip = self[strip: hold.strip]
+        if hold.strip >= strips { return "The interface has no input \(input)." }
+        if !strip.enabled { return "Input \(input) is off." }
+        if !strip.has(hold.control) { return "\(strip.kind.name) on input \(input) has no \(strip.name(of: hold.control))." }
+        return nil
     }
 
     /// Number of the input that the channel strip at a position on the screen takes.
@@ -143,6 +223,8 @@ struct Settings: Codable, Equatable {
         result.loopLevel = loopLevel
         result.loopSnap = loopSnap
         result.master = master
+        result.undoHold = undoHold
+        result.clearHold = clearHold
         return result
     }
 

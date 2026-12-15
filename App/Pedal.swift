@@ -2,14 +2,19 @@ import CoreBluetooth
 import DSP
 import Observation
 
-/// Connects to the loop pedal and reports each press of a pedal button.
+/// Connects to the loop pedal and reports each press and each hold of a pedal button.
 /// The pedal is a Bluetooth Low Energy peripheral. Its characteristic holds one byte: bit 0 is 1 while button 1 is down, bit 1 is for button 2, bit 2 for button 3 and bit 3 for button 4. The pedal notifies each change of the byte.
 /// A second characteristic takes 12 bytes: the red, green and blue level of each of the four lights of the pedal. The app writes it to show the state of the loop.
 @Observable
 final class Pedal: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private(set) var connected = false
-    /// Called on the main thread when a button goes down.
+    /// Called on the main thread for a press. A button without a hold action is a press when it goes down. A button with a hold action is a press when it comes up within `pressTime`, so a hold is not also a press.
     @ObservationIgnored var onPress: ((Looper.Button) -> Void)?
+    /// Called on the main thread when a button with a hold action stays down for `holdTime`. A release between `pressTime` and `holdTime` does nothing, so a hold that is too short does not erase the loop.
+    @ObservationIgnored var onHold: ((Looper.Button) -> Void)?
+    @ObservationIgnored var hasHold: (Looper.Button) -> Bool = { _ in false }
+    static let pressTime: TimeInterval = 0.5
+    static let holdTime: TimeInterval = 2
 
     private static let service = CBUUID(string: "F0A68958-AE3F-473D-B2F9-6DF09E5867B3")
     private static let buttons = CBUUID(string: "F208F8FD-B08B-4C5B-BFEA-BB5F9EA2490E")
@@ -22,6 +27,10 @@ final class Pedal: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     @ObservationIgnored private var lights: CBCharacteristic?
     /// The colours that the pedal shows now.
     @ObservationIgnored private var shown: [UInt8] = []
+    /// The moment each button with a hold action went down. A button leaves it when it comes up and when its hold starts.
+    @ObservationIgnored private var down: [Looper.Button: Date] = [:]
+    /// Until `until` the lights show the result of a hold.
+    @ObservationIgnored private var flash: (on: Bool, until: Date)?
 
     override init() {
         super.init()
@@ -53,6 +62,7 @@ final class Pedal: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         connected = false
         mask = 0
+        down = [:]
         lights = nil
         shown = []
         central.connect(peripheral)
@@ -84,16 +94,45 @@ final class Pedal: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard characteristic.uuid == Self.buttons, let value = characteristic.value?.first else { return }
-        let pressed = value & ~mask
+        receive(value)
+    }
+
+    private func receive(_ value: UInt8) {
+        let changed = value ^ mask
         mask = value
-        for button in Looper.Button.allCases where pressed & (1 << button.rawValue) != 0 {
-            onPress?(button)
+        let now = Date.now
+        for button in Looper.Button.allCases where changed & (1 << button.rawValue) != 0 {
+            if value & (1 << button.rawValue) != 0 {
+                guard hasHold(button) else {
+                    onPress?(button)
+                    continue
+                }
+                down[button] = now
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.holdTime) { [weak self] in
+                    guard let self, self.down[button] == now else { return }
+                    self.down[button] = nil
+                    self.onHold?(button)
+                }
+            } else if let since = down.removeValue(forKey: button) {
+                // The timer of a hold can fire up to a tenth of its time late, so a release after `holdTime` is a hold too.
+                let held = now.timeIntervalSince(since)
+                if held < Self.pressTime { onPress?(button) }
+                if held >= Self.holdTime { onHold?(button) }
+            }
         }
+    }
+
+    /// For 1 second all four lights show the new state of the control that a hold switched: magenta for on, dark for off.
+    func flash(_ on: Bool) {
+        flash = (on, .now + 1)
     }
 
     /// Shows the state of the loop on the four lights of the pedal. `nil` means that the audio is off. `part` is the quarter of the loop that plays, 0 to 3. `on` is false in the dark half of a blink.
     func show(_ state: Looper.State?, part: Int = 0, on: Bool = true) {
-        let colours = Self.colours(for: state, part: part, on: on)
+        var colours = Self.colours(for: state, part: part, on: on)
+        if let flash, flash.until > .now {
+            colours = (0..<4).flatMap { _ in flash.on ? [64, 0, 64] : [0, 0, 0] }
+        }
         guard colours != shown, let peripheral, let lights else { return }
         shown = colours
         peripheral.writeValue(Data(colours), for: lights, type: .withResponse)

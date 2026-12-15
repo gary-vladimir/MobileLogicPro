@@ -1,6 +1,6 @@
 # MobileLogicPro
 
-A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes the two or four inputs of a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix. A Bluetooth foot pedal with four buttons controls the loop.
+A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes the two or four inputs of a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix. A Bluetooth foot pedal with four buttons controls the loop and switches effects.
 
 ## Screen
 
@@ -100,12 +100,13 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 - Limiter: lowers the gain when the mix is too loud, to protect the speaker. The LIMIT light in the bottom bar turns red when it works.
 - Load: the time that the app needs to process the sound, as a share of the available time. The top bar shows the highest value of the last half second. At 100 % the sound has gaps.
 - Mono: outputs 1 and 2 of the interface carry the same signal. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
-- Song: a named copy of the key, the scale, the tempo and the effects of all four channel strips, also of the ones that the screen does not show. A song does not change the instruments, their presets, Body, Level, Mute, Off, Swap inputs, Mono or Stereo, and Volume. A new installation has two songs: Take It All and Welcome to the Jungle.
+- Song: a named copy of the key, the scale, the tempo and the effects of all four channel strips, also of the ones that the screen does not show. A song does not change the instruments, their presets, Body, Level, Mute, Off, Swap inputs, Mono or Stereo, Volume, and the hold actions of the pedal. A new installation has two songs: Take It All and Welcome to the Jungle.
 - Loop: a recording that the app repeats without a pause. The first recording sets the length of the loop.
 - Layer: one recording in the loop. The first recording is layer 1.
 - Overdub: a recording while the loop plays. It adds one layer to the loop.
 - Snap to notes: moves the start and the end of a loop recording to the notes next to the presses (see Snap to notes).
 - Pedal: a Bluetooth foot pedal with four buttons and four lights. Its buttons control the loop and its lights show the state of the loop (see Pedal).
+- Hold action: what a hold of pedal button 3 or button 4 for 2 seconds does. It switches one control of one channel strip on or off, for example Drive (see Hold actions).
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
@@ -135,7 +136,7 @@ The app saves all settings and songs and restores them at the next start. It doe
 
 ## Loop
 
-The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. Each action needs one press, and the app does not use a long press. A button on the screen does the same as the pedal button with its number. The name on a button shows what the next press does. The icon next to the word Loop is green while the pedal is connected (see Pedal).
+The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. Each action needs one press. On the pedal, button 3 and button 4 also have a hold action (see Hold actions). A button on the screen does the same as the pedal button with its number. The name on a button shows what the next press does. The icon next to the word Loop is green while the pedal is connected (see Pedal).
 
 1. Under Inputs in the loop, select the inputs that the loop records. To sing over a guitar loop, turn the voice off there.
 2. Press button 1 (Record) and play the part. The recording starts with your first note (see Snap to notes).
@@ -184,10 +185,22 @@ The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with fou
 
 1. Press the power button of the pedal for about 1 second. Light 1 turns blue.
 2. Open the app. The app searches for the pedal and connects. The icon next to the word Loop turns green. No setting is needed. At the first start the iPhone asks for Bluetooth access. Press Allow. To change the answer later, open Settings > Privacy & Security > Bluetooth.
-3. Start audio. Each button of the pedal now does the same as the button with its number in the Loop card (see Loop).
+3. Start audio. Each button of the pedal now does the same as the button with its number in the Loop card (see Loop). A hold of button 3 or button 4 switches an effect (see Hold actions).
 4. To switch the pedal off, hold the power button for 1.5 seconds. The lights go dark, and the pedal goes off when you release the button.
 
 When the pedal goes off, the app connects again when the pedal comes back. The pedal switches itself off after 10 minutes without a connected app, so a pedal that stays on does not empty its battery. The USB-C port of the pedal charges the battery.
+
+### Hold actions
+
+Hold button 3 or button 4 of the pedal for 2 seconds to switch a control of a channel strip on or off. Button 3 switches Harmony of the first channel strip, and button 4 switches Drive of the second channel strip. These fit the default instruments: a voice on input 1 and a guitar on input 2. An effect keeps the amount that the screen sets, and Harmony turns on with its last interval.
+
+- A press shorter than 0.5 seconds does Undo or Clear when you release the button.
+- A hold of 2 seconds switches the control while the button is still down. The lights show the result for 1 second (see Lights).
+- A release between 0.5 and 2 seconds does nothing. So a hold that is too short does not erase the loop.
+
+A hold does nothing when the interface has no such input, when the input is off, or when its instrument does not have the control. Example: with the Piano on input 2, a hold of button 4 does nothing, because the Piano has no Drive. The button still waits for its release, so the hold does not erase the loop.
+
+Buttons 1 and 2 have no hold action. The moment of their press sets the start and the end of a loop, so they act when they go down. A hold also works while audio is off.
 
 ### Lights
 
@@ -204,6 +217,8 @@ The app sends the colours of the four lights to the pedal when the state of the 
 | Loop plays | green: one bright, three dim |
 | Loop stopped | all blue |
 | Power button down for 1.5 seconds | all dark |
+| A hold switches a control on | all magenta for 1 second |
+| A hold switches a control off | all dark for 1 second |
 
 While the loop plays or records an overdub, the bright light shows the quarter of the loop that plays: light 1 in the first quarter, then light 2, light 3 and light 4. So the lights show where the loop is and when it starts again.
 
@@ -350,6 +365,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - Charging of the battery is not measured. The charge light next to the USB-C port reacts to a cable, and the firmware does not touch the charger.
 - The red lights that blink and the bright light that moves with the loop are not checked on the pedal.
 - Snap to notes is checked by ear with the pedal and measured only in a simulation (see Snap to notes). Steady strumming is the least tested kind of playing.
+- Hold actions and their colours are not checked on the pedal (see Status).
 
 ### Known limits
 
@@ -369,7 +385,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 
 ## Layout
 
-- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, reads its buttons and sets its lights.
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, tells a press of its buttons from a hold, and sets its lights.
 - `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker. `Looper.swift` is the loop, and `NoteDetector.swift` finds the starts of notes for Snap to notes.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
@@ -496,6 +512,8 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. The key names, the Scale menu and the note keyboard are checked on a simulator. Pitch correction in Eb major sounds right by ear on the iPhone. The other new scales and a Custom scale pass their tests and are not verified with sound in the app. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified. The Body filter passes its tests, and its sound is checked by ear with files made on the Mac from a recording of the guitar. The Body switch and the Body slider show on a simulator. On the iPhone with the guitar, Body sounds right by ear. The processing speed is measured on a simulator on a Mac (see Processing speed), not on the iPhone. The loop and Snap to notes pass their tests in Docker. On the iPhone with the interface and the pedal, the loop works: the four buttons of the pedal control it, the lights of the pedal show its state, and a loop with Snap to notes starts with its first note and repeats without a gap, checked by ear. On a simulator the Loop card shows the state that waits for the first note, records with Record now, plays, and adds a layer. A simulator gives silence as input, so the sound of the loop and the line about the start and the end of the loop are not checked there. The Loop level slider, the switches under Inputs in the loop, Undo, Redo and Clear are not checked again with this version.
 
 The pedal works with our firmware: it starts with a short press on its battery, the app connects to it, the buttons and the colours of the lights work, a press of 1.5 seconds switches it off, and it switches itself off 10 minutes after the start without an app, which is measured. See Not verified with the pedal for what is open.
+
+Hold actions are checked on a simulator, where a test sends button changes to the code of the pedal. A press of 0.2 seconds does Clear, and a release after 1 second does nothing. A hold of 2 seconds switches Drive and Harmony on and off, and selects the colour of the lights. A release after 2.05 seconds, before the late timer of the hold, switches the control one time. Button 1 acts when it goes down. With input 2 off, a hold of button 4 does nothing and does not clear the loop.
 
 Off passes its test in Docker. On a simulator, Off collapses the channel strip and removes its input from Inputs in the loop, and Turn on brings both back. A recording with an input that is off is not verified.
 

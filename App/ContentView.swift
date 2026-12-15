@@ -507,23 +507,21 @@ private struct Chip: View {
 private struct PitchControls: View {
     @Binding var strip: Settings.Strip
     let corrector: PitchCorrector?
-    /// The harmony interval that the Harmony switch turns on: the last one in use, or a third above.
-    @State private var harmonySteps = 2
 
     var body: some View {
         SectionLabel("Pitch")
         HStack(spacing: 8) {
             Chip(title: "Correction", on: $strip.pitchCorrection)
-            Chip(title: "Harmony", on: Binding { strip.harmonySteps != 0 } set: { on in
-                if !on { harmonySteps = strip.harmonySteps }
-                strip.harmonySteps = on ? harmonySteps : 0
-            })
+            Chip(title: "Harmony", on: Binding { strip.harmonySteps != 0 } set: { _ in strip.toggleHarmony() })
         }
         if strip.pitchCorrection {
             SliderRow(title: "Retune speed", label: "\(Int(strip.retuneTime * 1000)) ms", value: $strip.retuneTime, range: 0...0.2)
         }
         if strip.harmonySteps != 0 {
-            Picker("Harmony", selection: $strip.harmonySteps) {
+            Picker("Harmony", selection: Binding { strip.harmonySteps } set: {
+                strip.harmonySteps = $0
+                strip.harmonyInterval = $0
+            }) {
                 Text("3rd up").tag(2)
                 Text("3rd down").tag(-2)
                 Text("5th up").tag(4)

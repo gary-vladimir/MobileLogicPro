@@ -52,6 +52,13 @@ final class AudioEngine {
         pedal.onPress = { [weak self] button in
             MainActor.assumeIsolated { self?.press(button) }
         }
+        pedal.onHold = { [weak self] button in
+            MainActor.assumeIsolated { self?.hold(button) }
+        }
+        // A hold action that does not work still makes the button wait for its release, so a hold never erases the loop.
+        pedal.hasHold = { [weak self] button in
+            MainActor.assumeIsolated { self?.settings[hold: button].control != .nothing }
+        }
         // The lights of the pedal follow the state of the loop.
         Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -119,6 +126,13 @@ final class AudioEngine {
     /// One press of a loop button. The four buttons on the screen and the four buttons of the pedal call it.
     func press(_ button: Looper.Button) {
         mixer?.looper.press(button)
+    }
+
+    /// A hold of a pedal button switches the control of its hold action, also while audio is off. Nothing happens when the control does not work with the interface and the channel strips.
+    func hold(_ button: Looper.Button) {
+        let hold = settings[hold: button]
+        guard hold.control != .nothing, settings.problem(with: hold, strips: strips) == nil else { return }
+        pedal.flash(settings[strip: hold.strip].toggle(hold.control))
     }
 
     func select(_ song: Song) {
