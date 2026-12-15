@@ -170,7 +170,7 @@ A press without a clear note next to it keeps its own moment, as with the switch
 
 The loop finds a note where the level of its inputs rises to 2.5 times the level of the last 50 ms and to 4 times the noise of the inputs. It reads the inputs before the channel strips, so a preset or an effect does not change what it finds. Attacks within 100 ms count as one note, because one strum gives several attacks. A soft note close after a loud one is not found.
 
-A simulation with 5 minutes of recorded guitar shows the effect. The simulation presses at 250 pairs of notes, with a delay of 30 ms and a timing error of 35 ms (standard deviation). With the switch off, the length of the loop is wrong by 33 ms in the middle case and by 82 ms or more in 1 of 10 loops. With the switch on, it is wrong by less than 1 ms in 9 of 10 loops. 7 of the 250 loops are wrong by more than 20 ms, because a second note lies within 120 ms of the note that the press meant. This result is not verified with a foot on the pedal yet.
+A simulation with 5 minutes of recorded guitar shows the effect. The simulation presses at 250 pairs of notes, with a delay of 30 ms and a timing error of 35 ms (standard deviation). With the switch off, the length of the loop is wrong by 33 ms in the middle case and by 82 ms or more in 1 of 10 loops. With the switch on, it is wrong by less than 1 ms in 9 of 10 loops. 7 of the 250 loops are wrong by more than 20 ms, because a second note lies within 120 ms of the note that the press meant. With the pedal on the footswitch, a loop starts with its first note and repeats without a gap. This is a listening check and not a measurement.
 
 ## Pedal
 
