@@ -56,6 +56,10 @@ private func threadTime() -> Double {
     measure("delay") { delay.process($0) }
     let reverb = Reverb(sampleRate: sampleRate)
     measure("reverb") { reverb.process($0).left }
+    let drums = Drums(sampleRate: sampleRate, kit: DrumKit(pads: Drums.notes.map { _ in DrumSound(layers: [[[Float](repeating: 0.1, count: 48000 * 30)]]) }))
+    for note in Drums.notes { drums.taps.add(note: note, velocity: 100) }
+    drums.handleHits()
+    measure("drums with 9 sounds at once") { _ in drums.process() }
     let plain = strip(.voice)
     measure("channel strip without effects") { plain.process($0) }
     let voice = strip(.voice) { $0.pitchCorrection = true; $0.corrector.harmonySteps = 2; $0.chorus = 0.5; $0.delay = 0.5 }

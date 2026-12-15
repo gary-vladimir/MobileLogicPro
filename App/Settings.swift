@@ -112,6 +112,23 @@ struct Settings: Codable, Equatable {
         }
     }
 
+    /// One pad of a drum kit.
+    struct Pad: Codable, Equatable {
+        /// `DrumSoundInfo.id` of the sound.
+        var sound: String
+        /// Linear gain, 1 is unity.
+        var level: Float = 1
+        /// Semitones, from -6 to 6.
+        var tune: Float = 0
+    }
+
+    /// The sounds of the 9 pads of a MIDI drum pad, in the order of `Drums.notes`.
+    struct Kit: Codable, Equatable {
+        var name: String
+        var about: String
+        var pads: [Pad]
+    }
+
     /// What a hold of pedal button 3 or 4 does: it switches a control of one channel strip on or off.
     struct Hold: Codable, Equatable {
         /// `nothing` and not an optional, because a stored nil would load as the default.
@@ -135,6 +152,12 @@ struct Settings: Codable, Equatable {
     var drumLevel: Float = 1
     /// Low by default: the snare and the toms have their own reverb in their files.
     var drumReverb: Float = 0.08
+    /// Multiplies the velocity of each hit, so a soft hit can reach the loud recordings.
+    var drumSensitivity: Float = 1
+    /// The kits with the changes of the user. A song selects a kit and does not change it.
+    var drumKits = Kit.presets
+    /// Index in `drumKits`.
+    var drumKit = 0
     /// 0 for C up to 11 for B.
     var key = 0
     /// Index in `Scale.presets`.
@@ -216,7 +239,7 @@ struct Settings: Codable, Equatable {
     /// Names of the 12 notes from C, with sharps or flats as the key and the scale need.
     var noteNames: [String] { Tuning.noteNames(key: key, scale: selectedScale) }
 
-    /// These settings after a song is applied. A song changes the key, the scale, the tempo, the effects and the drum reverb. The rest belongs to the hardware and the room, so it stays.
+    /// These settings after a song is applied. A song changes the key, the scale, the tempo, the effects, the drum kit and the drum reverb. The rest belongs to the hardware and the room, so it stays.
     func applying(_ song: Settings) -> Settings {
         var result = song
         result.first.keepSetup(of: first)
@@ -225,6 +248,8 @@ struct Settings: Codable, Equatable {
         result.fourth.keepSetup(of: fourth)
         result.swapped = swapped
         result.drumLevel = drumLevel
+        result.drumSensitivity = drumSensitivity
+        result.drumKits = drumKits
         result.stereo = stereo
         result.loopLevel = loopLevel
         result.loopSnap = loopSnap
@@ -263,4 +288,12 @@ private func merge(_ stored: Any, into defaults: Any) -> Any {
     guard let stored = stored as? [String: Any], var result = defaults as? [String: Any] else { return stored }
     for (key, value) in stored { result[key] = result[key].map { merge(value, into: $0) } ?? value }
     return result
+}
+
+extension Settings {
+    /// The kit that plays. A song of an older version can name a kit that does not exist: then the first kit plays.
+    var kit: Kit {
+        get { drumKits.indices.contains(drumKit) ? drumKits[drumKit] : drumKits[0] }
+        set { if drumKits.indices.contains(drumKit) { drumKits[drumKit] = newValue } }
+    }
 }

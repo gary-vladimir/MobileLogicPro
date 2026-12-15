@@ -2,7 +2,7 @@ import DSP
 import SwiftUI
 
 /// Colors of the screen. The accent colors are system colors: orange, teal, purple and yellow for the channel strips, green for audio that runs, red for recording and overload.
-private enum Theme {
+enum Theme {
     static let ground = Color(red: 0.04, green: 0.04, blue: 0.047)
     static let bar = Color(red: 0.067, green: 0.067, blue: 0.078)
     static let card = Color(red: 0.082, green: 0.082, blue: 0.094)
@@ -13,7 +13,7 @@ private enum Theme {
     static let tints: [Color] = [.orange, .teal, .purple, .yellow]
 }
 
-private extension View {
+extension View {
     func card() -> some View {
         padding(16)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
@@ -422,7 +422,7 @@ private struct StripCard: View {
 }
 
 /// Small heading in capitals for a group of controls.
-private struct SectionLabel: View {
+struct SectionLabel: View {
     let text: String
 
     init(_ text: String) { self.text = text }
@@ -461,7 +461,7 @@ private struct Meter: View {
     }
 }
 
-private struct SliderRow: View {
+struct SliderRow: View {
     let title: String
     let label: String
     @Binding var value: Float
@@ -480,11 +480,11 @@ private struct SliderRow: View {
     }
 }
 
-private func decibelLabel(_ gain: Float) -> String {
+func decibelLabel(_ gain: Float) -> String {
     gain > 0.001 ? String(format: "%+.1f dB", 20 * log10(gain)) : "Off"
 }
 
-private func percentLabel(_ value: Float) -> String { "\(Int((value * 100).rounded())) %" }
+func percentLabel(_ value: Float) -> String { "\(Int((value * 100).rounded())) %" }
 
 /// Switch with the name of an effect. It has the color of the channel strip while the effect is on.
 private struct Chip: View {
@@ -709,27 +709,6 @@ private struct NoteKeyboard: View {
             }
         }
         .frame(height: 86)
-    }
-}
-
-/// The drums that a MIDI drum pad plays.
-private struct DrumsCard: View {
-    @Bindable var audio: AudioEngine
-
-    var body: some View {
-        let devices = audio.drumPad.devices
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 1) {
-                SectionLabel("MIDI drum pad")
-                Text("Drums").font(.headline)
-            }
-            Text(devices.isEmpty ? "Connect a drum pad with USB MIDI." : devices.joined(separator: ", "))
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
-            SliderRow(title: "Level", label: decibelLabel(audio.settings.drumLevel), value: $audio.settings.drumLevel, range: 0...2)
-            SliderRow(title: "Reverb", label: percentLabel(audio.settings.drumReverb), value: $audio.settings.drumReverb, range: 0...1)
-        }
-        .card()
     }
 }
 

@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// Hits of a MIDI drum pad on their way from the MIDI thread to the audio thread. One thread calls `add` and one thread calls `next`. Neither allocates or waits.
+/// Hits of a MIDI drum pad on their way to the audio thread. One thread calls `add` and one thread calls `next`. Neither allocates or waits.
 public final class DrumHits: @unchecked Sendable {
     private static let capacity = 64
     /// Each slot holds the note in bits 8 to 15 and the velocity in bits 0 to 7.
@@ -34,17 +34,57 @@ public final class DrumHits: @unchecked Sendable {
     }
 }
 
-/// Drum sampler for a MIDI drum pad. The sounds follow the General MIDI drum notes. The app writes `level` and `reverbSend`. The audio thread does everything else.
+/// One drum sound: velocity layers (recordings at one playing strength, soft first), each with round robins (several recordings of the same strength, which play in turn).
+public struct DrumSound: Sendable {
+    public let layers: [[[Float]]]
+
+    public init(layers: [[[Float]]]) {
+        self.layers = layers.map { $0.filter { !$0.isEmpty } }.filter { !$0.isEmpty }
+    }
+
+    /// The sound played `semitones` higher or lower, which also makes it shorter or longer.
+    public func tuned(_ semitones: Float) -> DrumSound {
+        guard semitones != 0 else { return self }
+        let ratio = powf(2, semitones / 12)
+        return DrumSound(layers: layers.map { $0.map { DrumSound.resample($0, from: 48000 * ratio, to: 48000) } })
+    }
+}
+
+/// The sounds of the 9 pads, in the order of `Drums.notes`. The app makes a kit on the main thread, and the audio thread only reads it.
+public final class DrumKit: @unchecked Sendable {
+    /// pad, layer, round robin. Fixed memory, so the audio thread reads it without reference counting.
+    let pads: [[[UnsafeMutableBufferPointer<Float>]]]
+
+    /// A pad without a sound is silent.
+    public init(pads: [DrumSound?]) {
+        self.pads = Drums.notes.indices.map { index in
+            let sound = pads.indices.contains(index) ? pads[index] : nil
+            return (sound?.layers ?? []).map { $0.map { hit in
+                let buffer = UnsafeMutableBufferPointer<Float>.allocate(capacity: hit.count)
+                _ = buffer.initialize(from: hit)
+                return buffer
+            } }
+        }
+    }
+
+    deinit {
+        for pad in pads { for layer in pad { for hit in layer { hit.deallocate() } } }
+    }
+}
+
+/// Drum sampler for a MIDI drum pad. The app writes `level`, `reverbSend`, `sensitivity` and the pad levels, and calls `load` and `collect`. The audio thread does everything else.
 public final class Drums {
-    /// General MIDI notes that have a sound: kick, snare, closed hi-hat, three toms, crash, ride, second crash.
+    /// General MIDI notes of the 9 pads: kick, snare, closed hi-hat, three toms, crash, ride, second crash.
     public static let notes: [UInt8] = [36, 38, 42, 43, 45, 48, 49, 51, 57]
     /// Linear gain, 1 is unity.
     public var level: Float = 1
     public var reverbSend: Float = 0.08
+    /// Multiplies the velocity of each hit. Above 1 a softer hit reaches the loud layers.
+    public var sensitivity: Float = 1
+    /// Hits from the screen. The screen is a second thread that adds hits, so it has its own queue.
+    public let taps = DrumHits()
 
     private let hits: DrumHits
-    /// One sound for each note in `notes`.
-    private let sounds: [[Float]]
     /// The pad sends velocity 104 at most.
     private let fullVelocity: Float = 104
     /// A second hit of the same pad in this time is a false trigger of the pad: 50 ms.
@@ -53,9 +93,24 @@ public final class Drums {
     private let fadeFrames: Float
     private var lastHit: [Int]
     private var clock = 0
+    /// The next round robin of each pad.
+    private var turn: [Int]
+
+    /// Linear gain of each pad. The UI thread writes it.
+    private let padLevels: UnsafeMutablePointer<Float>
+    /// Number of hits of each pad and the velocity of the last one. The audio thread writes them, and the screen shows the hits.
+    private let hitCounts: UnsafeMutablePointer<Int>
+    private let hitVelocities: UnsafeMutablePointer<Int>
+
+    /// The kit that plays. Only the audio thread changes it. It is a retained reference that never ends on the audio thread: a kit that the audio thread stops using goes to `retired`, and `collect` releases it on the main thread.
+    private var kit: Unmanaged<DrumKit>
+    private let pending = Atomic<Int>(0)
+    private let retired = Atomic<Int>(0)
 
     private struct Voice {
-        var sound = -1
+        var pad = -1
+        var samples: UnsafeMutablePointer<Float>?
+        var count = 0
         var position = 0
         var gain: Float = 0
         /// Gain that the voice loses per sample. Above 0 while the voice fades out.
@@ -68,49 +123,103 @@ public final class Drums {
     /// Number of voices that play, so silence needs no work.
     private var playing = 0
 
-    /// `samples` holds recorded sounds for some notes, at `sampleRate`, with their level set. The other notes play synthesized sounds.
-    public init(sampleRate: Float, hits: DrumHits = DrumHits(), samples: [UInt8: [Float]] = [:]) {
+    /// Without a kit the pads play sounds made from sine waves and noise.
+    public init(sampleRate: Float, hits: DrumHits = DrumHits(), kit: DrumKit? = nil) {
         self.hits = hits
-        // Each synthesized sound has its loudest sample at `peaks`, so the pads sound balanced.
-        let peaks: [Float] = [1, 0.9, 0.5, 0.9, 0.9, 0.9, 0.6, 0.5, 0.6]
-        sounds = zip(Drums.notes, peaks).map { note, peak in
-            if let sample = samples[note], !sample.isEmpty { return sample }
-            let sound = Drums.synthesize(note: note, sampleRate: sampleRate)
-            let scale = peak / (sound.map(abs).max() ?? 1)
-            return sound.map { $0 * scale }
-        }
+        self.kit = .passRetained(kit ?? DrumKit(pads: Drums.notes.map { DrumSound.placeholder(note: $0, sampleRate: sampleRate) }))
         retriggerFrames = Int(0.05 * sampleRate)
         fadeFrames = 0.005 * sampleRate
         lastHit = [Int](repeating: -Int(sampleRate), count: Drums.notes.count)
+        turn = [Int](repeating: 0, count: Drums.notes.count)
+        padLevels = .allocate(capacity: Drums.notes.count)
+        padLevels.initialize(repeating: 1, count: Drums.notes.count)
+        hitCounts = .allocate(capacity: Drums.notes.count)
+        hitCounts.initialize(repeating: 0, count: Drums.notes.count)
+        hitVelocities = .allocate(capacity: Drums.notes.count)
+        hitVelocities.initialize(repeating: 0, count: Drums.notes.count)
         // Hits from before the start do not play.
         while hits.next() != nil {}
     }
 
+    deinit {
+        kit.release()
+        collect()
+        if let kit = Self.take(pending) { kit.release() }
+        padLevels.deallocate()
+        hitCounts.deallocate()
+        hitVelocities.deallocate()
+    }
+
+    /// Main thread: the audio thread plays `kit` from its next block on. The sounds that play stop.
+    public func load(_ kit: DrumKit) {
+        collect()
+        let value = Int(bitPattern: Unmanaged.passRetained(kit).toOpaque())
+        let old = pending.exchange(value, ordering: .acquiringAndReleasing)
+        if old != 0 { Unmanaged<DrumKit>.fromOpaque(UnsafeRawPointer(bitPattern: old)!).release() }
+    }
+
+    /// Main thread: releases the kit that the audio thread stopped using. Call it from time to time.
+    public func collect() {
+        Self.take(retired)?.release()
+    }
+
+    private static func take(_ slot: borrowing Atomic<Int>) -> Unmanaged<DrumKit>? {
+        let value = slot.exchange(0, ordering: .acquiringAndReleasing)
+        return value == 0 ? nil : Unmanaged.fromOpaque(UnsafeRawPointer(bitPattern: value)!)
+    }
+
+    /// Linear gain of the pad at index `pad` of `notes`.
+    public func setLevel(_ level: Float, pad: Int) { padLevels[pad] = level }
+
+    /// Number of hits of a pad since the start, and the velocity of the last one, 0 to 1.
+    public func hits(pad: Int) -> (count: Int, velocity: Float) {
+        (hitCounts[pad], Float(hitVelocities[pad]) / 127)
+    }
+
     /// Called on the audio thread once for each block. A pad plays 2 voices at most, like a real drum: a hit fades out all voices of its pad except the newest one.
     public func handleHits() {
-        while let hit = hits.next() {
-            guard let sound = Drums.notes.firstIndex(of: hit.note), hit.velocity > 0,
-                  clock - lastHit[sound] >= retriggerFrames else { continue }
-            lastHit[sound] = clock
-            var newest = -1
-            for i in voices.indices where voices[i].sound == sound && voices[i].fade == 0 {
-                if newest >= 0, voices[newest].start > voices[i].start {
-                    voices[i].fade = voices[i].gain / fadeFrames
-                } else {
-                    if newest >= 0 { voices[newest].fade = voices[newest].gain / fadeFrames }
-                    newest = i
-                }
-            }
-            // A free voice, or else the oldest one.
-            var slot = 0
-            for i in voices.indices {
-                if voices[i].sound < 0 { slot = i; break }
-                if voices[i].start < voices[slot].start { slot = i }
-            }
-            if voices[slot].sound < 0 { playing += 1 }
-            let v = min(Float(hit.velocity) / fullVelocity, 1)
-            voices[slot] = Voice(sound: sound, gain: v * v, start: clock)
+        // A new kit waits until the main thread has released the last one, so the audio thread never releases a kit.
+        if retired.load(ordering: .acquiring) == 0, let new = Self.take(pending) {
+            retired.store(Int(bitPattern: kit.toOpaque()), ordering: .releasing)
+            kit = new
+            for i in voices.indices { voices[i].pad = -1 }
+            playing = 0
         }
+        while let hit = hits.next() ?? taps.next() { play(hit) }
+    }
+
+    private func play(_ hit: (note: UInt8, velocity: UInt8)) {
+        guard let pad = Drums.notes.firstIndex(of: hit.note), hit.velocity > 0,
+              clock - lastHit[pad] >= retriggerFrames else { return }
+        lastHit[pad] = clock
+        hitVelocities[pad] = Int(hit.velocity)
+        hitCounts[pad] &+= 1
+        let sound = kit._withUnsafeGuaranteedRef { $0.pads[pad] }
+        guard !sound.isEmpty else { return }
+        var newest = -1
+        for i in voices.indices where voices[i].pad == pad && voices[i].fade == 0 {
+            if newest >= 0, voices[newest].start > voices[i].start {
+                voices[i].fade = voices[i].gain / fadeFrames
+            } else {
+                if newest >= 0 { voices[newest].fade = voices[newest].gain / fadeFrames }
+                newest = i
+            }
+        }
+        // A free voice, or else the oldest one.
+        var slot = 0
+        for i in voices.indices {
+            if voices[i].pad < 0 { slot = i; break }
+            if voices[i].start < voices[slot].start { slot = i }
+        }
+        if voices[slot].pad < 0 { playing += 1 }
+        let v = min(Float(hit.velocity) / fullVelocity * sensitivity, 1)
+        let count = sound.count
+        let layer = sound[min(Int(v * Float(count)), count - 1)]
+        let hit = layer[turn[pad] % layer.count]
+        // The layers carry most of the change in loudness, so the gain changes less when a sound has more layers.
+        let gain = powf(v, 1 / Float(count))
+        voices[slot] = Voice(pad: pad, samples: hit.baseAddress, count: hit.count, gain: gain, start: clock)
+        turn[pad] &+= 1
     }
 
     /// The next sample of all sounds that play.
@@ -119,103 +228,16 @@ public final class Drums {
         clock &+= 1
         guard playing > 0 else { return 0 }
         var sum: Float = 0
-        for i in voices.indices where voices[i].sound >= 0 {
-            let sound = sounds[voices[i].sound]
-            sum += sound[voices[i].position] * voices[i].gain
+        for i in voices.indices where voices[i].pad >= 0 {
+            guard let samples = voices[i].samples else { continue }
+            sum += samples[voices[i].position] * voices[i].gain * padLevels[voices[i].pad]
             voices[i].position += 1
             voices[i].gain -= voices[i].fade
-            if voices[i].position == sound.count || voices[i].gain <= 0 {
-                voices[i].sound = -1
+            if voices[i].position == voices[i].count || voices[i].gain <= 0 {
+                voices[i].pad = -1
                 playing -= 1
             }
         }
         return sum * level
-    }
-
-    /// Converts a sound from `from` Hz to `to` Hz by linear interpolation.
-    public static func resample(_ sound: [Float], from: Float, to: Float) -> [Float] {
-        guard from != to, sound.count > 1 else { return sound }
-        let step = from / to
-        let count = Int(Float(sound.count - 1) / step) + 1
-        return (0..<count).map { i in
-            let x = Float(i) * step
-            let j = min(Int(x), sound.count - 2)
-            let t = x - Float(j)
-            return sound[j] * (1 - t) + sound[j + 1] * t
-        }
-    }
-
-    /// Reads a 16-bit PCM WAV file. A stereo file becomes mono. nil for another format.
-    public static func readWAV(_ bytes: [UInt8]) -> (samples: [Float], sampleRate: Float)? {
-        func u16(_ i: Int) -> Int { Int(bytes[i]) | Int(bytes[i + 1]) << 8 }
-        func u32(_ i: Int) -> Int { u16(i) | u16(i + 2) << 16 }
-        guard bytes.count > 12, bytes[0..<4].elementsEqual("RIFF".utf8), bytes[8..<12].elementsEqual("WAVE".utf8) else { return nil }
-        var channels = 0, rate = 0, bits = 0
-        var offset = 12
-        while offset + 8 <= bytes.count {
-            let size = u32(offset + 4)
-            let body = offset + 8
-            if bytes[offset..<offset + 4].elementsEqual("fmt ".utf8), body + 16 <= bytes.count {
-                guard u16(body) == 1 else { return nil }
-                channels = u16(body + 2)
-                rate = u32(body + 4)
-                bits = u16(body + 14)
-            } else if bytes[offset..<offset + 4].elementsEqual("data".utf8) {
-                guard bits == 16, channels > 0 else { return nil }
-                let frames = min(size, bytes.count - body) / (2 * channels)
-                let samples = (0..<frames).map { frame in
-                    var sum: Float = 0
-                    for c in 0..<channels { sum += Float(Int16(truncatingIfNeeded: u16(body + 2 * (frame * channels + c)))) }
-                    return sum / Float(channels) / 32768
-                }
-                return (samples, Float(rate))
-            }
-            offset = body + size + size % 2
-        }
-        return nil
-    }
-
-    /// Sounds made from sine waves and noise, for a note without a recorded sound.
-    static func synthesize(note: UInt8, sampleRate: Float) -> [Float] {
-        var seed: UInt32 = UInt32(note) &* 2_654_435_761
-        func noise() -> Float {
-            seed = seed &* 1_664_525 &+ 1_013_904_223
-            return Float(seed >> 8) / Float(1 << 23) - 1
-        }
-        func make(seconds: Float, _ sample: (Float) -> Float) -> [Float] {
-            (0..<Int(seconds * sampleRate)).map { sample(Float($0) / sampleRate) }
-        }
-        /// A sine that falls from `start` Hz to `end` Hz.
-        func drum(start: Float, end: Float, sweep: Float, decay: Float, seconds: Float) -> [Float] {
-            var phase: Float = 0
-            return make(seconds: seconds) { t in
-                phase += 2 * .pi * (end + (start - end) * expf(-t / sweep)) / sampleRate
-                return sinf(phase) * expf(-t / decay)
-            }
-        }
-        func filteredNoise(highPass: Float, decay: Float, seconds: Float) -> [Float] {
-            var filter = Biquad()
-            filter.set(.highPass, frequency: highPass, sampleRate: sampleRate)
-            return make(seconds: seconds) { t in filter.process(noise()) * expf(-t / decay) }
-        }
-        func mix(_ a: [Float], _ b: [Float], _ gainB: Float) -> [Float] {
-            var out = a + [Float](repeating: 0, count: max(b.count - a.count, 0))
-            for i in b.indices { out[i] += b[i] * gainB }
-            return out
-        }
-        switch note {
-        case 36: return mix(drum(start: 160, end: 50, sweep: 0.03, decay: 0.25, seconds: 0.8), filteredNoise(highPass: 2000, decay: 0.004, seconds: 0.02), 0.3)
-        case 38: return mix(drum(start: 300, end: 185, sweep: 0.01, decay: 0.07, seconds: 0.4), filteredNoise(highPass: 1500, decay: 0.12, seconds: 0.6), 0.6)
-        case 42: return filteredNoise(highPass: 7000, decay: 0.03, seconds: 0.2)
-        case 43: return drum(start: 130, end: 85, sweep: 0.05, decay: 0.35, seconds: 1.2)
-        case 45: return drum(start: 170, end: 110, sweep: 0.05, decay: 0.3, seconds: 1.0)
-        case 48: return drum(start: 220, end: 150, sweep: 0.05, decay: 0.25, seconds: 0.9)
-        case 49: return filteredNoise(highPass: 4000, decay: 0.6, seconds: 2.5)
-        case 57: return filteredNoise(highPass: 3500, decay: 0.5, seconds: 2.0)
-        default:
-            // Ride: a bell of three tones over quiet noise.
-            let bell = make(seconds: 1.5) { t in (sinf(2 * .pi * 3100 * t) + sinf(2 * .pi * 4370 * t) + sinf(2 * .pi * 5230 * t)) / 3 * expf(-t / 0.5) }
-            return mix(bell, filteredNoise(highPass: 6000, decay: 0.4, seconds: 1.5), 0.3)
-        }
     }
 }

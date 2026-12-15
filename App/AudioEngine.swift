@@ -47,6 +47,12 @@ final class AudioEngine {
     private var taps: [Date] = []
     let pedal = Pedal()
     let drumPad = DrumPad()
+    private let drumLibrary = DrumLibrary()
+    /// What the kit that the mixer plays, or is about to play, is made of.
+    private var loadedKit: KitSignature?
+    private var kitLoading = false
+    /// The pad to play when the kit that loads is ready.
+    private var auditionPad: Int?
 
     init() {
         MixerAudioUnit.register()
@@ -64,6 +70,7 @@ final class AudioEngine {
         Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                self.mixer?.drums.collect()
                 let looper = self.mixer?.looper
                 var part = 0
                 if let looper, looper.length > 0 {
@@ -116,6 +123,9 @@ final class AudioEngine {
         UIApplication.shared.isIdleTimerDisabled = false
         mixer = nil
         unit = nil
+        loadedKit = nil
+        kitLoading = false
+        auditionPad = nil
         running = false
         route = "Stopped"
     }
@@ -198,7 +208,10 @@ final class AudioEngine {
             throw NSError(domain: "MobileLogicPro", code: 2, userInfo: [NSLocalizedDescriptionKey: "The mixer audio unit did not load."])
         }
         // The loop memory holds 5 minutes: 115 MB at 48 kHz.
-        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate), loopSeconds: 300, drumHits: drumPad.hits, drumSamples: Self.drumSamples(sampleRate: Float(inputFormat.sampleRate)))
+        let signature = kitSignature()
+        let kit = await drumLibrary.kit(settings.kit, key: settings.key, tempo: settings.tempo, sampleRate: Float(inputFormat.sampleRate))
+        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate), loopSeconds: 300, drumHits: drumPad.hits, drumKit: kit)
+        loadedKit = signature
         audioUnit.mixer = mixer
         self.mixer = mixer
         self.unit = unit
@@ -224,15 +237,50 @@ final class AudioEngine {
 
     private struct DevicesNotConfirmed: Error {}
 
-    /// The recorded drum sounds in the app, one file for each note, for example drum38.wav, converted to the sample rate of the audio.
-    private static func drumSamples(sampleRate: Float) -> [UInt8: [Float]] {
-        var samples: [UInt8: [Float]] = [:]
-        for note in Drums.notes {
-            guard let url = Bundle.main.url(forResource: "drum\(note)", withExtension: "wav"),
-                  let data = try? Data(contentsOf: url), let wav = Drums.readWAV(Array(data)) else { continue }
-            samples[note] = Drums.resample(wav.samples, from: wav.sampleRate, to: sampleRate)
+    /// What a drum kit is made of. The key and the tempo count only when a sound of the kit follows them.
+    private struct KitSignature: Equatable {
+        let sounds: [String]
+        let tunes: [Float]
+        let key: Int?
+        let tempo: Float?
+    }
+
+    private func kitSignature() -> KitSignature {
+        let pads = settings.kit.pads
+        let infos = pads.compactMap { DrumSoundInfo.with(id: $0.sound) }
+        return KitSignature(sounds: pads.map(\.sound), tunes: pads.map(\.tune),
+                            key: infos.contains(where: \.followsKey) ? settings.key : nil,
+                            tempo: infos.contains(where: \.followsTempo) ? settings.tempo : nil)
+    }
+
+    /// Makes the kit of the settings when it changed, off the main thread, and gives it to the mixer.
+    private func updateKit() {
+        guard let mixer else { return }
+        let signature = kitSignature()
+        guard signature != loadedKit else { return }
+        loadedKit = signature
+        kitLoading = true
+        let kit = settings.kit, key = settings.key, tempo = settings.tempo
+        Task {
+            let built = await drumLibrary.kit(kit, key: key, tempo: tempo, sampleRate: mixer.looper.sampleRate)
+            guard loadedKit == signature, self.mixer === mixer else { return }
+            mixer.drums.load(built)
+            kitLoading = false
+            if let pad = auditionPad {
+                auditionPad = nil
+                play(pad: pad)
+            }
         }
-        return samples
+    }
+
+    /// Plays a pad of the drum kit, as a hit of the drum pad does. `pad` is an index in `Drums.notes`.
+    func play(pad: Int, velocity: UInt8 = 96) {
+        mixer?.drums.taps.add(note: Drums.notes[pad], velocity: velocity)
+    }
+
+    /// Plays a pad after a change of its sound, when the new kit is ready.
+    func audition(pad: Int) {
+        if kitLoading { auditionPad = pad } else { play(pad: pad) }
     }
 
     /// The app sends the inputs to the output live. Without this check, the built-in microphone and a car stereo or a loudspeaker make loud feedback.
@@ -279,6 +327,11 @@ final class AudioEngine {
         }
         mixer.drums.level = settings.drumLevel
         mixer.drums.reverbSend = settings.drumReverb
+        mixer.drums.sensitivity = settings.drumSensitivity
+        for (index, pad) in settings.kit.pads.prefix(Drums.notes.count).enumerated() {
+            mixer.drums.setLevel(pad.level, pad: index)
+        }
+        updateKit()
         mixer.swapped = settings.swapped
         mixer.stereo = settings.stereo
         mixer.looper.level = settings.loopLevel

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import DSP
 
@@ -47,7 +48,7 @@ private func peak(_ x: [Float]) -> Float { x.map(abs).max() ?? 0 }
         hits.add(note: 38, velocity: velocity)
         return peak(play(drums, blocks: 20))
     }
-    #expect(level(30) < 0.2 * level(104))
+    #expect(level(30) < 0.4 * level(104))
     #expect(level(127) == level(104))
 }
 
@@ -98,42 +99,130 @@ private func peak(_ x: [Float]) -> Float { x.map(abs).max() ?? 0 }
     #expect(notes == Array(0..<64))
 }
 
-@Test func recordedSoundReplacesTheSynthesizedOne() {
+/// A kit with `sound` on the pad of `note` and silence on the other pads.
+private func kit(_ note: UInt8, _ sound: DrumSound) -> DrumKit {
+    DrumKit(pads: Drums.notes.map { $0 == note ? sound : nil })
+}
+
+private func constant(_ value: Float, _ count: Int = 1000) -> [Float] { [Float](repeating: value, count: count) }
+
+@Test func recordedSoundReplacesThePlaceholder() {
     let hits = DrumHits()
-    let drums = Drums(sampleRate: 48000, hits: hits, samples: [38: [Float](repeating: 0.5, count: 1000)])
+    let drums = Drums(sampleRate: 48000, hits: hits, kit: kit(38, DrumSound(layers: [[constant(0.5)]])))
     hits.add(note: 38, velocity: 104)
     let out = play(drums, blocks: 20)
     #expect(peak(out) == 0.5)
     #expect(out[1000...].allSatisfy { $0 == 0 })
 }
 
+@Test func velocityPicksTheLayer() {
+    func first(_ velocity: UInt8, sensitivity: Float = 1) -> Float {
+        let hits = DrumHits()
+        let drums = Drums(sampleRate: 48000, hits: hits, kit: kit(36, DrumSound(layers: [[constant(0.2)], [constant(0.5)], [constant(1)]])))
+        drums.sensitivity = sensitivity
+        hits.add(note: 36, velocity: velocity)
+        return play(drums, blocks: 1)[0]
+    }
+    // The gain is the velocity to the power of one third, because the sound has three layers.
+    let soft: Float = 0.2 * powf(20.0 / 104, 1.0 / 3)
+    let middle: Float = 0.5 * powf(52.0 / 104, 1.0 / 3)
+    #expect(abs(first(20) - soft) < 1e-5)
+    #expect(abs(first(52) - middle) < 1e-5)
+    #expect(first(104) == 1)
+    #expect(first(127) == 1)
+    #expect(first(52, sensitivity: 2) == 1)
+}
+
+@Test func roundRobinsPlayInTurn() {
+    let hits = DrumHits()
+    let drums = Drums(sampleRate: 48000, hits: hits, kit: kit(38, DrumSound(layers: [[constant(0.3, 100_000), constant(0.6, 100_000)]])))
+    // Hits 100 ms apart: each new hit fades out the hit before the last one.
+    let out = play(drums, blocks: 120) { block in
+        if block % 40 == 0 { hits.add(note: 38, velocity: 104) }
+    }
+    #expect(out[10 * 128] == 0.3)
+    #expect(abs(out[50 * 128] - 0.9) < 1e-5)
+    #expect(abs(out[90 * 128] - 0.9) < 1e-5)
+}
+
 @Test func padPlaysTwoVoicesAtMost() {
     let hits = DrumHits()
-    let drums = Drums(sampleRate: 48000, hits: hits, samples: [49: [Float](repeating: 1, count: 48000)])
+    let drums = Drums(sampleRate: 48000, hits: hits, kit: kit(49, DrumSound(layers: [[constant(1, 48000)]])))
     // Hits at 0 ms, 107 ms and 213 ms. The first hit fades out over 5 ms after the third.
     let out = play(drums, blocks: 120) { block in
-        if block % 40 == 0 && block < 120 { hits.add(note: 49, velocity: 104) }
+        if block % 40 == 0 { hits.add(note: 49, velocity: 104) }
     }
     #expect(out[60 * 128] == 2)
     #expect(abs(out[100 * 128] - 2) < 0.001)
     #expect(out[80 * 128 + 100] > 2)
 }
 
-@Test func readsAStereoWAVAsMono() {
-    var bytes = Array("RIFF".utf8) + [0, 0, 0, 0] + Array("WAVEfmt ".utf8)
-    func u16(_ v: Int) { bytes += [UInt8(v & 0xFF), UInt8(v >> 8 & 0xFF)] }
-    func u32(_ v: Int) { u16(v & 0xFFFF); u16(v >> 16) }
-    u32(16); u16(1); u16(2); u32(44100); u32(44100 * 4); u16(4); u16(16)
-    bytes += Array("data".utf8); u32(8)
-    u16(16384); u16(0); u16(0xC000); u16(0xC000)
-    let wav = Drums.readWAV(bytes)
-    #expect(wav?.sampleRate == 44100)
-    #expect(wav?.samples == [0.25, -0.5])
+@Test func padLevelAndHitCount() {
+    let hits = DrumHits()
+    let drums = Drums(sampleRate: 48000, hits: hits, kit: kit(42, DrumSound(layers: [[constant(1)]])))
+    drums.setLevel(0.5, pad: 2)
+    hits.add(note: 42, velocity: 104)
+    #expect(peak(play(drums, blocks: 2)) == 0.5)
+    #expect(drums.hits(pad: 2).count == 1)
+    #expect(drums.hits(pad: 2).velocity == Float(104) / 127)
+    #expect(drums.hits(pad: 0).count == 0)
+}
+
+@Test func tapsFromTheScreenPlay() {
+    let drums = Drums(sampleRate: 48000, kit: kit(42, DrumSound(layers: [[constant(1)]])))
+    drums.taps.add(note: 42, velocity: 104)
+    #expect(peak(play(drums, blocks: 2)) == 1)
+}
+
+@Test func newKitPlaysAndTheOldOneIsReleased() {
+    let hits = DrumHits()
+    weak var old: DrumKit?
+    let drums: Drums = {
+        let first = kit(38, DrumSound(layers: [[constant(0.5)]]))
+        old = first
+        return Drums(sampleRate: 48000, hits: hits, kit: first)
+    }()
+    drums.load(kit(38, DrumSound(layers: [[constant(0.25)]])))
+    hits.add(note: 38, velocity: 104)
+    #expect(peak(play(drums, blocks: 2)) == 0.25)
+    #expect(old != nil)
+    drums.collect()
+    #expect(old == nil)
+}
+
+@Test func tuningChangesTheLength() {
+    let sound = DrumSound(layers: [[constant(1, 48000)]])
+    #expect(abs(sound.tuned(12).layers[0][0].count - 24000) <= 1)
+    #expect(abs(sound.tuned(-12).layers[0][0].count - 96000) <= 2)
+}
+
+@Test func eightOhEightPlaysTheKey() {
+    let a = DrumSound.bassFrequency(key: 9)
+    #expect(abs(a - 55) < 0.01)
+    let sound = DrumSound.eightOhEight(frequency: a, sampleRate: 48000).layers[0][0]
+    // Upward zero crossings in 0.5 s to 1.5 s, after the falling start.
+    var crossings = 0
+    for i in 24000..<72000 where sound[i - 1] < 0 && sound[i] >= 0 { crossings += 1 }
+    #expect(abs(crossings - 55) <= 1)
+}
+
+@Test func reversedCymbalLastsOneBar() {
+    let crash = DrumSound(layers: [[(0..<96000).map { Float(96000 - $0) / 96000 }]])
+    let bar = DrumSound.reversed(crash, seconds: 1.5, sampleRate: 48000).layers[0][0]
+    #expect(bar.count == 72000)
+    #expect(bar.last! > bar[36000])
+}
+
+@Test func boomKeepsTheLayersOfTheTom() {
+    let tom = DrumSound(layers: [[constant(0.2, 1000)], [constant(0.8, 1000)]])
+    let boom = DrumSound.boom(tom: tom, frequency: 40, sampleRate: 48000)
+    #expect(boom.layers.count == 2)
+    #expect(boom.layers[1][0].count == 3 * 48000)
 }
 
 @Test func resampleKeepsTheDuration() {
     let sound = (0..<48000).map { Float($0) / 48000 }
-    let out = Drums.resample(sound, from: 48000, to: 44100)
+    let out = DrumSound.resample(sound, from: 48000, to: 44100)
     #expect(abs(out.count - 44100) <= 1)
     #expect(abs(out[22050] - 0.5) < 0.001)
 }

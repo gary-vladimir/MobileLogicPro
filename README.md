@@ -8,6 +8,7 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 <img src="docs/stage-top.png" width="250" alt="Top of the screen while audio runs and a recording is in progress: the top bar, the songs, the Loop card while the loop waits for the first note, and the start of the channel strip of a voice">
 <img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.2 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level, Snap to notes and the inputs in the loop">
 <img src="docs/stage-effects.png" width="250" alt="Channel strip of an acoustic guitar with Body, Drive and Delay on">
+<img src="docs/stage-drums.png" width="250" alt="Drums card with the Domingo kit: the four kits, the 9 pads in three rows, and the editor of the tambourine pad">
 <img src="docs/stage-bottom.png" width="250" alt="End of the scroll area while audio is off: Key and tempo with the key A minor, Output, Pedal with the default hold actions and Reset all settings">
 </p>
 
@@ -16,7 +17,7 @@ The pictures come from a simulator. In the first three pictures audio runs with 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
 - Top bar: LIVE or OFF, the devices in use, the sample rate, the latency, the load and the power button.
-- Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Drums, Key and tempo, Output, Pedal and Reset all settings.
+- Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Drums (see Drums), Key and tempo, Output, Pedal and Reset all settings.
 - Bottom bar: Record, Volume and the LIMIT light.
 
 ## Hardware
@@ -84,7 +85,8 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 - Channel strip: the processing chain of one input. The app has one for each input of the interface, four at most. The label above the instrument name shows the input of the channel strip.
 - Off: the state of a channel strip whose input you do not use. Press Off on the channel strip to turn it off, and Turn on to turn it on again. The app does not process an input that is off, does not record a video of it, and leaves it out of the loop and out of the picture of the mix video. Its channel strip shows only the input number, the instrument and Turn on. Its settings stay stored. Mute only silences a channel strip: the app still processes and records its input.
 - Instrument: what is connected to an input: Voice, Acoustic guitar, Electric guitar, Piano, Ukulele or Track. The instrument sets the presets and the effects of the channel strip. Voice has pitch correction, harmony, chorus and echo. Acoustic guitar and Electric guitar have drive, chorus, tremolo and delay. Acoustic guitar also has Body. Piano and Ukulele have chorus, tremolo and delay. Track is for any other instrument, for example a drum pad: it has Level and Reverb, and no EQ, compressor or effect. More than one channel strip can have the same instrument.
-- Drums: the sounds that the app plays for a MIDI drum pad. The pad sends General MIDI drum notes (MIDI is the standard protocol for notes between instruments): 36 kick, 38 snare, 42 closed hi-hat, 43 floor tom, 45 low tom, 48 high tom, 49 crash, 51 ride and 57 second crash. The app plays a cross-stick for note 48, because worship songs use it more than a third tom. A harder hit plays louder: the pad sends a velocity of 104 at most, so the app plays velocity 104 at full level. A second hit of the same pad within 50 ms is a false trigger of the pad, and the app ignores it. A pad plays two sounds at most: a new hit fades out the oldest sound of its pad in 5 ms, so a fast ride pattern does not click. The Drums card has Level and Reverb. A song sets the drum reverb and keeps the drum level.
+- Drums: the sounds that the app plays for a MIDI drum pad (see Drums).
+- Drum kit: the sounds of the 9 pads, with a level and a tuning for each pad. The app has four kits.
 - Preset: the EQ and compressor settings of a channel strip. Voice, Acoustic guitar, Piano and Ukulele have Natural, Warm, Bright and Flat. Track has only Flat, so its channel strip shows no preset. Electric guitar has Clean, Crunch, Lead and Flat. Flat applies no EQ and no compression.
 - Amplifier preset: Clean, Crunch and Lead of the Electric guitar. They are for a guitar that is connected to the interface without an amplifier. Each one sets the drive and adds a speaker cabinet filter. The filter removes the frequencies above 5 kHz, like the speaker of a guitar amplifier. Use Flat when the guitar comes from an amplifier simulator or from pedals.
 - Swap inputs: exchanges input 1 and input 2 between the first two channel strips. Use it when their cables are connected the other way around. Input 3 and input 4 stay with the third and the fourth channel strip.
@@ -181,6 +183,20 @@ A press without a clear note next to it keeps its own moment, as with the switch
 The loop finds a note where the level of its inputs rises to 2.5 times the level of the last 50 ms and to 4 times the noise of the inputs. It reads the inputs before the channel strips, so a preset or an effect does not change what it finds. Attacks within 100 ms count as one note, because one strum gives several attacks. A soft note close after a loud one is not found.
 
 A simulation with 5 minutes of recorded guitar shows the effect. The simulation presses at 250 pairs of notes, with a delay of 30 ms and a timing error of 35 ms (standard deviation). With the switch off, the length of the loop is wrong by 33 ms in the middle case and by 82 ms or more in 1 of 10 loops. With the switch on, it is wrong by less than 1 ms in 9 of 10 loops. 7 of the 250 loops are wrong by more than 20 ms, because a second note lies within 120 ms of the note that the press meant. With the pedal on the footswitch, a loop starts with its first note and repeats without a gap. This is a listening check and not a measurement.
+
+## Drums
+
+A MIDI drum pad sends a note for each hit (MIDI is the standard protocol for notes between instruments). The pad sends the General MIDI drum notes 36, 38, 42, 43, 45, 48, 49, 51 and 57, and the app plays the sound of the kit for each note. The pads of the Drums card show the notes in three rows: the cymbals at the top (49, 51, 57), the toms in the middle (48, 45, 43), and the hi-hat, the snare and the kick at the bottom (42, 38, 36).
+
+- Kits: Domingo is an acoustic worship kit for Sunday songs and ballads. Híbrido has an 808, claps, snaps, a boom, a sub drop and a reverse cymbal for modern worship. Alabanza has Latin percussion for fast songs of praise. Acústico has cajón and hand percussion for acoustic sets. A song selects a kit, and the changes of the user to each kit stay.
+- Pads: a tap on a pad plays it and opens it in the editor. A hit of the drum also opens its pad, so the drum shows which pad is which. Each pad lights up at a hit, brighter for a harder hit.
+- Editor: select a category, then a sound. The pad plays the new sound. Level and Tune (6 semitones up or down) belong to the pad.
+- Drum level, Drum reverb and Sensitivity belong to all pads. A song sets the drum reverb. Sensitivity multiplies the strength of each hit: above × 1.0 a softer hit plays the loud recordings.
+- Reset sets the sounds, the levels and the tuning of the kit back to the start values.
+
+A harder hit plays a louder recording: each sound has up to 5 velocity layers (recordings at one playing strength). The pad sends a velocity of 104 at most, so the app plays velocity 104 at full strength. Each layer has up to 6 round robins (recordings of the same strength), which play in turn, so repeated hits do not sound the same. A second hit of the same pad within 50 ms is a false trigger of the pad, and the app ignores it. A pad plays two sounds at most: a new hit fades out the oldest sound of its pad in 5 ms, so a fast ride pattern does not click.
+
+The 808, the boom and the sub drop are made by the app in the key of the song (C1 to B1, 33 Hz to 62 Hz), so they do not clash with the bass notes of the song. The reverse cymbal is a crash played backwards, one bar of the tempo of the song long, so a hit on beat 1 rises into the next bar. A change of the key or the tempo makes these sounds again.
 
 ## Pedal
 
@@ -387,15 +403,16 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - A song sets the effects of all four channel strips, also of the hidden ones. Example: with the UMC404HD you turn on Chorus on the third channel strip. Later, with the UMC202HD, you press a song that was saved without this Chorus. The song turns it off, and the screen does not show the change.
 - A song that an older version of the app saved has no effects on the third and the fourth channel strip. To add them, set the effects, press and hold the song, and save the current settings to it.
 - Before audio starts, the screen shows the channel strips of the last start. Example: after a gig with the UMC404HD, the screen shows four channel strips with the UMC202HD connected, until you press the power button.
-- Each pad plays one recorded hit. A soft hit is the same recording at a lower level, and two hits in a row sound the same. The kit has velocity layers and round robins (several recordings of one hit), which a later version can use.
+- A change of the kit, of a sound or of a tuning stops the drum sounds that play.
+- The drum kit has no timbales and no conga slap: the free libraries that allow this use have none.
 - The drums are not in the loop, and a recording makes no separate file of the drums.
 - With an interface that gives more than four inputs, the app shows a message and stays silent.
 - A recording with four inputs makes five videos, about 7 MB per minute in total, and Saving takes longer.
 
 ## Layout
 
-- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, tells a press of its buttons from a hold, and sets its lights. `DrumPad.swift` reads the notes of a MIDI drum pad. `Drums/` contains the drum sounds (see Drum sounds).
-- `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker. `Looper.swift` is the loop, and `NoteDetector.swift` finds the starts of notes for Snap to notes. `Drums.swift` plays the drum sounds.
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, tells a press of its buttons from a hold, and sets its lights. `DrumPad.swift` reads the notes of a MIDI drum pad. `DrumLibrary.swift` lists the drum sounds and the kits and loads the sounds. `DrumsCard.swift` is the Drums card. `Drums/` contains the drum sounds (see Drum sounds).
+- `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker. `Looper.swift` is the loop, and `NoteDetector.swift` finds the starts of notes for Snap to notes. `Drums.swift` plays the drum sounds, and `DrumSynth.swift` makes the 808, the sub drop, the boom and the reverse cymbal.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
 - `tools/body_filter.py`: makes the Body filter (see Body filter).
@@ -416,7 +433,7 @@ Run the DSP tests in Docker from the repository root:
 docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 ```
 
-The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the drums, the reading of WAV files, the two sounds of a pad, the speaker cabinet filter, the swap of the inputs, inputs that are off, four inputs, mono and stereo output, processing speed with two and with four inputs, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit, the inputs in the loop, the detection of notes, and Snap to notes: the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop. Add `-c release` after `swift test` to test an optimized build, which is the build that the app uses.
+The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the drums: velocity layers, round robins, the two sounds of a pad, pad levels, sensitivity, a change of kit while audio runs, tuning, the 808 in the key and the reverse cymbal, the speaker cabinet filter, the swap of the inputs, inputs that are off, four inputs, mono and stereo output, processing speed with two and with four inputs, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit, the inputs in the loop, the detection of notes, and Snap to notes: the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop. Add `-c release` after `swift test` to test an optimized build, which is the build that the app uses.
 
 ### Processing speed
 
@@ -444,21 +461,39 @@ xcrun simctl spawn booted defaults write com.garynunez.MobileLogicPro strips -in
 
 ## Drum sounds
 
-The drum sounds come from Naked Drums by Wilkinson Audio, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The kit is a Yamaha Recording Custom with Sabian and Zildjian cymbals, recorded with several microphones. `tools/make_kit.py` mixes the microphones of one hit for each pad, and sox (a command line audio tool) processes the mix: lower tuning for the snare and the toms, EQ, compression, and a long reverb in the snare and the toms. The result is one mono 16-bit file at 48 kHz for each note, `App/Drums/drum<note>.wav`, 2.1 MB in total. The shared reverb of the app is a room for the voice and the guitar, so the drum reverb is in the files and the drum reverb send of the app is low by default. A note without a file plays a sound made from sine waves and noise.
+The drum sounds come from three free libraries:
 
-The library is 1.3 GB and stays out of git. Download it into `samples/`:
+- Naked Drums by Wilkinson Audio, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): the kicks, the snares, the cross-stick, the hi-hats, the toms and the cymbals. The kit is a Yamaha Recording Custom with Sabian and Zildjian cymbals, recorded with several microphones.
+- VCSL (Versilian Community Sample Library), CC0 (no conditions): tambourine, shaker, claps, congas, bongos, cowbell, güiro, claves and cajón.
+- The samples of Sonic Pi, CC0: the finger snaps and the impact.
+
+`tools/make_kit.py` mixes the microphones of each hit and processes it with sox (a command line audio tool): lower tuning for the snare and the toms, EQ, compression, and reverb where the sound needs it. All files of one sound get the same gain, so a soft layer stays softer than a loud one. The result is one mono 16-bit file at 48 kHz for each velocity layer and round robin, `App/Drums/<sound>_<layer>_<round robin>.wav`: 278 files, 46 MB. The app loads only the sounds of the kit in use. The shared reverb of the app is a room for the voice and the guitar, so the long drum reverb is in the files and the drum reverb send of the app is low by default.
+
+The libraries are about 1.4 GB and stay out of git. Download them into `samples/`:
 
 ```bash
 git clone --depth 1 https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums.git samples/NakedDrums
 ```
 
-Make the drum sounds in Docker:
-
 ```bash
-docker run --rm -v "$PWD":/workspace -w /workspace python:3.12-slim sh -c "apt-get update -qq && apt-get install -y -qq sox libsox-fmt-all && python -I tools/make_kit.py"
+git clone --depth 1 --filter=blob:none --sparse https://github.com/sgossner/VCSL.git samples/VCSL
 ```
 
-The settings of each pad are in the table `DOMINGO` at the top of the script. They are starting values that are not checked by ear on the pad.
+```bash
+git -C samples/VCSL sparse-checkout set "Idiophones/Struck Idiophones/Cajon" "Idiophones/Struck Idiophones/Claps" "Idiophones/Struck Idiophones/Claves" "Idiophones/Struck Idiophones/Cowbells" "Idiophones/Struck Idiophones/Guiro" "Idiophones/Struck Idiophones/Shaker, Small" "Idiophones/Struck Idiophones/Tambourine 1" "Idiophones/Struck Idiophones/Tambourine 2" "Membranophones/Struck Membranophones/Bongos" "Membranophones/Struck Membranophones/Conga"
+```
+
+```bash
+mkdir -p samples/SonicPi && for f in perc_snap perc_snap2 perc_impact1; do curl -sL -o samples/SonicPi/$f.flac https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/main/etc/samples/$f.flac; done
+```
+
+Make the drum sounds in Docker. The `ls` makes Docker read the folders of `samples/` first: without it, Docker can miss files in a folder that is new.
+
+```bash
+docker run --rm -v "$PWD":/workspace -w /workspace python:3.12-slim sh -c "ls -R samples > /dev/null && apt-get update -qq && apt-get install -y -qq sox libsox-fmt-all && python -I tools/make_kit.py"
+```
+
+The settings of each sound are in the table `SOUNDS` of the script. They are starting values, and only the Domingo kit is checked by ear, in a demo made from the files.
 
 ## App icon
 
@@ -545,7 +580,7 @@ Hold actions are checked on a simulator, where a test sends button changes to th
 
 Ukulele and Track pass their tests in Docker. On a simulator the channel strip of Track shows only Level and Reverb, and the channel strip of Ukulele shows Chorus, Tremolo and Delay. The EQ values of the Ukulele presets are estimates and are not checked by ear. Neither instrument is verified on the iPhone.
 
-The drums pass their tests in Docker, also with the recorded sounds. On a simulator audio starts with the recorded sounds in the app. On the Mac, the drum pad shows as a class compliant USB MIDI device named "USB MIDI" and sends the notes in Drums (see Glossary). On a simulator the Drums card shows, but a simulator does not see the MIDI devices of the Mac. The drums are not verified on the iPhone.
+The drums pass their tests in Docker. On a simulator the Drums card shows the four kits, a tap on a pad selects it and opens it in the editor, a new kit plays, the 808 shows the key of the song, and a recording of the mix while pads are tapped has the drums in it. The sound of the kits other than Domingo is not checked by ear. On the Mac, the drum pad shows as a class compliant USB MIDI device named "USB MIDI" and sends the notes in Drums (see Glossary). On a simulator the Drums card shows, but a simulator does not see the MIDI devices of the Mac. The drums are not verified on the iPhone.
 
 Off passes its test in Docker. On a simulator, Off collapses the channel strip and removes its input from Inputs in the loop, and Turn on brings both back. A recording with an input that is off is not verified.
 
