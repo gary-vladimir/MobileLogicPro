@@ -263,7 +263,7 @@ The firmware has a second characteristic for the lights, `A5455726-2343-4D75-8F3
 | Loop plays | all green |
 | Loop stopped | all blue |
 
-When the power button is down for 1.5 seconds, the lights go dark to show that the pedal goes off. The lights with the app are not verified on the footswitch yet.
+When the power button is down for 1.5 seconds, the lights go dark to show that the pedal goes off. This is verified on the footswitch with the iPhone app.
 
 To install a firmware file, join the `BOOT` holes, connect the USB-C port to the Mac, press the power button and hold it. While the button is down, run `wchisp flash` with the file. Hold the button until the tool reports `Verify OK`, which takes about 5 seconds. With a short press the board can lose power before the end of the installation.
 
