@@ -8,7 +8,7 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 <img src="docs/stage-top.png" width="250" alt="Top of the screen while audio runs and a recording is in progress: the top bar, the songs, the Loop card while the loop waits for the first note, and the start of the channel strip of a voice">
 <img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.2 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level, Snap to notes and the inputs in the loop">
 <img src="docs/stage-effects.png" width="250" alt="Channel strip of an acoustic guitar with Body, Drive and Delay on">
-<img src="docs/stage-bottom.png" width="250" alt="End of the scroll area while audio is off: Key and tempo with the key A minor, Output and Reset all settings">
+<img src="docs/stage-bottom.png" width="250" alt="End of the scroll area while audio is off: Key and tempo with the key A minor, Output, Pedal with the default hold actions and Reset all settings">
 </p>
 
 The pictures come from a simulator. In the first three pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. A simulator has no Bluetooth, so the pedal icon next to the word Loop is gray. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop.
@@ -16,7 +16,7 @@ The pictures come from a simulator. In the first three pictures audio runs with 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
 - Top bar: LIVE or OFF, the devices in use, the sample rate, the latency, the load and the power button.
-- Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Key and tempo, Output and Reset all settings.
+- Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Key and tempo, Output, Pedal and Reset all settings.
 - Bottom bar: Record, Volume and the LIMIT light.
 
 ## Hardware
@@ -192,13 +192,15 @@ When the pedal goes off, the app connects again when the pedal comes back. The p
 
 ### Hold actions
 
-Hold button 3 or button 4 of the pedal for 2 seconds to switch a control of a channel strip on or off. Button 3 switches Harmony of the first channel strip, and button 4 switches Drive of the second channel strip. These fit the default instruments: a voice on input 1 and a guitar on input 2. An effect keeps the amount that the screen sets, and Harmony turns on with its last interval.
+Hold button 3 or button 4 of the pedal for 2 seconds to switch a control of a channel strip on or off. An effect keeps the amount that the screen sets, and Harmony turns on with its last interval. For Mute, on means that the input is muted.
+
+Select the hold action of each button in the Pedal card, near the end of the scroll area. The menu lists each input that is on, with the controls of its instrument: Mute, Body, Correction, Harmony, Drive, Chorus, Tremolo and Delay (Echo for a voice). Select Nothing to turn the hold action off. The button then acts when it goes down. After an installation and after a reset, button 3 switches Harmony of input 1 and button 4 switches Drive of input 2. These fit the default instruments: a voice on input 1 and a guitar on input 2. A hold action belongs to a channel strip, so it follows Swap inputs. The card also shows whether the pedal is connected.
 
 - A press shorter than 0.5 seconds does Undo or Clear when you release the button.
 - A hold of 2 seconds switches the control while the button is still down. The lights show the result for 1 second (see Lights).
 - A release between 0.5 and 2 seconds does nothing. So a hold that is too short does not erase the loop.
 
-A hold does nothing when the interface has no such input, when the input is off, or when its instrument does not have the control. Example: with the Piano on input 2, a hold of button 4 does nothing, because the Piano has no Drive. The button still waits for its release, so the hold does not erase the loop.
+A hold does nothing when the interface has no such input, when the input is off, or when its instrument does not have the control. Example: with the Piano on input 2, a hold of button 4 does nothing, because the Piano has no Drive. The Pedal card then shows the reason in red, for example "Piano on input 2 has no Drive." The button still waits for its release, so the hold does not erase the loop.
 
 Buttons 1 and 2 have no hold action. The moment of their press sets the start and the end of a loop, so they act when they go down. A hold also works while audio is off.
 
@@ -513,7 +515,7 @@ The DSP tests pass in Docker. The app compiles for the simulator and for the iPh
 
 The pedal works with our firmware: it starts with a short press on its battery, the app connects to it, the buttons and the colours of the lights work, a press of 1.5 seconds switches it off, and it switches itself off 10 minutes after the start without an app, which is measured. See Not verified with the pedal for what is open.
 
-Hold actions are checked on a simulator, where a test sends button changes to the code of the pedal. A press of 0.2 seconds does Clear, and a release after 1 second does nothing. A hold of 2 seconds switches Drive and Harmony on and off, and selects the colour of the lights. A release after 2.05 seconds, before the late timer of the hold, switches the control one time. Button 1 acts when it goes down. With input 2 off, a hold of button 4 does nothing and does not clear the loop.
+Hold actions are checked on a simulator, where a test sends button changes to the code of the pedal. A press of 0.2 seconds does Clear, and a release after 1 second does nothing. A hold of 2 seconds switches Drive and Harmony on and off, and selects the colour of the lights. A release after 2.05 seconds, before the late timer of the hold, switches the control one time. Button 1 acts when it goes down. With input 2 off, a hold of button 4 does nothing and does not clear the loop. The Pedal card lists the controls of each input that is on, selects a control and Nothing, and keeps Nothing after a restart. It shows the reason in red when the instrument of an input has no such control, and Reset all settings restores the default hold actions.
 
 Off passes its test in Docker. On a simulator, Off collapses the channel strip and removes its input from Inputs in the loop, and Turn on brings both back. A recording with an input that is off is not verified.
 
