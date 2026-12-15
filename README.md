@@ -249,7 +249,7 @@ The board pulls `PA15` low. Its use and the pin of the lights are not known yet.
 
 `pedal/firmware/pins` is the test firmware that found these pins (`make APP=pins OUT=build/pins`). It keeps the power on for 2 minutes and reports the level of every pin in its advertisement, with the name `Pedal Pins`.
 
-`pedal/firmware/pedal` is the firmware of the pedal (`make APP=pedal OUT=build/pedal`). It offers the same service as the firmware for the XIAO board (see Firmware), so the app needs no change. It keeps the power on with `PA12`. To switch the pedal off, hold the power button for 1.5 seconds and release it. It does not control the lights yet, and it is not verified on the footswitch yet.
+`pedal/firmware/pedal` is the firmware of the pedal (`make APP=pedal OUT=build/pedal`). It offers the same service as the firmware for the XIAO board (see Firmware), so the app needs no change. It keeps the power on with `PA12`. To switch the pedal off, hold the power button for 1.5 seconds and release it. It does not control the lights yet. On the footswitch it is verified with the Mac: the capture tool connects to `Loop Pedal`, finds the service and receives the press and the release of buttons 2, 3 and 4. Button 1 over Bluetooth, the power button as off switch, and the iPhone app are not verified yet.
 
 To install a firmware file, join the `BOOT` holes, connect the USB-C port to the Mac, press the power button and hold it. While the button is down, run `wchisp flash` with the file. Hold the button until the tool reports `Verify OK`, which takes about 5 seconds. With a short press the board can lose power before the end of the installation.
 
