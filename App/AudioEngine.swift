@@ -56,7 +56,16 @@ final class AudioEngine {
         Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.pedal.show(self.running ? self.mixer?.looper.state : nil)
+                let looper = self.mixer?.looper
+                var part = 0
+                if let looper, looper.length > 0 {
+                    // A colour reaches the lights about 60 ms after this moment, so the lights show where the loop is then.
+                    let ahead = looper.position + Int(0.06 * looper.sampleRate)
+                    part = 4 * (ahead % looper.length) / looper.length
+                }
+                // A light that blinks changes four times in a second.
+                let on = Int(Date.timeIntervalSinceReferenceDate * 4) % 2 == 0
+                self.pedal.show(self.running ? looper?.state : nil, part: part, on: on)
             }
         }
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
@@ -244,6 +253,7 @@ final class AudioEngine {
         mixer.swapped = settings.swapped
         mixer.stereo = settings.stereo
         mixer.looper.level = settings.loopLevel
+        mixer.looper.snap = settings.loopSnap
     }
 
     private func startRecording() {

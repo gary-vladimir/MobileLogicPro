@@ -134,8 +134,8 @@ The app saves all settings and songs and restores them at the next start. It doe
 The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. Each action needs one press, and the app does not use a long press. A button on the screen does the same as the pedal button with its number. The name on a button shows what the next press does. The icon next to the word Loop is green while the pedal is connected (see Pedal).
 
 1. Under Inputs in the loop, select the inputs that the loop records. To sing over a guitar loop, turn the voice off there.
-2. Press button 1 (Record) on the first beat of the part and play the part.
-3. Press button 1 (Play) on the first beat of the repeat. The recording ends and the loop plays.
+2. Press button 1 (Record) and play the part. The recording starts with your first note (see Snap to notes).
+3. Press button 1 (Play) on the first beat of the repeat, and play that beat. The recording ends and the loop plays.
 4. To add a layer, press button 1 (Overdub), play, and press button 1 (Play). An overdub can be shorter or longer than the loop.
 5. Press button 3 (Undo) to remove the last layer. Press it again (Redo) to bring the layer back. A new overdub erases a layer that Undo removed.
 6. Press button 2 (Stop) to stop the loop. Press it again (Play) to play the loop from its start.
@@ -154,6 +154,23 @@ The interface delays the sound: you hear the loop late, and your notes reach the
 The loop memory holds 5 minutes of audio and uses 115 MB at 48 kHz. Each layer uses the length of the loop, so a loop of 30 seconds has room for 10 layers. A loop has 32 layers at most. When the first recording fills the memory, the recording ends and the loop plays. While the memory has no room for one more layer, button 1 is gray during play.
 
 The loop exists only while audio runs. The power button, a disconnected interface and a phone call erase it.
+
+### Snap to notes
+
+A press of a foot is not exact, and a press of the pedal reaches the app about 30 ms late. With the switch Snap to notes on, the loop listens for the starts of the notes in its inputs and moves a press to the note next to it. The switch is on after an installation.
+
+- The first recording starts with the first note after the press. Until then the status line shows "Waiting for the first note" and the lights of the pedal blink red. So the loop has no silence before its first note. To record from the press on, press button 1 again (Record now). Buttons 2, 3 and 4 cancel.
+- When you press button 1 up to 120 ms after your first note, the recording starts with that note. The loop keeps the last third of a second of its inputs for this.
+- The first recording ends at the note next to the press, at most 120 ms before or after it. The loop plays from the press on. When the note comes after the press, the end of the loop moves to that note.
+- An overdub that you start up to 120 ms after its first note contains that note.
+- An overdub without sound does not become a layer, so it uses no memory and no step of Undo.
+- A press of button 2 (Stop) in the last 0.3 seconds of the loop stops the loop at its end, so the last notes play. A second press stops at once.
+
+A press without a clear note next to it keeps its own moment, as with the switch off: a start in a sound that already plays, an end in a held chord, and most sung loops. After the first recording, a line under the bar shows what the loop did, for example "Start at the first note. End 45 ms before the press."
+
+The loop finds a note where the level of its inputs rises to 2.5 times the level of the last 50 ms and to 4 times the noise of the inputs. It reads the inputs before the channel strips, so a preset or an effect does not change what it finds. Attacks within 100 ms count as one note, because one strum gives several attacks. A soft note close after a loud one is not found.
+
+A simulation with 5 minutes of recorded guitar shows the effect. The simulation presses at 250 pairs of notes, with a delay of 30 ms and a timing error of 35 ms (standard deviation). With the switch off, the length of the loop is wrong by 33 ms in the middle case and by 82 ms or more in 1 of 10 loops. With the switch on, it is wrong by less than 1 ms in 9 of 10 loops. 7 of the 250 loops are wrong by more than 20 ms, because a second note lies within 120 ms of the note that the press meant. This result is not verified with a foot on the pedal yet.
 
 ## Pedal
 
@@ -258,12 +275,15 @@ The firmware has a second characteristic for the lights, `A5455726-2343-4D75-8F3
 |---|---|
 | Audio off | light 1 white |
 | Empty loop | all white |
+| Loop waits for the first note | all red, blinking |
 | Recording | all red |
-| Overdub | all yellow |
-| Loop plays | all green |
+| Overdub | yellow: one bright, three dim |
+| Loop plays | green: one bright, three dim |
 | Loop stopped | all blue |
 
-When the power button is down for 1.5 seconds, the lights go dark to show that the pedal goes off. This is verified on the footswitch with the iPhone app.
+While the loop plays or records an overdub, the bright light shows the quarter of the loop that plays: light 1 in the first quarter, then light 2, light 3 and light 4. So the lights show where the loop is and when it starts again.
+
+When the power button is down for 1.5 seconds, the lights go dark to show that the pedal goes off. The colours of the states and the dark lights at power off are verified on the footswitch with the iPhone app. The blinking lights and the bright light that moves are not verified on the footswitch yet.
 
 The pedal switches itself off after 10 minutes without a connected app, so a pedal that stays on does not empty its battery. This is measured: the Bluetooth signal of the pedal stopped 10 minutes after the start of the firmware.
 
@@ -337,7 +357,7 @@ Run the DSP tests in Docker from the repository root:
 docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 ```
 
-The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, the speaker cabinet filter, the swap of the inputs, four inputs, mono and stereo output, processing speed with two and with four inputs, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit and the inputs in the loop. Add `-c release` after `swift test` to test an optimized build, which is the build that the app uses.
+The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, the speaker cabinet filter, the swap of the inputs, four inputs, mono and stereo output, processing speed with two and with four inputs, and the loop: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit, the inputs in the loop, the detection of notes, and Snap to notes: the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop. Add `-c release` after `swift test` to test an optimized build, which is the build that the app uses.
 
 ### Processing speed
 

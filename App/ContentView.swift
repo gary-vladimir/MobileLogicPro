@@ -250,7 +250,7 @@ private struct LoopCard: View {
                 let position = looper?.position ?? 0
                 let layers = looper?.layers ?? 0
                 let active = looper?.active ?? 0
-                let recording = state == .recording || state == .overdubbing
+                let recording = state == .recording || state == .overdubbing || state == .armed
                 let color: Color = recording ? .red : state == .playing ? .green : Theme.secondary
                 let rate = Double(looper?.sampleRate ?? 48000)
                 HStack {
@@ -271,16 +271,21 @@ private struct LoopCard: View {
                 }
                 .frame(height: 6)
                 .accessibilityHidden(true)
+                // What the looper did with the presses of the first recording.
+                if let note = snapNote(state, start: Double(looper?.startMove ?? 0) / rate, end: Double(looper?.endMove ?? 0) / rate) {
+                    Text(note).font(.caption).foregroundStyle(Theme.secondary)
+                }
                 HStack(spacing: 8) {
-                    button(.loop, state == .empty ? "Record" : state == .playing ? "Overdub" : "Play",
+                    button(.loop, state == .empty ? "Record" : state == .armed ? "Record now" : state == .playing ? "Overdub" : "Play",
                            color: recording ? .red : nil, enabled: state != .playing || looper?.canOverdub == true)
-                    button(.stop, state == .stopped ? "Play" : "Stop", color: nil, enabled: state != .empty)
+                    button(.stop, state == .stopped ? "Play" : state == .armed ? "Cancel" : "Stop", color: nil, enabled: state != .empty)
                     button(.undo, active < layers ? "Redo" : "Undo", color: nil, enabled: recording || layers > 1)
                     button(.clear, "Clear", color: nil, enabled: state != .empty)
                 }
             }
             SliderRow(title: "Loop level", label: decibelLabel(audio.settings.loopLevel), value: $audio.settings.loopLevel, range: 0...1)
                 .tint(.white)
+            Chip(title: "Snap to notes", on: $audio.settings.loopSnap).tint(.white)
             SectionLabel("Inputs in the loop")
             // Two switches in a row, so four inputs give two rows.
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
@@ -299,7 +304,23 @@ private struct LoopCard: View {
         case .playing: String(format: "Playing %.1f / %.1f s, layers: %d", seconds, length, layers)
         case .overdubbing: String(format: "Overdub %.1f / %.1f s, layers: %d", seconds, length, layers)
         case .stopped: String(format: "Stopped %.1f s, layers: %d", length, layers)
+        case .armed: "Waiting for the first note"
         }
+    }
+
+    /// One line about the start and the end of the loop, in seconds from the presses. nil when the loop starts and ends at the presses.
+    private func snapNote(_ state: Looper.State, start: Double, end: Double) -> String? {
+        guard state != .empty, state != .armed else { return nil }
+        var parts: [String] = []
+        if start > 0.005 {
+            parts.append("Start at the first note")
+        } else if start < -0.005 {
+            parts.append(String(format: "Start %.0f ms before the press", -start * 1000))
+        }
+        if state != .recording, abs(end) > 0.005 {
+            parts.append(String(format: "End %.0f ms %@ the press", abs(end) * 1000, end < 0 ? "before" : "after"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: ". ") + "."
     }
 
     /// The number above the name is the number of the pedal button that does the same.

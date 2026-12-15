@@ -81,6 +81,8 @@ struct Settings: Codable, Equatable {
     var stereo = false
     /// Linear gain of the loop in the mix.
     var loopLevel: Float = 1
+    /// true moves the start and the end of a loop recording to the notes next to the presses.
+    var loopSnap = true
     /// 0 by default, so a new installation and a reset are silent until the user raises the volume.
     var master: Float = 0
 
@@ -136,6 +138,7 @@ struct Settings: Codable, Equatable {
         result.swapped = swapped
         result.stereo = stereo
         result.loopLevel = loopLevel
+        result.loopSnap = loopSnap
         result.master = master
         return result
     }

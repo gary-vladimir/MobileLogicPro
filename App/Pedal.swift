@@ -91,25 +91,25 @@ final class Pedal: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         }
     }
 
-    /// Shows the state of the loop on the four lights of the pedal. `nil` means that the audio is off.
-    func show(_ state: Looper.State?) {
-        let colours = Self.colours(for: state)
+    /// Shows the state of the loop on the four lights of the pedal. `nil` means that the audio is off. `part` is the quarter of the loop that plays, 0 to 3. `on` is false in the dark half of a blink.
+    func show(_ state: Looper.State?, part: Int = 0, on: Bool = true) {
+        let colours = Self.colours(for: state, part: part, on: on)
         guard colours != shown, let peripheral, let lights else { return }
         shown = colours
         peripheral.writeValue(Data(colours), for: lights, type: .withResponse)
     }
 
-    /// Red, green and blue for each of the four lights. With the audio off only light 1 is on, white. An empty loop is white, a recording red, an overdub yellow, a loop that plays green and a stopped loop blue.
-    static func colours(for state: Looper.State?) -> [UInt8] {
-        let colour: [UInt8]
+    /// Red, green and blue for each of the four lights. With the audio off only light 1 is on, white. An empty loop is white, a loop that waits for the first note blinks red, a recording is red and a stopped loop is blue. A loop that plays is green and an overdub is yellow: the light of the quarter of the loop that plays is bright and the other three are dim, so the lights show where the loop is.
+    static func colours(for state: Looper.State?, part: Int, on: Bool) -> [UInt8] {
+        func all(_ colour: [UInt8]) -> [UInt8] { colour + colour + colour + colour }
         switch state {
         case nil: return [16, 16, 16] + [UInt8](repeating: 0, count: 9)
-        case .empty: colour = [16, 16, 16]
-        case .recording: colour = [64, 0, 0]
-        case .overdubbing: colour = [48, 48, 0]
-        case .playing: colour = [0, 64, 0]
-        case .stopped: colour = [0, 0, 64]
+        case .empty: return all([16, 16, 16])
+        case .armed: return all(on ? [64, 0, 0] : [0, 0, 0])
+        case .recording: return all([64, 0, 0])
+        case .stopped: return all([0, 0, 64])
+        case .playing: return (0..<4).flatMap { $0 == part ? [0, 64, 0] : [0, 6, 0] }
+        case .overdubbing: return (0..<4).flatMap { $0 == part ? [56, 56, 0] : [6, 6, 0] }
         }
-        return colour + colour + colour + colour
     }
 }
