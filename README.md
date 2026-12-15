@@ -220,7 +220,7 @@ A Mac that advertises as `Inspire` with the service `AB00` and offers the servic
 
 ### Firmware for the Enya chip
 
-`pedal/firmware` builds firmware for the CH573F in Docker. The image contains the RISC-V compiler of Debian and the software kit of the chip maker, `CH573EVT.ZIP` version 2.6 from wch.cn, which the build checks with a SHA-256 checksum. The kit holds the drivers, the Bluetooth library and examples.
+`pedal/firmware` builds firmware for the CH573F in Docker. The image contains the compiler xPack GNU RISC-V Embedded GCC 8.2.0-3.1 and the software kit of the chip maker, `CH573EVT.ZIP` version 2.6 from wch.cn. The build checks both downloads with SHA-256 checksums. The kit holds the drivers, the Bluetooth library and examples. The chip maker builds the kit with this compiler version. Firmware from a newer compiler (GCC 12 of Debian) installs correctly but does not appear on Bluetooth. The compiler exists only for Intel processors, so Docker on an Apple processor emulates it and prints a platform warning.
 
 ```bash
 docker build -t pedal-firmware pedal/firmware
@@ -230,7 +230,7 @@ docker build -t pedal-firmware pedal/firmware
 docker run --rm -v "$PWD/pedal/firmware:/work" pedal-firmware make
 ```
 
-The result is `pedal/firmware/build/firmware.bin`. At this time the Makefile builds the Bluetooth example of the kit without changes. The example is a peripheral with the name `Simple Peripheral`. It is the first test of the compiler, the installation and the board, and it is not installed on the footswitch yet.
+The result is `pedal/firmware/build/firmware.bin`. At this time the Makefile builds the Bluetooth example of the kit without changes. The example is a peripheral with the name `Simple Peripheral`. It is the first test of the compiler, the installation and the board. The build of the chip maker, which the kit contains as `Peripheral.hex`, works on the footswitch: the Mac sees `Simple Peripheral`. With `make DEFINES=-DDEBUG=1` our build has the same instructions as that file, except in two interrupt handlers. Our build is not verified on the footswitch yet.
 
 ### Capture tool
 

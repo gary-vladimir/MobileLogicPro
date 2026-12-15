@@ -1,10 +1,19 @@
 # Build environment for the firmware of the CH573F chip of the footswitch.
-FROM debian:bookworm-slim
+# The compiler exists only for Intel processors, so the image is an Intel image. Docker on an Apple processor emulates it.
+FROM --platform=linux/amd64 debian:bookworm-slim
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl unzip make \
-    gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf picolibc-riscv64-unknown-elf \
  && rm -rf /var/lib/apt/lists/*
+
+# xPack GNU RISC-V Embedded GCC 8.2.0-3.1 is the compiler that the chip maker builds its kit with.
+# A newer compiler (GCC 12 of Debian) builds firmware that does not start the Bluetooth radio.
+RUN curl -sSL --proto '=https' -o /tmp/gcc.tgz \
+    "https://github.com/xpack-dev-tools/riscv-none-embed-gcc-xpack/releases/download/v8.2.0-3.1/xpack-riscv-none-embed-gcc-8.2.0-3.1-linux-x64.tgz" \
+ && echo "3d40fab50ebad8424ff85748f25d2eaee50f86a5d5222abd7a45a2e490f1e4f5  /tmp/gcc.tgz" | sha256sum -c - \
+ && mkdir -p /opt/gcc && tar -xzf /tmp/gcc.tgz -C /opt/gcc --strip-components=3 \
+ && rm /tmp/gcc.tgz
+ENV PATH=/opt/gcc/bin:$PATH
 
 ENV SDK=/opt/EVT/EXAM
 
@@ -14,7 +23,7 @@ RUN curl -sSL --proto '=https' -o /tmp/evt.zip "https://file.wch.cn/download/fil
  && unzip -q /tmp/evt.zip 'EVT/EXAM/SRC/*' 'EVT/EXAM/BLE/HAL/*' 'EVT/EXAM/BLE/LIB/*' 'EVT/EXAM/BLE/Peripheral/*' -d /opt \
  && rm /tmp/evt.zip
 
-# The kit marks two interrupt handlers for the compiler of the chip maker. The standard marker does the same job with this compiler.
+# The kit marks two interrupt handlers with a name that only the compiler edition of the chip maker knows. The standard marker does the same job.
 RUN sed -i 's/interrupt("WCH-Interrupt-fast")/interrupt/' $SDK/BLE/HAL/RTC.c $SDK/SRC/StdPeriphDriver/CH57x_sys.c
 
 # The kit is written for Windows, where file names ignore capitals. These links give the names that the sources ask for.
