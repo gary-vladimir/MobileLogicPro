@@ -63,6 +63,21 @@ private func mixer(_ instrument: Instrument, preset: Int = 0) -> Mixer {
     #expect(mixer.second.level < 0.001)
 }
 
+@Test func stripThatIsOffDoesNotRunAndAddsNoSound() {
+    let off = Mixer(sampleRate: sampleRate)
+    off.first.enabled = false
+    let output = render(off, input1: sine(440, amplitude: 0.1), input2: nil)
+    #expect(off.first.level == 0)
+    #expect(rms(output.left) == 0)
+
+    let alone = Mixer(sampleRate: sampleRate)
+    let both = Mixer(sampleRate: sampleRate)
+    both.second.enabled = false
+    let expected = render(alone, input1: voiceLike(220), input2: nil)
+    let actual = render(both, input1: voiceLike(220), input2: voiceLike(110))
+    #expect(maxDifference(expected.left, actual.left) == 0)
+}
+
 @Test func swapExchangesTheInputsOfTheStrips() {
     let mixer = Mixer(sampleRate: sampleRate)
     _ = render(mixer, input1: sine(440, amplitude: 0.1), input2: nil)

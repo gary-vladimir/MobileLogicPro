@@ -40,8 +40,8 @@ final class AudioEngine {
     private var engine = AVAudioEngine()
     private var unit: AVAudioUnit?
     private var file: AVAudioFile?
-    /// One file for each input of the interface, with the signal before the channel strips.
-    private var inputFiles: [AVAudioFile] = []
+    /// One file for each input of the interface that is on, with the signal before the channel strips, and the number of the input, 1 to 4.
+    private var inputFiles: [(input: Int, file: AVAudioFile)] = []
     private var configurationObserver: NSObjectProtocol?
     private var starting = false
     private var taps: [Date] = []
@@ -233,6 +233,7 @@ final class AudioEngine {
             strip.instrument = values.kind
             strip.gain = values.gain
             strip.muted = values.muted
+            strip.enabled = values.enabled
             strip.reverbSend = values.reverb
             strip.looped = values.looped
             strip.presetIndex = values.preset
@@ -273,7 +274,9 @@ final class AudioEngine {
         do {
             let file = try makeFile(name, channels: 2)
             let input = engine.inputNode
-            let inputFiles = try (1...Int(input.outputFormat(forBus: 0).channelCount)).map { try makeFile("\(name) input \($0)", channels: 1) }
+            let inputFiles = try (1...Int(input.outputFormat(forBus: 0).channelCount))
+                .filter { settings[strip: settings.strip(ofInput: $0)].enabled }
+                .map { (input: $0, file: try makeFile("\(name) input \($0)", channels: 1)) }
             Self.installTap(on: unit, format: format, file: file)
             Self.installTap(on: input, files: inputFiles)
             self.file = file
@@ -291,8 +294,8 @@ final class AudioEngine {
         engine.inputNode.removeTap(onBus: 0)
         let song = songs.first { settings.matches($0.settings) }?.name
         var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings, strips: strips))]
-        for (index, inputFile) in inputFiles.enumerated() {
-            recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: index + 1)))
+        for (input, inputFile) in inputFiles {
+            recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: input)))
         }
         recordings.forEach { $0.0.close() }
         self.file = nil
@@ -319,16 +322,16 @@ final class AudioEngine {
         }
     }
 
-    /// Writes each channel of the node to its own mono file.
-    private nonisolated static func installTap(on node: AVAudioNode, files: [AVAudioFile]) {
+    /// Writes each input to its own mono file.
+    private nonisolated static func installTap(on node: AVAudioNode, files: [(input: Int, file: AVAudioFile)]) {
         let format = node.outputFormat(forBus: 0)
         guard let mono = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1) else { return }
         node.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
             guard let source = buffer.floatChannelData else { return }
-            for (channel, file) in files.enumerated() {
+            for (input, file) in files {
                 guard let copy = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: buffer.frameLength), let target = copy.floatChannelData else { continue }
                 copy.frameLength = buffer.frameLength
-                target[0].update(from: source[channel], count: Int(buffer.frameLength))
+                target[0].update(from: source[input - 1], count: Int(buffer.frameLength))
                 try? file.write(from: copy)
             }
         }

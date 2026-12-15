@@ -31,14 +31,16 @@ public final class Mixer {
         limiter.set(sampleRate: sampleRate)
     }
 
-    /// Safe on the audio thread: no allocation and no locks. A nil input is silence. The third and the fourth channel strip run only when their input is not nil, so an interface with two inputs needs no processing for them.
+    /// Safe on the audio thread: no allocation and no locks. A nil input is silence. A channel strip runs only when its input is not nil and the strip is enabled, so an input that is missing or off needs no processing.
     public func process(input1: UnsafePointer<Float>?, input2: UnsafePointer<Float>?, input3: UnsafePointer<Float>? = nil, input4: UnsafePointer<Float>? = nil, left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>, count: Int) {
-        let firstIn = swapped ? input2 : input1
-        let secondIn = swapped ? input1 : input2
+        let firstIn = first.enabled ? (swapped ? input2 : input1) : nil
+        let secondIn = second.enabled ? (swapped ? input1 : input2) : nil
+        let input3 = third.enabled ? input3 : nil
+        let input4 = fourth.enabled ? input4 : nil
         looper.handlePresses()
         for i in 0..<count {
-            let a = first.process(firstIn?[i] ?? 0)
-            let b = second.process(secondIn?[i] ?? 0)
+            let a = firstIn.map { first.process($0[i]) } ?? 0
+            let b = secondIn.map { second.process($0[i]) } ?? 0
             var signal = a + b
             var send = a * first.reverbSend + b * second.reverbSend
             var loopSignal = (first.looped ? a : 0) + (second.looped ? b : 0)

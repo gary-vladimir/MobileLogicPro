@@ -18,7 +18,7 @@ enum RecordingVideo {
             title = song ?? "Recording"
             self.date = date
             symbol = "music.note"
-            lines = [Self.keyLine(settings)] + (0..<strips).map { Self.line(settings[strip: $0], input: settings.input(ofStrip: $0)) }
+            lines = [Self.keyLine(settings)] + (0..<strips).filter { settings[strip: $0].enabled }.map { Self.line(settings[strip: $0], input: settings.input(ofStrip: $0)) }
         }
 
         /// Card of the signal of one input of the interface before the channel strip. `input` is 1 to 4.

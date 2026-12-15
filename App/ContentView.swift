@@ -289,7 +289,7 @@ private struct LoopCard: View {
             SectionLabel("Inputs in the loop")
             // Two switches in a row, so four inputs give two rows.
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
-                ForEach(0..<audio.strips, id: \.self) { index in
+                ForEach((0..<audio.strips).filter { audio.settings[strip: $0].enabled }, id: \.self) { index in
                     Chip(title: audio.settings[strip: index].kind.name, on: $audio.settings[strip: index].looped).tint(Theme.tints[index])
                 }
             }
@@ -341,7 +341,7 @@ private struct LoopCard: View {
     }
 }
 
-/// One channel strip: the input number, a menu for the instrument, a mute button, a level meter, and the presets and effects of the instrument.
+/// One channel strip: the input number, a menu for the instrument, an off button, a mute button, a level meter, and the presets and effects of the instrument. An input that is off shows only the first row.
 private struct StripCard: View {
     @Binding var strip: Settings.Strip
     @Binding var tempo: Float
@@ -372,35 +372,48 @@ private struct StripCard: View {
                     .fixedSize()
                 }
                 Spacer(minLength: 0)
-                // The style is inside the label, so the full shape reacts to a tap, not only the text.
-                Button { strip.muted.toggle() } label: {
-                    Text(strip.muted ? "Muted" : "Mute")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(strip.muted ? .black : .white)
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(strip.muted ? Color.red : Theme.fill, in: Capsule())
+                capsule(strip.enabled ? "Off" : "Turn on", color: strip.enabled ? nil : tint) { strip.enabled.toggle() }
+                    .accessibilityLabel(strip.enabled ? "Turn off input \(input)" : "Turn on input \(input)")
+                if strip.enabled {
+                    capsule(strip.muted ? "Muted" : "Mute", color: strip.muted ? .red : nil) { strip.muted.toggle() }
                 }
             }
-            Meter(level: { channel?.level ?? 0 })
-            Picker("Preset", selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
-                ForEach(instrument.presets.indices, id: \.self) { Text(instrument.presets[$0].name).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            SliderRow(title: "Level", label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
-            SliderRow(title: "Reverb", label: percentLabel(strip.reverb), value: $strip.reverb, range: 0...1)
-            if instrument.hasBody {
-                SectionLabel("Microphone sound")
-                Chip(title: "Body", on: $strip.body.on)
-                if strip.body.on {
-                    SliderRow(title: "Body", label: percentLabel(strip.body.amount), value: $strip.body.amount, range: 0...1)
-                }
-            }
-            if instrument.hasPitch { PitchControls(strip: $strip, corrector: channel?.corrector) }
-            EffectControls(strip: $strip, tempo: $tempo)
+            if strip.enabled { controls }
         }
         .card()
         .tint(tint)
+    }
+
+    @ViewBuilder private var controls: some View {
+        let instrument = strip.kind
+        Meter(level: { channel?.level ?? 0 })
+        Picker("Preset", selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
+            ForEach(instrument.presets.indices, id: \.self) { Text(instrument.presets[$0].name).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        SliderRow(title: "Level", label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
+        SliderRow(title: "Reverb", label: percentLabel(strip.reverb), value: $strip.reverb, range: 0...1)
+        if instrument.hasBody {
+            SectionLabel("Microphone sound")
+            Chip(title: "Body", on: $strip.body.on)
+            if strip.body.on {
+                SliderRow(title: "Body", label: percentLabel(strip.body.amount), value: $strip.body.amount, range: 0...1)
+            }
+        }
+        if instrument.hasPitch { PitchControls(strip: $strip, corrector: channel?.corrector) }
+        EffectControls(strip: $strip, tempo: $tempo)
+    }
+
+    /// The style is inside the label, so the full shape reacts to a tap, not only the text.
+    private func capsule(_ title: String, color: Color?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(color == nil ? .white : .black)
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .background(color ?? Theme.fill, in: Capsule())
+        }
     }
 }
 

@@ -10,6 +10,8 @@ public final class ChannelStrip {
     /// Linear gain, 1 is unity.
     public var gain: Float = 1
     public var muted = false
+    /// false turns the strip off: the mixer does not run it, so it adds no sound and needs no processing time.
+    public var enabled = true
     /// Amount of this strip sent to the reverb, 0 to 1.
     public var reverbSend: Float = 0.25
     /// false keeps this strip out of the loop: the loop does not record it.

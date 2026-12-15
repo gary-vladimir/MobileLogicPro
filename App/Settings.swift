@@ -19,6 +19,8 @@ struct Settings: Codable, Equatable {
         /// Linear gain, 1 is unity.
         var gain: Float = 1
         var muted = false
+        /// false turns the input off: the app does not process it, does not record it and hides its controls.
+        var enabled = true
         var reverb: Float = 0.25
         /// false keeps the channel strip out of the loop.
         var looped = true
@@ -52,13 +54,14 @@ struct Settings: Codable, Equatable {
             if amount > 0 { drive.amount = amount }
         }
 
-        /// A song does not change what is connected to an input: the instrument, its preset, its body setting, its level, the mute switch and the loop switch.
+        /// A song does not change what is connected to an input: the instrument, its preset, its body setting, its level, the mute switch, the off switch and the loop switch.
         fileprivate mutating func keepSetup(of other: Strip) {
             instrument = other.instrument
             preset = other.preset
             body = other.body
             gain = other.gain
             muted = other.muted
+            enabled = other.enabled
             looped = other.looped
         }
     }
