@@ -212,6 +212,10 @@ AA 55 00 0B 20 0C NN 02 00 00 00 00 00 00 00 CS
 
 A Mac that advertises as `Inspire` with the service `AB00` and offers the service `AB11` gets no connection from the footswitch.
 
+### Programming tool
+
+`wchisp` installs firmware on the chip of the footswitch. It runs on the Mac, because it needs the USB port, which Docker on a Mac cannot reach. Version 0.3.0 lists the CH573F as tested, and it connects over USB or over a serial port. To install it, download `wchisp-v0.3.0-macos-arm64.tar.gz` from the releases of the GitHub project `ch32-rs/wchisp`, and copy the program `wchisp` from the archive to `~/.local/bin`. The SHA-256 checksum of the archive is `a17dd422f7697bfe35c7c837c16bf99a7193300bcdc276c1253332b3a023e936`. The commands `wchisp probe` and `wchisp info` only read the chip. The commands `flash`, `erase`, `config` and `eeprom` change the chip.
+
 ### Capture tool
 
 `tools/pedal_capture.swift` connects to one Bluetooth Low Energy device, lists its services and characteristics, and prints each value that the device sends. It also reads each readable characteristic two times per second and prints the changes. The argument is the name of the device or the start of its identifier. Without an argument the tool lists the connectable devices and connects to the one with the strongest signal that is not an Apple device.
