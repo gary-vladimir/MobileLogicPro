@@ -1,17 +1,17 @@
 # MobileLogicPro
 
-A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes the two or four inputs of a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix.
+A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. The app takes the two or four inputs of a USB audio interface, each one a voice, an acoustic guitar, an electric guitar or a piano. It adds effects in real time, sends the mix to a speaker, can repeat a part that you play as a loop, and can record the mix. A Bluetooth foot pedal with four buttons controls the loop.
 
 ## Screen
 
 <p>
-<img src="docs/stage-top.png" width="250" alt="Top of the screen while audio runs and a recording is in progress: the top bar, the songs and the channel strip of a voice">
-<img src="docs/stage-effects.png" width="250" alt="Channel strip of a guitar with Drive and Delay on, and the Key and tempo card">
-<img src="docs/stage-bottom.png" width="250" alt="End of the scroll area while audio is off: Key and tempo with the key Eb major, Output and Reset all settings">
-<img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.7 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level and the inputs in the loop">
+<img src="docs/stage-top.png" width="250" alt="Top of the screen while audio runs and a recording is in progress: the top bar, the songs, the Loop card while the loop waits for the first note, and the start of the channel strip of a voice">
+<img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.2 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level, Snap to notes and the inputs in the loop">
+<img src="docs/stage-effects.png" width="250" alt="Channel strip of an acoustic guitar with Body, Drive and Delay on">
+<img src="docs/stage-bottom.png" width="250" alt="End of the scroll area while audio is off: Key and tempo with the key A minor, Output and Reset all settings">
 </p>
 
-The pictures come from a simulator. In the first two pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. The second picture is from an earlier version of the app. It does not show the Body switch of the Acoustic guitar, which is between Reverb and Effects, and its Key and tempo card does not have the Scale menu. The first three pictures are from versions without the Loop card, which is between the songs and the first channel strip. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop. No picture shows the load in the top bar or the pedal icon of the Loop card.
+The pictures come from a simulator. In the first three pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. A simulator has no Bluetooth, so the pedal icon next to the word Loop is gray. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop.
 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
@@ -28,6 +28,8 @@ The app works with the Behringer UMC202HD, which has two inputs, and with the Be
 3. Connect the main output (MAIN OUT) of the interface to the Alto TS410 speaker. The app sends the mix to outputs 1 and 2 of the interface.
 4. Connect the USB port of the interface to the USB-C port of the iPhone.
 5. Stop the interface from sending the unprocessed inputs to the speaker. On the UMC202HD, turn off the DIRECT MONITOR button. The UMC404HD has no such button: turn its MIX knob fully to the playback side (PB).
+
+The loop works without more hardware. To control it with a foot, use the pedal (see Pedal). The pedal connects to the iPhone by Bluetooth and needs no cable.
 
 The UMC202HD takes its power from the iPhone. If it does not start, or stops when +48 V is on, connect it through a powered USB-C hub. The UMC404HD has a power adapter. Connect the adapter to a wall socket, so the UMC404HD does not need power from the iPhone.
 
@@ -101,7 +103,8 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 - Loop: a recording that the app repeats without a pause. The first recording sets the length of the loop.
 - Layer: one recording in the loop. The first recording is layer 1.
 - Overdub: a recording while the loop plays. It adds one layer to the loop.
-- Pedal: a Bluetooth foot pedal with four buttons (see Pedal).
+- Snap to notes: moves the start and the end of a loop recording to the notes next to the presses (see Snap to notes).
+- Pedal: a Bluetooth foot pedal with four buttons and four lights. Its buttons control the loop and its lights show the state of the loop (see Pedal).
 - Audio unit: an audio processing component that iOS runs on the real-time audio thread.
 
 ## Use
@@ -174,84 +177,43 @@ A simulation with 5 minutes of recorded guitar shows the effect. The simulation 
 
 ## Pedal
 
-The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons that Enya sells for the Inspire guitar, with new firmware. An iPhone app cannot read the original footswitch (see Enya footswitch). So the chip of the footswitch has our own firmware, which offers the Bluetooth service that the app reads (see Firmware for the Enya chip). The footswitch keeps its buttons, battery, charger and power button, and no part is added. The installation erased the Enya firmware and cannot be undone, so the footswitch does not work with the guitar. This is verified on the iPhone: the app connects to the footswitch, the icon in the Loop card turns green, and with the audio on the four buttons control the loop. A Seeed XIAO nRF52840 board with the firmware `pedal/code.py` is a second pedal with the same service (see Firmware).
+The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons and four lights that Enya sells for the Inspire guitar. An iPhone app cannot read the footswitch with the firmware of Enya (see Enya firmware). So the chip of the footswitch has our own firmware. The footswitch keeps its buttons, lights, battery, charger and power button, and no part is added. The installation erased the firmware of Enya and cannot be undone, so the footswitch does not work with the guitar.
+
+### Use the pedal
+
+1. Press the power button of the pedal for about 1 second. Light 1 turns blue.
+2. Open the app. The app searches for the pedal and connects. The icon next to the word Loop turns green. No setting is needed. At the first start the iPhone asks for Bluetooth access. Press Allow. To change the answer later, open Settings > Privacy & Security > Bluetooth.
+3. Start audio. Each button of the pedal now does the same as the button with its number in the Loop card (see Loop).
+4. To switch the pedal off, hold the power button for 1.5 seconds. The lights go dark, and the pedal goes off when you release the button.
+
+When the pedal goes off, the app connects again when the pedal comes back. The pedal switches itself off after 10 minutes without a connected app, so a pedal that stays on does not empty its battery. The USB-C port of the pedal charges the battery.
+
+### Lights
+
+The app sends the colours of the four lights to the pedal when the state of the loop changes. Light 1 is the light of button 1.
+
+| State | Lights |
+|---|---|
+| No app connected | light 1 blue |
+| Audio off | light 1 white |
+| Empty loop | all white |
+| Loop waits for the first note | all red, blinking |
+| Recording | all red |
+| Overdub | yellow: one bright, three dim |
+| Loop plays | green: one bright, three dim |
+| Loop stopped | all blue |
+| Power button down for 1.5 seconds | all dark |
+
+While the loop plays or records an overdub, the bright light shows the quarter of the loop that plays: light 1 in the first quarter, then light 2, light 3 and light 4. So the lights show where the loop is and when it starts again.
 
 ### Firmware
 
-`pedal/code.py` is the firmware for the Seeed XIAO nRF52840 with CircuitPython 10. The pedal is a Bluetooth Low Energy peripheral (the side that advertises and waits for a connection) with the name `Loop Pedal`. It offers the service `F0A68958-AE3F-473D-B2F9-6DF09E5867B3` with one characteristic, `F208F8FD-B08B-4C5B-BFEA-BB5F9EA2490E` (read and notify), that holds one byte. Bit 0 is 1 while button 1 is down, bit 1 is for button 2, bit 2 for button 3 and bit 3 for button 4. The pedal notifies each change of the byte, so the other side receives the press and the release of each button. Buttons 1 to 4 connect the pins `D0` to `D3` to `GND`. After a change the firmware ignores the same button for 20 ms, because the contact of a button bounces.
+`pedal/firmware/pedal` is the firmware of the pedal. The pedal is a Bluetooth Low Energy peripheral (the side that advertises and waits for a connection) with the name `Loop Pedal`. It offers the service `F0A68958-AE3F-473D-B2F9-6DF09E5867B3` with two characteristics:
 
-The app searches for the service of the pedal when it starts, connects, and calls the loop button of each pedal button that goes down. No setting is needed. When the pedal goes off, the app connects again when the pedal comes back. At the first start the iPhone asks for Bluetooth access. Press Allow. To change the answer later, open Settings > Privacy & Security > Bluetooth.
+- `F208F8FD-B08B-4C5B-BFEA-BB5F9EA2490E` (read and notify) holds one byte. Bit 0 is 1 while button 1 is down, bit 1 is for button 2, bit 2 for button 3 and bit 3 for button 4. The pedal notifies each change of the byte, so the app receives the press and the release of each button. The firmware reads the buttons every 5 ms. After a change it ignores the same button for 20 ms, because the contact of a button bounces.
+- `A5455726-2343-4D75-8F31-043EE400870C` (write) takes 12 bytes: the red, green and blue level of each of the four lights, light 1 first.
 
-To install the firmware:
-
-1. Connect the board to the Mac by USB and press its `RST` button two times quickly. The drive `XIAO-SENSE` appears.
-2. Download the CircuitPython 10 file for the board `Seeed_XIAO_nRF52840_Sense` from circuitpython.org. This build also runs on the board without sensors. Copy the file to the drive with `cp -X`. The command reports an input/output error, because the board restarts at the end of the copy. The drive returns with the name `CIRCUITPY`.
-3. Download the Adafruit CircuitPython BLE library for CircuitPython 10 from its GitHub releases. Copy its folder `lib/adafruit_ble` to `CIRCUITPY/lib`.
-4. Copy `pedal/code.py` to `CIRCUITPY/code.py`. The board restarts with the new firmware.
-
-For a later change of the firmware, connect the board and do only step 4.
-
-### Enya footswitch
-
-- The footswitch is a peripheral. Its name is `Enya_SONIC_FSB`. Its chip is a WCH CH573F, a Bluetooth microcontroller. The USB-C port only charges the battery, through an IP5306 power chip.
-- Its advertisement has no name and no data, and macOS reports it as not connectable. A connection from the Mac works. This is tested only in pairing mode.
-- A slow fade of the lights means that the footswitch searches for its guitar. To start pairing mode, hold buttons 2 and 3 together. The lights then blink fast.
-- The board has a row of holes with the labels `RX`, `TX`, `TIO`, `TCK` and `GND`, and two pairs of holes with the labels `RST` and `BOOT`. The maker of the chip documents these connections for the installation of new firmware.
-- To start the programming mode of the chip, join the two `BOOT` holes with a wire and then switch the footswitch on. The four lights stay dark, because the Enya firmware does not start. In this mode the chip appears on the Mac over the USB-C port as the USB device with vendor `0x4348` and product `0x55E0`. At the first connection macOS asks to allow the accessory. Press Allow. The chip stays on USB for about 10 seconds. If no programming tool talks to it in that time, it leaves USB and the lights start to blink. So the firmware goes through the USB-C port, and the holes `RX`, `TX` and `GND` are not needed.
-- `wchisp info` reads the chip in that mode: type CH573, 448 KiB of code memory, 32 KiB of data memory, loader version 02.90. The settings of the chip show that the reset pin is off, the debug connection (`TIO`, `TCK`) is off, and the firmware cannot be read out. So a copy of the Enya firmware is not possible.
-- A wire that joins the two `RST` holes does not stop the lights. This is tested one time. A probable cause is that the reset function of that pin is off, which is the default of this chip family.
-- Each button has a 5.1 kilohm resistor and a capacitor next to it.
-- Each of the four lights is an RGB light of about 2 mm with a driver chip inside its package. The lights and the copper lines around them are too small for work with a hand soldering iron.
-- It offers one service, `FFEA`, with one characteristic, `FFEB` (read and write, 200 bytes, all zero). It has no characteristic that notifies.
-- It sends one message when a button goes down and one message when the button goes up:
-
-```
-AA 55 00 07 24 11 MM 00 T2 T1 T0 CS
-```
-
-`MM` is the button: `01`, `02`, `04` and `08` for buttons 1 to 4, and `00` for a release. `T2 T1 T0` is the time since the footswitch started, in milliseconds. `CS` is a checksum: the sum of all bytes after `AA 55`, the checksum included, ends in `FF`.
-
-The footswitch sends these messages as notifications with the attribute handle 0. A handle is the number of a value in the table that a Bluetooth device offers, and 0 is not a valid handle. macOS drops these notifications before a program receives them, and iOS uses the same Bluetooth software. Only the system log of the Mac shows them:
-
-```bash
-/usr/bin/log show --last 5m --info --debug --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Unable to find parent service"'
-```
-
-### Enya Inspire guitar
-
-- The guitar advertises with the name `Inspire` and the service `AB00`. It is the central (the side that connects) for the footswitch and a peripheral for an app, both at the same time.
-- It offers the service `AB11` with the characteristics `AB12` (write) and `AB13` (notify).
-- It sends one message on `AB13` for each press of a footswitch button, also when the same button is pressed again:
-
-```
-AA 55 00 0B 20 0C NN 02 00 00 00 00 00 00 00 CS
-```
-
-`NN` is `01`, `02`, `03` and `00` for buttons 1 to 4. The checksum follows the same rule. An app can read the footswitch this way, but the guitar must be on and each press changes the effect of the guitar.
-
-A Mac that advertises as `Inspire` with the service `AB00` and offers the service `AB11` gets no connection from the footswitch.
-
-### Programming tool
-
-`wchisp` installs firmware on the chip of the footswitch. It runs on the Mac, because it needs the USB port, which Docker on a Mac cannot reach. Version 0.3.0 lists the CH573F as tested, and it connects over USB or over a serial port. To install it, download `wchisp-v0.3.0-macos-arm64.tar.gz` from the releases of the GitHub project `ch32-rs/wchisp`, and copy the program `wchisp` from the archive to `~/.local/bin`. The SHA-256 checksum of the archive is `a17dd422f7697bfe35c7c837c16bf99a7193300bcdc276c1253332b3a023e936`. The commands `wchisp probe` and `wchisp info` only read the chip. The commands `flash`, `erase`, `config` and `eeprom` change the chip.
-
-### Firmware for the Enya chip
-
-`pedal/firmware` builds firmware for the CH573F in Docker. The image contains the compiler xPack GNU RISC-V Embedded GCC 8.2.0-3.1 and the software kit of the chip maker, `CH573EVT.ZIP` version 2.6 from wch.cn. The build checks both downloads with SHA-256 checksums. The kit holds the drivers, the Bluetooth library and examples. The chip maker builds the kit with this compiler version. The compiler exists only for Intel processors, so Docker on an Apple processor emulates it and prints a platform warning.
-
-```bash
-docker build -t pedal-firmware pedal/firmware
-```
-
-```bash
-docker run --rm -v "$PWD/pedal/firmware:/work" pedal-firmware make
-```
-
-The result is `pedal/firmware/build/firmware.bin`. At this time the Makefile builds the Bluetooth example of the kit without changes. The example is a peripheral with the name `Simple Peripheral`. It is the first test of the compiler, the installation and the board. The build of the chip maker, which the kit contains as `Peripheral.hex`, works on the footswitch: the Mac sees `Simple Peripheral`. With `make DEFINES=-DDEBUG=1` our build has the same Bluetooth instructions as that file, and it also works on the footswitch.
-
-The footswitch has no power switch that stays in a position. Its power control is a push button that springs back. After a press the board gives power for about 10 seconds. In that time the firmware must keep the power on, as the Enya firmware did. The example does not do that, so it sends its Bluetooth signal for about 6 seconds after an installation and then the board switches off. While the power button is down, the board also stays on.
-
-The pins of the chip on this board are measured with test firmware:
+The firmware uses these pins of the chip. They are measured with test firmware.
 
 | Function | Pin | Level |
 |---|---|---|
@@ -263,38 +225,99 @@ The pins of the chip on this board are measured with test firmware:
 | Button 4 | `PB13` | low while the button is down |
 | Lights | `PA11` | data line of the four lights, light 1 first |
 
-The four lights use the WS2812 protocol: one data line carries three bytes for each light. Light 1 is the light of button 1. The board pulls `PA15` low. Its use is not known, and the lights work without it. `pedal/firmware/lights` is the test firmware that found the pin of the lights (`make APP=lights OUT=build/lights`).
+Build the firmware in Docker from the repository root:
 
-`pedal/firmware/pins` is the test firmware that found these pins (`make APP=pins OUT=build/pins`). It keeps the power on for 2 minutes and reports the level of every pin in its advertisement, with the name `Pedal Pins`.
+```bash
+docker build -t pedal-firmware pedal/firmware
+```
 
-`pedal/firmware/pedal` is the firmware of the pedal (`make APP=pedal OUT=build/pedal`). It offers the same service as the firmware for the XIAO board (see Firmware), so the app needs no change. It keeps the power on with `PA12`. To switch the pedal off, hold the power button for 1.5 seconds and release it. On the footswitch it is verified with the Mac: the capture tool connects to `Loop Pedal`, finds the service and receives the press and the release of each of the four buttons. With the iPhone app the four buttons control the loop. Without the wire in the `BOOT` holes and without the USB-C cable, a short press of the power button starts the pedal on its battery and the app connects again. A press of 1.5 seconds switches the pedal off and the app shows the pedal as not connected.
+```bash
+docker run --rm -v "$PWD/pedal/firmware:/work" pedal-firmware make
+```
 
-The firmware has a second characteristic for the lights, `A5455726-2343-4D75-8F31-043EE400870C` (write). It takes 12 bytes: the red, green and blue level of each of the four lights, light 1 first. While no app is connected, light 1 is blue. The app writes the characteristic when the state of the loop changes:
+The result is `pedal/firmware/build/firmware.bin`. The image contains the compiler xPack GNU RISC-V Embedded GCC 8.2.0-3.1 and the software kit of the chip maker, `CH573EVT.ZIP` version 2.6 from wch.cn. The build checks both downloads with SHA-256 checksums. The kit holds the drivers, the Bluetooth library and examples, and the chip maker builds it with this compiler version. The compiler exists only for Intel processors, so Docker on an Apple processor emulates it and prints a platform warning.
 
-| State | Lights |
-|---|---|
-| Audio off | light 1 white |
-| Empty loop | all white |
-| Loop waits for the first note | all red, blinking |
-| Recording | all red |
-| Overdub | yellow: one bright, three dim |
-| Loop plays | green: one bright, three dim |
-| Loop stopped | all blue |
+To install the firmware on the footswitch:
 
-While the loop plays or records an overdub, the bright light shows the quarter of the loop that plays: light 1 in the first quarter, then light 2, light 3 and light 4. So the lights show where the loop is and when it starts again.
+1. Install the programming tool (see Programming tool).
+2. Open the case of the footswitch. Join the two holes with the label `BOOT` with a wire.
+3. Connect the USB-C port of the footswitch to the Mac.
+4. Press the power button of the footswitch and hold it. The first time, macOS asks to allow the accessory. Press Allow.
+5. While the button is down, run the command below. Hold the button until the tool reports `Verify OK`, which takes about 5 seconds. With a short press the board can lose power before the end of the installation.
+6. Remove the wire. With the wire in the holes, each start of the pedal takes 10 seconds longer, and the power button must stay down for that time.
 
-When the power button is down for 1.5 seconds, the lights go dark to show that the pedal goes off. The colours of the states and the dark lights at power off are verified on the footswitch with the iPhone app. The blinking lights and the bright light that moves are not verified on the footswitch yet.
+```bash
+~/.local/bin/wchisp flash pedal/firmware/build/firmware.bin
+```
 
-The pedal switches itself off after 10 minutes without a connected app, so a pedal that stays on does not empty its battery. This is measured: the Bluetooth signal of the pedal stopped 10 minutes after the start of the firmware.
+The folder has two more programs, which found the pins of the board. `make APP=pins OUT=build/pins` builds firmware that keeps the power on for 2 minutes and reports the level of every pin in its advertisement, with the name `Pedal Pins`. `make APP=lights OUT=build/lights` builds firmware that sends a different pattern to the lights on each free pin, so the pattern that the lights show is the pin of the lights. `make APP=/opt/EVT/EXAM/BLE/Peripheral DEFINES=-DDEBUG=1` builds the Bluetooth example of the kit. Its result has the same Bluetooth instructions as the file `Peripheral.hex` that the kit contains, which checks the compiler.
 
-To install a firmware file, join the `BOOT` holes, connect the USB-C port to the Mac, press the power button and hold it. While the button is down, run `wchisp flash` with the file. Hold the button until the tool reports `Verify OK`, which takes about 5 seconds. With a short press the board can lose power before the end of the installation.
+### Programming tool
+
+`wchisp` installs firmware on the chip of the footswitch. It runs on the Mac, because it needs the USB port, which Docker on a Mac cannot reach. Version 0.3.0 lists the CH573F as tested, and it connects over USB or over a serial port. To install it, download `wchisp-v0.3.0-macos-arm64.tar.gz` from the releases of the GitHub project `ch32-rs/wchisp`, and copy the program `wchisp` from the archive to `~/.local/bin`. The SHA-256 checksum of the archive is `a17dd422f7697bfe35c7c837c16bf99a7193300bcdc276c1253332b3a023e936`. The commands `wchisp probe` and `wchisp info` only read the chip. The commands `flash`, `erase`, `config` and `eeprom` change the chip.
+
+### Board of the footswitch
+
+- The chip is a WCH CH573F, a Bluetooth microcontroller. An IP5306 power chip charges the battery from the USB-C port.
+- The power control is a push button that springs back. After a press the board gives power for about 10 seconds. In that time the firmware must set `PA12` high to keep the power on. While the button is down, the board also stays on.
+- The board has a row of holes with the labels `RX`, `TX`, `TIO`, `TCK` and `GND`, and two pairs of holes with the labels `RST` and `BOOT`. The maker of the chip documents these connections for the installation of new firmware.
+- With a wire that joins the two `BOOT` holes, the chip starts in its programming mode. In this mode the chip appears on the Mac over the USB-C port as the USB device with vendor `0x4348` and product `0x55E0`, for about 10 seconds. If no programming tool talks to it in that time, the firmware starts. So new firmware goes through the USB-C port, and the holes `RX`, `TX` and `GND` are not needed.
+- `wchisp info` reads the chip in that mode: type CH573, 448 KiB of code memory, 32 KiB of data memory, loader version 02.90. The settings of the chip show that the reset pin is off, the debug connection (`TIO`, `TCK`) is off, and the firmware cannot be read out. So a copy of the firmware of Enya was not possible.
+- A wire that joins the two `RST` holes does not restart the chip, because the reset pin is off.
+- Each button has a 5.1 kilohm resistor and a capacitor next to it.
+- Each of the four lights is an RGB light of about 2 mm with a driver chip inside its package. The lights use the WS2812 protocol: one data line carries three bytes for each light. The lights and the copper lines around them are too small for work with a hand soldering iron.
+- The board pulls the pin `PA15` low. Its use is not known, and nothing needs it.
+
+### Enya firmware
+
+The footswitch had this firmware until our firmware replaced it. This section records why an iPhone app could not use it.
+
+- The footswitch was a peripheral with the name `Enya_SONIC_FSB`. Its advertisement had no name and no data, and macOS reported it as not connectable. A connection from the Mac worked. This was tested only in pairing mode.
+- A slow fade of the lights meant that the footswitch searched for its guitar. Buttons 2 and 3 together started pairing mode, and the lights then blinked fast.
+- It offered one service, `FFEA`, with one characteristic, `FFEB` (read and write, 200 bytes, all zero). It had no characteristic that notifies.
+- It sent one message when a button went down and one message when the button went up:
+
+```
+AA 55 00 07 24 11 MM 00 T2 T1 T0 CS
+```
+
+`MM` is the button: `01`, `02`, `04` and `08` for buttons 1 to 4, and `00` for a release. `T2 T1 T0` is the time since the footswitch started, in milliseconds. `CS` is a checksum: the sum of all bytes after `AA 55`, the checksum included, ends in `FF`.
+
+The footswitch sent these messages as notifications with the attribute handle 0. A handle is the number of a value in the table that a Bluetooth device offers, and 0 is not a valid handle. macOS drops these notifications before a program receives them, and iOS uses the same Bluetooth software. Only the system log of the Mac shows them:
+
+```bash
+/usr/bin/log show --last 5m --info --debug --predicate 'process == "bluetoothd" AND eventMessage CONTAINS "Unable to find parent service"'
+```
+
+The Enya Inspire guitar receives these messages and offers them to an app:
+
+- The guitar advertises with the name `Inspire` and the service `AB00`. It is the central (the side that connects) for the footswitch and a peripheral for an app, both at the same time.
+- It offers the service `AB11` with the characteristics `AB12` (write) and `AB13` (notify).
+- It sends one message on `AB13` for each press of a footswitch button, also when the same button is pressed again:
+
+```
+AA 55 00 0B 20 0C NN 02 00 00 00 00 00 00 00 CS
+```
+
+`NN` is `01`, `02`, `03` and `00` for buttons 1 to 4. The checksum follows the same rule. An app could read the footswitch this way, but the guitar had to be on and each press changed the effect of the guitar. A Mac that advertised as `Inspire` with the service `AB00` and offered the service `AB11` got no connection from the footswitch.
+
+### Second pedal
+
+A Seeed XIAO nRF52840 board with the firmware `pedal/code.py` and CircuitPython 10 is a second pedal. It has the same name, the same service and the characteristic of the buttons, so the app connects to it in the same way. It has no lights. Buttons 1 to 4 connect the pins `D0` to `D3` to `GND`. To install the firmware:
+
+1. Connect the board to the Mac by USB and press its `RST` button two times quickly. The drive `XIAO-SENSE` appears.
+2. Download the CircuitPython 10 file for the board `Seeed_XIAO_nRF52840_Sense` from circuitpython.org. This build also runs on the board without sensors. Copy the file to the drive with `cp -X`. The command reports an input/output error, because the board restarts at the end of the copy. The drive returns with the name `CIRCUITPY`.
+3. Download the Adafruit CircuitPython BLE library for CircuitPython 10 from its GitHub releases. Copy its folder `lib/adafruit_ble` to `CIRCUITPY/lib`.
+4. Copy `pedal/code.py` to `CIRCUITPY/code.py`. The board restarts with the new firmware.
+
+For a later change of the firmware, connect the board and do only step 4.
 
 ### Capture tool
 
 `tools/pedal_capture.swift` connects to one Bluetooth Low Energy device, lists its services and characteristics, and prints each value that the device sends. It also reads each readable characteristic two times per second and prints the changes. The argument is the name of the device or the start of its identifier. Without an argument the tool lists the connectable devices and connects to the one with the strongest signal that is not an Apple device.
 
 ```bash
-swift tools/pedal_capture.swift Inspire
+swift tools/pedal_capture.swift "Loop Pedal"
 ```
 
 The tool runs on the Mac and not in Docker, because Docker on a Mac has no access to Bluetooth. Start it from a terminal program that has the Bluetooth permission of macOS.
@@ -320,6 +343,13 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - If the name that iOS reports does not contain "UMC", the app asks about an unknown device one time per app start.
 - The name PB for the playback side of the MIX knob comes from the manual.
 
+### Not verified with the pedal
+
+- The time that the battery of the pedal lasts with our firmware is not measured. The firmware does not use the sleep mode of the chip, so the battery lasts a shorter time than with the firmware of Enya.
+- Charging of the battery is not measured. The charge light next to the USB-C port reacts to a cable, and the firmware does not touch the charger.
+- The red lights that blink and the bright light that moves with the loop are not checked on the pedal.
+- Snap to notes is checked by ear with the pedal and measured only in a simulation (see Snap to notes). Steady strumming is the least tested kind of playing.
+
 ### Known limits
 
 - The app cannot read the knobs of the interface. Example: with the MIX knob of the UMC404HD in the middle, the speaker plays each voice two times, one time without pitch correction. To check, set Volume to 0 and sing: the speaker must be silent.
@@ -327,6 +357,8 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - Four channel strips need two times the processing of two. On a Mac with an M1 Max processor, a voice with every effect needs 0.9 % of one processor core, and an acoustic guitar with every effect 1.3 %. So four inputs need about 5 % (see Processing speed). The speed is not measured on the iPhone, but the top bar shows the load there. If the load comes close to 100 %, or the sound has gaps or crackles, turn off Body on one channel strip.
 - Swap inputs exchanges input 1 and input 2 only. Example: when the cables of input 3 and input 4 are connected the other way around, exchange the cables, or select the other instrument on each of the two channel strips.
 - All inputs share one key, one scale, one tempo, one reverb and one loop. Example: two singers cannot have pitch correction in two different keys.
+- The pedal connects only while the app is open. The pedal has one connection, so one iPhone uses it at a time.
+- A change of the firmware of the pedal needs the open case and a wire (see Firmware).
 - A layer of the loop holds all inputs in the loop as one sound. Example: after you record a voice and a guitar in one layer, Undo removes both.
 - A song sets the effects of all four channel strips, also of the hidden ones. Example: with the UMC404HD you turn on Chorus on the third channel strip. Later, with the UMC202HD, you press a song that was saved without this Chorus. The song turns it off, and the screen does not show the change.
 - A song that an older version of the app saved has no effects on the third and the fourth channel strip. To add them, set the effects, press and hold the song, and save the current settings to it.
@@ -336,13 +368,13 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 
 ## Layout
 
-- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal.
-- `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker.
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, reads its buttons and sets its lights.
+- `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker. `Looper.swift` is the loop, and `NoteDetector.swift` finds the starts of notes for Snap to notes.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
 - `tools/body_filter.py`: makes the Body filter (see Body filter).
-- `pedal/code.py`: the firmware of the pedal for the XIAO board (see Pedal).
-- `pedal/firmware`: the build of the firmware for the chip of the footswitch (see Firmware for the Enya chip).
+- `pedal/firmware`: the firmware of the pedal and its build in Docker (see Firmware). `pedal/` is the firmware, and `pins/` and `lights/` are the test programs that found the pins of the board.
+- `pedal/code.py`: the firmware of the second pedal (see Second pedal).
 - `tools/pedal_capture.swift`: prints what a Bluetooth pedal sends (see Pedal).
 - `AppIcon.svg`: the source of the app icon. `App/Assets.xcassets` contains the PNG file that Xcode uses.
 - `docs/`: the pictures of the screen for this file.
@@ -450,8 +482,9 @@ Do these steps one time.
 
 1. iPhone: disconnect the cable from the Mac. The app stays on the iPhone.
 2. iPhone: connect the interface, as in Hardware.
-3. iPhone: open MobileLogicPro and press the power button. When the iPhone asks for microphone access, press Allow. Without it, the app receives silence. To change the answer later, open Settings > Privacy & Security > Microphone.
-4. iPhone: when you stop the first recording, the iPhone asks to add to your Photos. Press Allow.
+3. iPhone: open MobileLogicPro. When the iPhone asks for Bluetooth access, press Allow. The app uses Bluetooth only for the pedal (see Pedal).
+4. iPhone: press the power button. When the iPhone asks for microphone access, press Allow. Without it, the app receives silence. To change the answer later, open Settings > Privacy & Security > Microphone.
+5. iPhone: when you stop the first recording, the iPhone asks to add to your Photos. Press Allow.
 
 ### Renew the app
 
@@ -459,6 +492,8 @@ With a free Apple Account the app stops opening after 7 days. To renew it, conne
 
 ## Status
 
-The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. The key names, the Scale menu and the note keyboard are checked on a simulator. Pitch correction in Eb major sounds right by ear on the iPhone. The other new scales and a Custom scale pass their tests and are not verified with sound in the app. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified. The Body filter passes its tests, and its sound is checked by ear with files made on the Mac from a recording of the guitar. The Body switch and the Body slider show on a simulator. On the iPhone with the guitar, Body sounds right by ear. The processing speed is measured on a simulator on a Mac (see Processing speed), not on the iPhone. The loop passes its tests in Docker. The loop is not verified with sound, on the iPhone, or with the pedal. In this check the simulator could not start audio, because the Mac did not give it microphone access. So the buttons of the Loop card are checked on a simulator with a test tone in place of the audio engine: record, play, overdub, undo, redo, stop and clear. The Loop level slider and the switches under Inputs in the loop show on a simulator and are not verified in the app.
+The DSP tests pass in Docker. The app compiles for the simulator and for the iPhone. On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, records the mix and the input and saves each one to Photos as a video with a sound track and a picture track, runs with harmony and every effect on, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen. The device checks work on a simulator: the app refuses to start without a USB audio interface, and asks before it uses a device that is not the UMC202HD. The name that iOS reports for the UMC202HD is not verified. If the name does not contain "UMC", the app asks at each app start. On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording. The amplifier presets, the piano presets, the latency, the videos of the two inputs and the screen with the pinned top bar and bottom bar are not verified on the iPhone. Every control of that screen is checked on a simulator. The key names, the Scale menu and the note keyboard are checked on a simulator. Pitch correction in Eb major sounds right by ear on the iPhone. The other new scales and a Custom scale pass their tests and are not verified with sound in the app. A simulator has one input and its recordings are silent here, so the sound of the input videos is not verified. The Body filter passes its tests, and its sound is checked by ear with files made on the Mac from a recording of the guitar. The Body switch and the Body slider show on a simulator. On the iPhone with the guitar, Body sounds right by ear. The processing speed is measured on a simulator on a Mac (see Processing speed), not on the iPhone. The loop and Snap to notes pass their tests in Docker. On the iPhone with the interface and the pedal, the loop works: the four buttons of the pedal control it, the lights of the pedal show its state, and a loop with Snap to notes starts with its first note and repeats without a gap, checked by ear. On a simulator the Loop card shows the state that waits for the first note, records with Record now, plays, and adds a layer. A simulator gives silence as input, so the sound of the loop and the line about the start and the end of the loop are not checked there. The Loop level slider, the switches under Inputs in the loop, Undo, Redo and Clear are not checked again with this version.
 
-Four inputs pass their tests in Docker, and the app compiles for the simulator and for the iPhone. The app is not verified with a UMC404HD, and this version of the app is not verified on the iPhone with the UMC202HD. On a simulator the screen with two channel strips looks as before, and the screen with four channel strips shows the third and the fourth channel strip and four switches under Inputs in the loop. The Mute button and the Drive switch of the fourth channel strip work there. Audio with four inputs is not verified anywhere (see Limits). The load in the top bar is checked on a simulator with a release build and a silent input, where it shows 0 % to 8 %. It is not verified on the iPhone. With this version audio starts and stops on a simulator with the microphone of the Mac. Check these points in the first test with the UMC404HD: the iPhone accepts the interface with its power adapter connected, the top bar shows its name and "4 ch", the app does not ask about an unknown device, every input moves the meter of its channel strip, the mix comes out of MAIN OUT, the speaker is silent at Volume 0 with the MIX knob at PB, four acoustic guitars with Body play without gaps, and the load stays far below 100 %.
+The pedal works with our firmware: it starts with a short press on its battery, the app connects to it, the buttons and the colours of the lights work, a press of 1.5 seconds switches it off, and it switches itself off 10 minutes after the start without an app, which is measured. See Not verified with the pedal for what is open.
+
+Four inputs pass their tests in Docker, and the app compiles for the simulator and for the iPhone. The app is not verified with a UMC404HD. With this version, only the loop and the pedal are checked on the iPhone with the UMC202HD. On a simulator the screen with two channel strips looks as before, and the screen with four channel strips shows the third and the fourth channel strip and four switches under Inputs in the loop. The Mute button and the Drive switch of the fourth channel strip work there. Audio with four inputs is not verified anywhere (see Limits). The load in the top bar is checked on a simulator with a release build and a silent input, where it shows 0 % to 8 %. It is not verified on the iPhone. With this version audio starts and stops on a simulator with the microphone of the Mac. Check these points in the first test with the UMC404HD: the iPhone accepts the interface with its power adapter connected, the top bar shows its name and "4 ch", the app does not ask about an unknown device, every input moves the meter of its channel strip, the mix comes out of MAIN OUT, the speaker is silent at Volume 0 with the MIX knob at PB, four acoustic guitars with Body play without gaps, and the load stays far below 100 %.

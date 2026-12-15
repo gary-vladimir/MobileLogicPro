@@ -1,8 +1,8 @@
 # Builds the firmware inside the Docker image of this folder. SDK is the kit of the chip maker in the image.
-# APP is the folder with the application sources. The default is the Bluetooth example of the kit, without changes.
+# APP is the folder with the application sources. The default is the firmware of the pedal. APP=$(SDK)/BLE/Peripheral builds the Bluetooth example of the kit.
 # The options and the order of the files are those of the project files of the kit.
 # DEFINES=-DDEBUG=1 adds the text output on the serial pin TX, as in the build of the chip maker.
-APP ?= $(SDK)/BLE/Peripheral
+APP ?= pedal
 OUT ?= build
 DEFINES ?=
 # The compiler runs in the output folder, so the path of the application must be complete.
