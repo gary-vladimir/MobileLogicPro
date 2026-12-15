@@ -157,7 +157,7 @@ The loop exists only while audio runs. The power button, a disconnected interfac
 
 ## Pedal
 
-The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons that Enya sells for the Inspire guitar, with new firmware. An iPhone app cannot read the original footswitch (see Enya footswitch). So the chip of the footswitch has our own firmware, which offers the Bluetooth service that the app reads (see Firmware for the Enya chip). The footswitch keeps its buttons, battery, charger and power button, and no part is added. The installation erased the Enya firmware and cannot be undone, so the footswitch does not work with the guitar. This is verified on the iPhone: the app connects to the footswitch, the icon in the Loop card turns green, and with the audio on the four buttons control the loop. The firmware does not control the lights yet. A Seeed XIAO nRF52840 board with the firmware `pedal/code.py` is a second pedal with the same service (see Firmware).
+The pedal for the loop is the Enya Inspire wireless footswitch, a pedal with four buttons that Enya sells for the Inspire guitar, with new firmware. An iPhone app cannot read the original footswitch (see Enya footswitch). So the chip of the footswitch has our own firmware, which offers the Bluetooth service that the app reads (see Firmware for the Enya chip). The footswitch keeps its buttons, battery, charger and power button, and no part is added. The installation erased the Enya firmware and cannot be undone, so the footswitch does not work with the guitar. This is verified on the iPhone: the app connects to the footswitch, the icon in the Loop card turns green, and with the audio on the four buttons control the loop. A Seeed XIAO nRF52840 board with the firmware `pedal/code.py` is a second pedal with the same service (see Firmware).
 
 ### Firmware
 
@@ -244,12 +244,26 @@ The pins of the chip on this board are measured with test firmware:
 | Button 2 | `PB7` | low while the button is down |
 | Button 3 | `PB12` | low while the button is down |
 | Button 4 | `PB13` | low while the button is down |
+| Lights | `PA11` | data line of the four lights, light 1 first |
 
-The board pulls `PA15` low. Its use and the pin of the lights are not known yet.
+The four lights use the WS2812 protocol: one data line carries three bytes for each light. Light 1 is the light of button 1. The board pulls `PA15` low. Its use is not known, and the lights work without it. `pedal/firmware/lights` is the test firmware that found the pin of the lights (`make APP=lights OUT=build/lights`).
 
 `pedal/firmware/pins` is the test firmware that found these pins (`make APP=pins OUT=build/pins`). It keeps the power on for 2 minutes and reports the level of every pin in its advertisement, with the name `Pedal Pins`.
 
-`pedal/firmware/pedal` is the firmware of the pedal (`make APP=pedal OUT=build/pedal`). It offers the same service as the firmware for the XIAO board (see Firmware), so the app needs no change. It keeps the power on with `PA12`. To switch the pedal off, hold the power button for 1.5 seconds and release it. It does not control the lights yet. On the footswitch it is verified with the Mac: the capture tool connects to `Loop Pedal`, finds the service and receives the press and the release of each of the four buttons. With the iPhone app the four buttons control the loop. Without the wire in the `BOOT` holes and without the USB-C cable, a short press of the power button starts the pedal on its battery and the app connects again. A press of 1.5 seconds switches the pedal off and the app shows the pedal as not connected.
+`pedal/firmware/pedal` is the firmware of the pedal (`make APP=pedal OUT=build/pedal`). It offers the same service as the firmware for the XIAO board (see Firmware), so the app needs no change. It keeps the power on with `PA12`. To switch the pedal off, hold the power button for 1.5 seconds and release it. On the footswitch it is verified with the Mac: the capture tool connects to `Loop Pedal`, finds the service and receives the press and the release of each of the four buttons. With the iPhone app the four buttons control the loop. Without the wire in the `BOOT` holes and without the USB-C cable, a short press of the power button starts the pedal on its battery and the app connects again. A press of 1.5 seconds switches the pedal off and the app shows the pedal as not connected.
+
+The firmware has a second characteristic for the lights, `A5455726-2343-4D75-8F31-043EE400870C` (write). It takes 12 bytes: the red, green and blue level of each of the four lights, light 1 first. While no app is connected, light 1 is blue. The app writes the characteristic when the state of the loop changes:
+
+| State | Lights |
+|---|---|
+| Audio off | light 1 white |
+| Empty loop | all white |
+| Recording | all red |
+| Overdub | all yellow |
+| Loop plays | all green |
+| Loop stopped | all blue |
+
+When the power button is down for 1.5 seconds, the lights go dark to show that the pedal goes off. The lights with the app are not verified on the footswitch yet.
 
 To install a firmware file, join the `BOOT` holes, connect the USB-C port to the Mac, press the power button and hold it. While the button is down, run `wchisp flash` with the file. Hold the button until the tool reports `Verify OK`, which takes about 5 seconds. With a short press the board can lose power before the end of the installation.
 

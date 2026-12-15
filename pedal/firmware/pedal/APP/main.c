@@ -4,6 +4,8 @@
 // and bit 3 for button 4. The pedal notifies each change of the byte.
 // The power button of the board gives power for a short time only, so the firmware keeps the power on with PA12.
 // To switch the pedal off, hold the power button for 1.5 seconds and release it.
+// A second characteristic takes 12 bytes: the red, green and blue level of each of the four lights, light 1 first.
+// The app writes it to show the state of the loop. While no app is connected, light 1 is blue.
 #include "CONFIG.h"
 #include "HAL.h"
 
@@ -16,6 +18,9 @@
 #define POWER_BUTTON GPIO_Pin_4
 // PB4, PB7, PB12 and PB13 are low while buttons 1 to 4 are down.
 #define BUTTON_PINS  (GPIO_Pin_4 | GPIO_Pin_7 | GPIO_Pin_12 | GPIO_Pin_13)
+// PA11 sends the colours to the four lights. Light 1 is the first light on the line.
+#define LIGHT_PIN    GPIO_Pin_11
+#define LIGHTS       4
 
 // One poll is 5 ms. After a change the firmware ignores the same button for 20 ms, because the contact of a button bounces.
 #define POLL_TIME      MS1_TO_SYSTEM_TIME(5)
@@ -33,6 +38,11 @@ static const uint8_t buttonsUUID[ATT_UUID_SIZE] = {
     0x0E, 0x49, 0xA2, 0x9E, 0x5F, 0xBB, 0xEA, 0xBF, 0x5B, 0x4C, 0x8B, 0xB0, 0xFD, 0xF8, 0x08, 0xF2
 };
 
+// A5455726-2343-4D75-8F31-043EE400870C, last byte first.
+static const uint8_t lightsUUID[ATT_UUID_SIZE] = {
+    0x0C, 0x87, 0x00, 0xE4, 0x3E, 0x04, 0x31, 0x8F, 0x75, 0x4D, 0x43, 0x23, 0x26, 0x57, 0x45, 0xA5
+};
+
 static const uint32_t buttonPins[4] = {GPIO_Pin_4, GPIO_Pin_7, GPIO_Pin_12, GPIO_Pin_13};
 
 static uint8_t task;
@@ -43,9 +53,14 @@ static uint32_t polls;
 static uint32_t changed[4];
 static uint8_t armed;
 static uint16_t held;
+// Red, green and blue of each light, as the app writes them.
+static uint8_t lights[LIGHTS * 3];
+static uint8_t lightsChanged;
+static const uint8_t waiting[LIGHTS * 3] = {0, 0, 16};
 
 static const gattAttrType_t service = {ATT_UUID_SIZE, serviceUUID};
 static uint8_t properties = GATT_PROP_READ | GATT_PROP_NOTIFY;
+static uint8_t lightsProperties = GATT_PROP_WRITE | GATT_PROP_WRITE_NO_RSP;
 static gattCharCfg_t config[PERIPHERAL_MAX_CONNECTION];
 
 static gattAttribute_t table[] = {
@@ -53,6 +68,8 @@ static gattAttribute_t table[] = {
     {{ATT_BT_UUID_SIZE, characterUUID}, GATT_PERMIT_READ, 0, &properties},
     {{ATT_UUID_SIZE, buttonsUUID}, GATT_PERMIT_READ, 0, &mask},
     {{ATT_BT_UUID_SIZE, clientCharCfgUUID}, GATT_PERMIT_READ | GATT_PERMIT_WRITE, 0, (uint8_t *)config},
+    {{ATT_BT_UUID_SIZE, characterUUID}, GATT_PERMIT_READ, 0, &lightsProperties},
+    {{ATT_UUID_SIZE, lightsUUID}, GATT_PERMIT_WRITE, 0, lights},
 };
 #define VALUE_INDEX 2
 
@@ -68,6 +85,68 @@ static uint8_t scanRspData[] = {
 
 static uint8_t deviceName[GAP_DEVICE_NAME_LEN] = "Loop Pedal";
 
+static void setLights(const uint8_t *colours)
+{
+    tmos_memcpy(lights, colours, sizeof(lights));
+    lightsChanged = TRUE;
+}
+
+#define NOP5 __asm__ volatile("nop\nnop\nnop\nnop\nnop")
+
+// Sends the bytes on the pin of the lights, first bit of each byte first. The lights use the WS2812 protocol.
+// The clock of the chip is 60 MHz, so one nop is about 17 ns. A 1 is about 0.8 us high, a 0 is about 0.3 us high.
+// The function runs from RAM and without interrupts, because the timing is strict.
+__attribute__((section(".highcode")))
+__attribute__((noinline))
+static void sendBytes(const uint8_t *data, uint8_t length)
+{
+    uint32_t high = R32_PA_OUT | LIGHT_PIN;
+    uint32_t low = R32_PA_OUT & ~LIGHT_PIN;
+    uint8_t index;
+    uint8_t bit;
+
+    for(index = 0; index < length; index++)
+    {
+        uint8_t value = data[index];
+        for(bit = 0; bit < 8; bit++)
+        {
+            if(value & 0x80)
+            {
+                R32_PA_OUT = high;
+                NOP5; NOP5; NOP5; NOP5; NOP5; NOP5; NOP5; NOP5; NOP5;
+                R32_PA_OUT = low;
+                NOP5; NOP5; NOP5;
+            }
+            else
+            {
+                R32_PA_OUT = high;
+                NOP5; NOP5; NOP5;
+                R32_PA_OUT = low;
+                NOP5; NOP5; NOP5; NOP5; NOP5; NOP5; NOP5; NOP5; NOP5;
+            }
+            value <<= 1;
+        }
+    }
+}
+
+// The lights take green first, then red, then blue.
+static void showLights(void)
+{
+    uint8_t data[LIGHTS * 3];
+    uint32_t irq;
+    uint8_t light;
+
+    for(light = 0; light < LIGHTS; light++)
+    {
+        data[light * 3] = lights[light * 3 + 1];
+        data[light * 3 + 1] = lights[light * 3];
+        data[light * 3 + 2] = lights[light * 3 + 2];
+    }
+    SYS_DisableAllIrq(&irq);
+    sendBytes(data, sizeof(data));
+    SYS_RecoverIrq(irq);
+}
+
 static bStatus_t readAttribute(uint16_t connHandle, gattAttribute_t *attribute, uint8_t *value, uint16_t *length,
                                uint16_t offset, uint16_t maxLength, uint8_t method)
 {
@@ -75,7 +154,7 @@ static bStatus_t readAttribute(uint16_t connHandle, gattAttribute_t *attribute, 
     {
         return ATT_ERR_ATTR_NOT_LONG;
     }
-    if(attribute->type.len != ATT_UUID_SIZE)
+    if(attribute->type.len != ATT_UUID_SIZE || !tmos_memcmp(attribute->type.uuid, buttonsUUID, ATT_UUID_SIZE))
     {
         *length = 0;
         return ATT_ERR_ATTR_NOT_FOUND;
@@ -88,7 +167,20 @@ static bStatus_t readAttribute(uint16_t connHandle, gattAttribute_t *attribute, 
 static bStatus_t writeAttribute(uint16_t connHandle, gattAttribute_t *attribute, uint8_t *value, uint16_t length,
                                 uint16_t offset, uint8_t method)
 {
-    // The only attribute that a central can write is the switch for the notifications.
+    if(attribute->type.len == ATT_UUID_SIZE && tmos_memcmp(attribute->type.uuid, lightsUUID, ATT_UUID_SIZE))
+    {
+        if(offset != 0)
+        {
+            return ATT_ERR_ATTR_NOT_LONG;
+        }
+        if(length != sizeof(lights))
+        {
+            return ATT_ERR_INVALID_VALUE_SIZE;
+        }
+        setLights(value);
+        return SUCCESS;
+    }
+    // The other attribute that a central can write is the switch for the notifications.
     if(attribute->type.len == ATT_BT_UUID_SIZE &&
        BUILD_UINT16(attribute->type.uuid[0], attribute->type.uuid[1]) == GATT_CLIENT_CHAR_CFG_UUID)
     {
@@ -155,6 +247,11 @@ static void poll(void)
     {
         sent = mask;
     }
+    if(lightsChanged)
+    {
+        lightsChanged = FALSE;
+        showLights();
+    }
 
     // The power button is still down from the start of the pedal, so it counts only after its first release.
     if(R32_PA_PIN & POWER_BUTTON)
@@ -164,6 +261,9 @@ static void poll(void)
     }
     else if(armed && ++held >= OFF_POLLS)
     {
+        // Dark lights show that the pedal goes off when the button goes up.
+        tmos_memset(lights, 0, sizeof(lights));
+        showLights();
         GPIOA_ResetBits(POWER_PIN);
         armed = FALSE;
     }
@@ -179,6 +279,7 @@ static void stateChanged(gapRole_States_t state, gapRoleEvent_t *event)
     {
         uint8_t enable = TRUE;
         connection = GAP_CONNHANDLE_INIT;
+        setLights(waiting);
         GAPRole_SetParameter(GAPROLE_ADVERT_ENABLED, sizeof(enable), &enable);
     }
 }
@@ -242,6 +343,9 @@ static void start(void)
 
     GPIOB_ModeCfg(BUTTON_PINS, GPIO_ModeIN_PU);
     GPIOA_ModeCfg(POWER_BUTTON, GPIO_ModeIN_PU);
+    GPIOA_ResetBits(LIGHT_PIN);
+    GPIOA_ModeCfg(LIGHT_PIN, GPIO_ModeOut_PP_5mA);
+    setLights(waiting);
     tmos_set_event(task, START_EVT);
 }
 

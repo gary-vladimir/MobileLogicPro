@@ -52,6 +52,13 @@ final class AudioEngine {
         pedal.onPress = { [weak self] button in
             MainActor.assumeIsolated { self?.press(button) }
         }
+        // The lights of the pedal follow the state of the loop.
+        Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.pedal.show(self.running ? self.mixer?.looper.state : nil)
+            }
+        }
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard type == AVAudioSession.InterruptionType.ended.rawValue else { return }
