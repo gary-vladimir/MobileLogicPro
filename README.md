@@ -218,6 +218,20 @@ A Mac that advertises as `Inspire` with the service `AB00` and offers the servic
 
 `wchisp` installs firmware on the chip of the footswitch. It runs on the Mac, because it needs the USB port, which Docker on a Mac cannot reach. Version 0.3.0 lists the CH573F as tested, and it connects over USB or over a serial port. To install it, download `wchisp-v0.3.0-macos-arm64.tar.gz` from the releases of the GitHub project `ch32-rs/wchisp`, and copy the program `wchisp` from the archive to `~/.local/bin`. The SHA-256 checksum of the archive is `a17dd422f7697bfe35c7c837c16bf99a7193300bcdc276c1253332b3a023e936`. The commands `wchisp probe` and `wchisp info` only read the chip. The commands `flash`, `erase`, `config` and `eeprom` change the chip.
 
+### Firmware for the Enya chip
+
+`pedal/firmware` builds firmware for the CH573F in Docker. The image contains the RISC-V compiler of Debian and the software kit of the chip maker, `CH573EVT.ZIP` version 2.6 from wch.cn, which the build checks with a SHA-256 checksum. The kit holds the drivers, the Bluetooth library and examples.
+
+```bash
+docker build -t pedal-firmware pedal/firmware
+```
+
+```bash
+docker run --rm -v "$PWD/pedal/firmware:/work" pedal-firmware make
+```
+
+The result is `pedal/firmware/build/firmware.bin`. At this time the Makefile builds the Bluetooth example of the kit without changes. The example is a peripheral with the name `Simple Peripheral`. It is the first test of the compiler, the installation and the board, and it is not installed on the footswitch yet.
+
 ### Capture tool
 
 `tools/pedal_capture.swift` connects to one Bluetooth Low Energy device, lists its services and characteristics, and prints each value that the device sends. It also reads each readable characteristic two times per second and prints the changes. The argument is the name of the device or the start of its identifier. Without an argument the tool lists the connectable devices and connects to the one with the strongest signal that is not an Apple device.
@@ -270,7 +284,8 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
 - `tools/body_filter.py`: makes the Body filter (see Body filter).
-- `pedal/code.py`: the firmware of the pedal (see Pedal).
+- `pedal/code.py`: the firmware of the pedal for the XIAO board (see Pedal).
+- `pedal/firmware`: the build of the firmware for the chip of the footswitch (see Firmware for the Enya chip).
 - `tools/pedal_capture.swift`: prints what a Bluetooth pedal sends (see Pedal).
 - `AppIcon.svg`: the source of the app icon. `App/Assets.xcassets` contains the PNG file that Xcode uses.
 - `docs/`: the pictures of the screen for this file.
