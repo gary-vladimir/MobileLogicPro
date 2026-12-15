@@ -232,7 +232,11 @@ docker run --rm -v "$PWD/pedal/firmware:/work" pedal-firmware make
 
 The result is `pedal/firmware/build/firmware.bin`. At this time the Makefile builds the Bluetooth example of the kit without changes. The example is a peripheral with the name `Simple Peripheral`. It is the first test of the compiler, the installation and the board. The build of the chip maker, which the kit contains as `Peripheral.hex`, works on the footswitch: the Mac sees `Simple Peripheral`. With `make DEFINES=-DDEBUG=1` our build has the same Bluetooth instructions as that file, and it also works on the footswitch.
 
-The footswitch has no power switch that stays in a position. Its power control is a push button that springs back. After a press the board gives power for about 10 seconds. In that time the firmware must keep the power on, as the Enya firmware did. The example does not do that, so it sends its Bluetooth signal for about 6 seconds after an installation and then the board switches off. Which pin keeps the power on is not known yet. `pedal/firmware/pins` is test firmware that reports the level of every pin in its advertisement, to find that pin and the pins of the buttons (`make APP=pins OUT=build/pins`). It is not verified on the footswitch yet.
+The footswitch has no power switch that stays in a position. Its power control is a push button that springs back. After a press the board gives power for about 10 seconds. In that time the firmware must keep the power on, as the Enya firmware did. The example does not do that, so it sends its Bluetooth signal for about 6 seconds after an installation and then the board switches off. While the power button is down, the board also stays on.
+
+Pin `PA12` of the chip keeps the power on while it is high. This is measured: test firmware held `PA12` high and the board stayed on, and the board switched off in the moment when the firmware released the pin. The board pulls `PA4`, `PA12` and `PA15` low and `PB4`, `PB7`, `PB12` and `PB13` high. The four high pins are probably the four buttons, which is not verified yet. The use of `PA4` and `PA15` is not known.
+
+`pedal/firmware/pins` is the test firmware (`make APP=pins OUT=build/pins`). It keeps the power on for 2 minutes and reports the level of every pin in its advertisement, with the name `Pedal Pins`.
 
 ### Capture tool
 

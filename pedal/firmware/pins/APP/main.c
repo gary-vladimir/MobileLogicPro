@@ -1,6 +1,8 @@
 // Test firmware for the CH573F chip of the footswitch. It reports the level of every pin in its Bluetooth advertisement,
-// so a computer can find which pin each button and each board signal uses. It drives no pin.
-// Every 50 ms it reads all pins and then changes their internal resistors between pull-up and pull-down.
+// so a computer can find which pin each button and each board signal uses.
+// The power button of the board gives power for a short time only. PA12 high keeps the power on.
+// The firmware sets PA12 high at the start and low after 2 minutes, which switches the board off.
+// Every 50 ms it reads all other pins and then changes their internal resistors between pull-up and pull-down.
 // A pin with the same level in both states has a stronger signal from the board. A pin that follows the resistor is open.
 // The advertisement holds manufacturer data: company FF FF, the time since start in units of 0.1 s (2 bytes, low byte first),
 // PA15 to PA0 and PB23 to PB0 with pull-up (2 and 3 bytes, low byte first), then the same 5 bytes with pull-down.
@@ -10,10 +12,13 @@
 #define START_EVT  0x0001
 #define SAMPLE_EVT 0x0002
 
-// The CH573F has PA4, PA5 and PA8 to PA15.
-#define PINS_A 0x0000FF30
+#define POWER_PIN GPIO_Pin_12
+// The CH573F has PA4, PA5 and PA8 to PA15. PA12 keeps the power on.
+#define PINS_A (0x0000FF30 & ~POWER_PIN)
 // The CH573F has PB4, PB7, PB10 to PB15, PB22 and PB23. PB10 and PB11 are the USB lines and stay untouched.
 #define PINS_B 0x00C0F090
+// One tick is 50 ms.
+#define OFF_TICKS 2400
 
 __attribute__((aligned(4))) uint32_t MEM_BUF[BLE_MEMHEAP_SIZE / 4];
 
@@ -55,6 +60,10 @@ static void sample(void)
     GPIOB_ModeCfg(PINS_B, pullUp ? GPIO_ModeIN_PU : GPIO_ModeIN_PD);
 
     ticks++;
+    if(ticks == OFF_TICKS)
+    {
+        GPIOA_ResetBits(POWER_PIN);
+    }
     advertData[7] = ticks / 2;
     advertData[8] = (ticks / 2) >> 8;
     GAP_UpdateAdvertisingData(task, TRUE, sizeof(advertData), advertData);
@@ -119,6 +128,8 @@ static void loop(void)
 
 int main(void)
 {
+    GPIOA_SetBits(POWER_PIN);
+    GPIOA_ModeCfg(POWER_PIN, GPIO_ModeOut_PP_5mA);
     SetSysClock(CLK_SOURCE_PLL_60MHz);
     CH57X_BLEInit();
     HAL_Init();
