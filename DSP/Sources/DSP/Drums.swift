@@ -40,7 +40,7 @@ public final class Drums {
     public static let notes: [UInt8] = [36, 38, 42, 43, 45, 48, 49, 51, 57]
     /// Linear gain, 1 is unity.
     public var level: Float = 1
-    public var reverbSend: Float = 0.15
+    public var reverbSend: Float = 0.08
 
     private let hits: DrumHits
     /// One sound for each note in `notes`.
@@ -49,6 +49,8 @@ public final class Drums {
     private let fullVelocity: Float = 104
     /// A second hit of the same pad in this time is a false trigger of the pad: 50 ms.
     private let retriggerFrames: Int
+    /// A voice that stops fades out in this time, so it does not click: 5 ms.
+    private let fadeFrames: Float
     private var lastHit: [Int]
     private var clock = 0
 
@@ -56,53 +58,124 @@ public final class Drums {
         var sound = -1
         var position = 0
         var gain: Float = 0
+        /// Gain that the voice loses per sample. Above 0 while the voice fades out.
+        var fade: Float = 0
+        /// The value of `clock` at the hit.
+        var start = 0
     }
 
-    private var voices = [Voice](repeating: Voice(), count: 16)
-    private var nextVoice = 0
+    private var voices = [Voice](repeating: Voice(), count: 32)
+    /// Number of voices that play, so silence needs no work.
+    private var playing = 0
 
-    public init(sampleRate: Float, hits: DrumHits = DrumHits()) {
+    /// `samples` holds recorded sounds for some notes, at `sampleRate`, with their level set. The other notes play synthesized sounds.
+    public init(sampleRate: Float, hits: DrumHits = DrumHits(), samples: [UInt8: [Float]] = [:]) {
         self.hits = hits
-        // Each sound has its loudest sample at `peaks`, so the pads sound balanced.
+        // Each synthesized sound has its loudest sample at `peaks`, so the pads sound balanced.
         let peaks: [Float] = [1, 0.9, 0.5, 0.9, 0.9, 0.9, 0.6, 0.5, 0.6]
         sounds = zip(Drums.notes, peaks).map { note, peak in
+            if let sample = samples[note], !sample.isEmpty { return sample }
             let sound = Drums.synthesize(note: note, sampleRate: sampleRate)
             let scale = peak / (sound.map(abs).max() ?? 1)
             return sound.map { $0 * scale }
         }
         retriggerFrames = Int(0.05 * sampleRate)
+        fadeFrames = 0.005 * sampleRate
         lastHit = [Int](repeating: -Int(sampleRate), count: Drums.notes.count)
         // Hits from before the start do not play.
         while hits.next() != nil {}
     }
 
-    /// Called on the audio thread once for each block.
+    /// Called on the audio thread once for each block. A pad plays 2 voices at most, like a real drum: a hit fades out all voices of its pad except the newest one.
     public func handleHits() {
         while let hit = hits.next() {
             guard let sound = Drums.notes.firstIndex(of: hit.note), hit.velocity > 0,
                   clock - lastHit[sound] >= retriggerFrames else { continue }
             lastHit[sound] = clock
+            var newest = -1
+            for i in voices.indices where voices[i].sound == sound && voices[i].fade == 0 {
+                if newest >= 0, voices[newest].start > voices[i].start {
+                    voices[i].fade = voices[i].gain / fadeFrames
+                } else {
+                    if newest >= 0 { voices[newest].fade = voices[newest].gain / fadeFrames }
+                    newest = i
+                }
+            }
+            // A free voice, or else the oldest one.
+            var slot = 0
+            for i in voices.indices {
+                if voices[i].sound < 0 { slot = i; break }
+                if voices[i].start < voices[slot].start { slot = i }
+            }
+            if voices[slot].sound < 0 { playing += 1 }
             let v = min(Float(hit.velocity) / fullVelocity, 1)
-            voices[nextVoice] = Voice(sound: sound, position: 0, gain: v * v)
-            nextVoice = (nextVoice + 1) % voices.count
+            voices[slot] = Voice(sound: sound, gain: v * v, start: clock)
         }
     }
 
-    /// The next sample of all sounds that play, before `level`.
+    /// The next sample of all sounds that play.
     @inline(__always)
     public func process() -> Float {
         clock &+= 1
+        guard playing > 0 else { return 0 }
         var sum: Float = 0
         for i in voices.indices where voices[i].sound >= 0 {
             let sound = sounds[voices[i].sound]
             sum += sound[voices[i].position] * voices[i].gain
             voices[i].position += 1
-            if voices[i].position == sound.count { voices[i].sound = -1 }
+            voices[i].gain -= voices[i].fade
+            if voices[i].position == sound.count || voices[i].gain <= 0 {
+                voices[i].sound = -1
+                playing -= 1
+            }
         }
         return sum * level
     }
 
-    /// Sounds made from sine waves and noise. Placeholders until the app has recorded samples.
+    /// Converts a sound from `from` Hz to `to` Hz by linear interpolation.
+    public static func resample(_ sound: [Float], from: Float, to: Float) -> [Float] {
+        guard from != to, sound.count > 1 else { return sound }
+        let step = from / to
+        let count = Int(Float(sound.count - 1) / step) + 1
+        return (0..<count).map { i in
+            let x = Float(i) * step
+            let j = min(Int(x), sound.count - 2)
+            let t = x - Float(j)
+            return sound[j] * (1 - t) + sound[j + 1] * t
+        }
+    }
+
+    /// Reads a 16-bit PCM WAV file. A stereo file becomes mono. nil for another format.
+    public static func readWAV(_ bytes: [UInt8]) -> (samples: [Float], sampleRate: Float)? {
+        func u16(_ i: Int) -> Int { Int(bytes[i]) | Int(bytes[i + 1]) << 8 }
+        func u32(_ i: Int) -> Int { u16(i) | u16(i + 2) << 16 }
+        guard bytes.count > 12, bytes[0..<4].elementsEqual("RIFF".utf8), bytes[8..<12].elementsEqual("WAVE".utf8) else { return nil }
+        var channels = 0, rate = 0, bits = 0
+        var offset = 12
+        while offset + 8 <= bytes.count {
+            let size = u32(offset + 4)
+            let body = offset + 8
+            if bytes[offset..<offset + 4].elementsEqual("fmt ".utf8), body + 16 <= bytes.count {
+                guard u16(body) == 1 else { return nil }
+                channels = u16(body + 2)
+                rate = u32(body + 4)
+                bits = u16(body + 14)
+            } else if bytes[offset..<offset + 4].elementsEqual("data".utf8) {
+                guard bits == 16, channels > 0 else { return nil }
+                let frames = min(size, bytes.count - body) / (2 * channels)
+                let samples = (0..<frames).map { frame in
+                    var sum: Float = 0
+                    for c in 0..<channels { sum += Float(Int16(truncatingIfNeeded: u16(body + 2 * (frame * channels + c)))) }
+                    return sum / Float(channels) / 32768
+                }
+                return (samples, Float(rate))
+            }
+            offset = body + size + size % 2
+        }
+        return nil
+    }
+
+    /// Sounds made from sine waves and noise, for a note without a recorded sound.
     static func synthesize(note: UInt8, sampleRate: Float) -> [Float] {
         var seed: UInt32 = UInt32(note) &* 2_654_435_761
         func noise() -> Float {

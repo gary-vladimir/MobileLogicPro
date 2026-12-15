@@ -133,7 +133,8 @@ struct Settings: Codable, Equatable {
     var swapped = false
     /// Linear gain of the drums of a MIDI drum pad.
     var drumLevel: Float = 1
-    var drumReverb: Float = 0.15
+    /// Low by default: the snare and the toms have their own reverb in their files.
+    var drumReverb: Float = 0.08
     /// 0 for C up to 11 for B.
     var key = 0
     /// Index in `Scale.presets`.

@@ -198,7 +198,7 @@ final class AudioEngine {
             throw NSError(domain: "MobileLogicPro", code: 2, userInfo: [NSLocalizedDescriptionKey: "The mixer audio unit did not load."])
         }
         // The loop memory holds 5 minutes: 115 MB at 48 kHz.
-        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate), loopSeconds: 300, drumHits: drumPad.hits)
+        let mixer = Mixer(sampleRate: Float(inputFormat.sampleRate), loopSeconds: 300, drumHits: drumPad.hits, drumSamples: Self.drumSamples(sampleRate: Float(inputFormat.sampleRate)))
         audioUnit.mixer = mixer
         self.mixer = mixer
         self.unit = unit
@@ -223,6 +223,17 @@ final class AudioEngine {
     }
 
     private struct DevicesNotConfirmed: Error {}
+
+    /// The recorded drum sounds in the app, one file for each note, for example drum38.wav, converted to the sample rate of the audio.
+    private static func drumSamples(sampleRate: Float) -> [UInt8: [Float]] {
+        var samples: [UInt8: [Float]] = [:]
+        for note in Drums.notes {
+            guard let url = Bundle.main.url(forResource: "drum\(note)", withExtension: "wav"),
+                  let data = try? Data(contentsOf: url), let wav = Drums.readWAV(Array(data)) else { continue }
+            samples[note] = Drums.resample(wav.samples, from: wav.sampleRate, to: sampleRate)
+        }
+        return samples
+    }
 
     /// The app sends the inputs to the output live. Without this check, the built-in microphone and a car stereo or a loudspeaker make loud feedback.
     private func check(_ route: AVAudioSessionRouteDescription) throws {

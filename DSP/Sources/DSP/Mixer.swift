@@ -18,9 +18,9 @@ public final class Mixer {
     private let reverb: Reverb
     private var limiter = Limiter()
 
-    /// `loopSeconds` is the audio that the loop memory holds. With 0 the loop cannot record. `drumHits` brings the hits of a drum pad.
-    public init(sampleRate: Float, loopSeconds: Float = 0, drumHits: DrumHits = DrumHits()) {
-        drums = Drums(sampleRate: sampleRate, hits: drumHits)
+    /// `loopSeconds` is the audio that the loop memory holds. With 0 the loop cannot record. `drumHits` brings the hits of a drum pad, and `drumSamples` holds the recorded drum sounds (see `Drums`).
+    public init(sampleRate: Float, loopSeconds: Float = 0, drumHits: DrumHits = DrumHits(), drumSamples: [UInt8: [Float]] = [:]) {
+        drums = Drums(sampleRate: sampleRate, hits: drumHits, samples: drumSamples)
         looper = Looper(sampleRate: sampleRate, seconds: loopSeconds)
         first = ChannelStrip(sampleRate: sampleRate)
         second = ChannelStrip(sampleRate: sampleRate)
