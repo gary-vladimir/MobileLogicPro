@@ -42,12 +42,15 @@ public final class Mixer {
             var signal = a + b
             var send = a * first.reverbSend + b * second.reverbSend
             var loopSignal = (first.looped ? a : 0) + (second.looped ? b : 0)
+            // The looper finds the notes in the inputs before the channel strips.
+            var loopInput = (first.looped ? firstIn?[i] ?? 0 : 0) + (second.looped ? secondIn?[i] ?? 0 : 0)
             var loopSend = (first.looped ? a * first.reverbSend : 0) + (second.looped ? b * second.reverbSend : 0)
             if let input3 {
                 let c = third.process(input3[i])
                 signal += c
                 send += c * third.reverbSend
                 if third.looped {
+                    loopInput += input3[i]
                     loopSignal += c
                     loopSend += c * third.reverbSend
                 }
@@ -57,11 +60,12 @@ public final class Mixer {
                 signal += d
                 send += d * fourth.reverbSend
                 if fourth.looped {
+                    loopInput += input4[i]
                     loopSignal += d
                     loopSend += d * fourth.reverbSend
                 }
             }
-            let loop = looper.process(signal: loopSignal, send: loopSend)
+            let loop = looper.process(signal: loopSignal, send: loopSend, input: loopInput)
             let dry = signal + loop.signal
             let wet = reverb.process(send + loop.send)
             var l = dry + (stereo ? wet.left : 0.5 * (wet.left + wet.right))

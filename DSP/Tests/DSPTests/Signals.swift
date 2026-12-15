@@ -35,3 +35,31 @@ func amplitude(of frequency: Float, in x: [Float]) -> Float {
     }
     return 2 * sqrtf(re * re + im * im) / Float(tail.count)
 }
+
+/// A plucked note: a tone with a sudden start that fades out.
+func pluck(_ frequency: Float = 196, seconds: Float = 0.45, amplitude: Float = 0.3) -> [Float] {
+    (0..<Int(seconds * sampleRate)).map { n in
+        let t = Float(n) / sampleRate
+        var y: Float = 0
+        for h in 1...8 { y += cosf(2 * .pi * frequency * Float(h) * t) / Float(h) }
+        return amplitude * y * expf(-t / 0.12) / 2.7
+    }
+}
+
+/// Silence with one copy of `note` at each frame of `starts`.
+func track(frames: Int, notes starts: [Int], note: [Float] = pluck()) -> [Float] {
+    var result = [Float](repeating: 0, count: frames)
+    for start in starts {
+        for (index, sample) in note.enumerated() where start + index < frames { result[start + index] += sample }
+    }
+    return result
+}
+
+/// Noise with a fixed sequence, so a test gives the same result each time.
+func noise(frames: Int, amplitude: Float) -> [Float] {
+    var seed: UInt32 = 12345
+    return (0..<frames).map { _ in
+        seed = seed &* 1664525 &+ 1013904223
+        return amplitude * (Float(seed >> 8) / Float(1 << 23) - 1)
+    }
+}
