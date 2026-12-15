@@ -4,6 +4,7 @@
 // and bit 3 for button 4. The pedal notifies each change of the byte.
 // The power button of the board gives power for a short time only, so the firmware keeps the power on with PA12.
 // To switch the pedal off, hold the power button for 1.5 seconds and release it.
+// The pedal switches off by itself after 10 minutes without a connected app.
 // A second characteristic takes 12 bytes: the red, green and blue level of each of the four lights, light 1 first.
 // The app writes it to show the state of the loop. While no app is connected, light 1 is blue.
 #include "CONFIG.h"
@@ -26,6 +27,8 @@
 #define POLL_TIME      MS1_TO_SYSTEM_TIME(5)
 #define DEBOUNCE_POLLS 4
 #define OFF_POLLS      300
+// 10 minutes without a connected app.
+#define IDLE_POLLS     120000
 
 __attribute__((aligned(4))) uint32_t MEM_BUF[BLE_MEMHEAP_SIZE / 4];
 
@@ -53,6 +56,7 @@ static uint32_t polls;
 static uint32_t changed[4];
 static uint8_t armed;
 static uint16_t held;
+static uint32_t idle;
 // Red, green and blue of each light, as the app writes them.
 static uint8_t lights[LIGHTS * 3];
 static uint8_t lightsChanged;
@@ -226,6 +230,13 @@ static uint8_t notify(void)
     return TRUE;
 }
 
+static void switchOff(void)
+{
+    tmos_memset(lights, 0, sizeof(lights));
+    showLights();
+    GPIOA_ResetBits(POWER_PIN);
+}
+
 static void poll(void)
 {
     uint32_t pins = R32_PB_PIN;
@@ -262,10 +273,18 @@ static void poll(void)
     else if(armed && ++held >= OFF_POLLS)
     {
         // Dark lights show that the pedal goes off when the button goes up.
-        tmos_memset(lights, 0, sizeof(lights));
-        showLights();
-        GPIOA_ResetBits(POWER_PIN);
+        switchOff();
         armed = FALSE;
+    }
+
+    // A pedal that nobody uses switches off, so it does not empty its battery.
+    if(connection != GAP_CONNHANDLE_INIT)
+    {
+        idle = 0;
+    }
+    else if(++idle == IDLE_POLLS)
+    {
+        switchOff();
     }
 }
 

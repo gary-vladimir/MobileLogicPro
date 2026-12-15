@@ -265,6 +265,8 @@ The firmware has a second characteristic for the lights, `A5455726-2343-4D75-8F3
 
 When the power button is down for 1.5 seconds, the lights go dark to show that the pedal goes off. This is verified on the footswitch with the iPhone app.
 
+The pedal switches itself off after 10 minutes without a connected app, so a pedal that stays on does not empty its battery. This is measured: the Bluetooth signal of the pedal stopped 10 minutes after the start of the firmware.
+
 To install a firmware file, join the `BOOT` holes, connect the USB-C port to the Mac, press the power button and hold it. While the button is down, run `wchisp flash` with the file. Hold the button until the tool reports `Verify OK`, which takes about 5 seconds. With a short press the board can lose power before the end of the installation.
 
 ### Capture tool
