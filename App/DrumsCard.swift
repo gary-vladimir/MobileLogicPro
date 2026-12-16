@@ -18,8 +18,8 @@ struct DrumsCard: View {
     private let poll = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
     /// The pads on the screen, as indices in `Drums.notes`: the cymbals at the top, the toms in the middle, and the hi-hat, the snare and the kick at the bottom.
-    /// The pads as they sit on the drum, then the hi-hat pedal below the hi-hat.
-    private static let layout = [6, 7, 8, 5, 4, 3, 2, 1, 0, 9]
+    /// The pads as they sit on the drum, then the open hi-hat and the hi-hat pedal.
+    private static let layout = [6, 7, 8, 5, 4, 3, 2, 1, 0, 10, 9]
 
     private var kit: Settings.Kit { audio.settings.kit }
 
@@ -116,7 +116,7 @@ struct DrumsCard: View {
                         .accessibilityAddTraits(.isButton)
                 }
             }
-            Text(audio.running ? "Tap a pad to hear it. Hit a pad of the drum to edit it. The kick pedal plays the kick pad." : "Start audio to hear the pads.")
+            Text(audio.running ? "Tap a pad to hear it. Hit a pad of the drum to edit it. With the hi-hat pedal up, the hi-hat pad plays Open 46. The kick pedal plays the kick pad." : "Start audio to hear the pads.")
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
         }
@@ -167,7 +167,7 @@ private struct PadTile: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(color)
                     Spacer()
-                    Text(note == 44 ? "Pedal" : "\(note)")
+                    Text(note == 44 ? "Pedal" : note == 46 ? "Open 46" : "\(note)")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(Theme.secondary)
                 }
@@ -202,8 +202,14 @@ private struct PadTile: View {
     }
 }
 
-/// "Pad 38", or "Hi-hat pedal" for note 44.
-private func padName(_ note: UInt8) -> String { note == 44 ? "Hi-hat pedal" : "Pad \(note)" }
+/// "Pad 38", or the name of a hi-hat note that no pad has alone.
+private func padName(_ note: UInt8) -> String {
+    switch note {
+    case 44: "Hi-hat pedal"
+    case 46: "Hi-hat pad, pedal up"
+    default: "Pad \(note)"
+    }
+}
 
 /// The sound, the level and the tuning of one pad.
 private struct PadEditor: View {

@@ -96,6 +96,7 @@ extension DrumSound {
         case 43: sound = drum(start: 130, end: 85, decay: 0.35, seconds: 1.2); peak = 0.9
         case 45: sound = drum(start: 170, end: 110, decay: 0.3, seconds: 1.0); peak = 0.9
         case 48: sound = drum(start: 220, end: 150, decay: 0.25, seconds: 0.9); peak = 0.9
+        case 46: sound = filteredNoise(highPass: 7000, decay: 0.3, seconds: 1.2); peak = 0.5
         case 49, 57: sound = filteredNoise(highPass: 4000, decay: 0.6, seconds: 2.5); peak = 0.6
         default: sound = filteredNoise(highPass: 6000, decay: 0.4, seconds: 1.5); peak = 0.5
         }

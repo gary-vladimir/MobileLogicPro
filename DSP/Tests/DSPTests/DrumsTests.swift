@@ -236,3 +236,15 @@ private func constant(_ value: Float, _ count: Int = 1000) -> [Float] { [Float](
     #expect(peak(play(drums, blocks: 4)) > 0.4)
     #expect(drums.hits(pad: Drums.notes.firstIndex(of: 44)!).count == 1)
 }
+
+@Test func closedHiHatAndPedalStopTheOpenHiHat() {
+    for closing: UInt8 in [42, 44] {
+        let hits = DrumHits()
+        let drums = Drums(sampleRate: 48000, hits: hits, kit: kit(46, DrumSound(layers: [[constant(0.5, 48000)]])))
+        hits.add(note: 46, velocity: 100)
+        #expect(peak(play(drums, blocks: 4)) > 0.4)
+        hits.add(note: closing, velocity: 100)
+        let out = play(drums, blocks: 8)
+        #expect(peak(Array(out.suffix(512))) == 0, "note \(closing)")
+    }
+}

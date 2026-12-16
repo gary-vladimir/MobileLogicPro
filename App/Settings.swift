@@ -134,13 +134,14 @@ struct Settings: Codable, Equatable {
             self.pads = pads
         }
 
-        /// A kit stored before the hi-hat pedal had 9 pads: the pedal gets the pedal hi-hat.
+        /// A kit stored before the hi-hat pedal has fewer pads: the pedal gets the pedal hi-hat, and the open hi-hat gets the sound of the hi-hat pad, or the open hi-hat when that is the closed hi-hat.
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             name = try container.decode(String.self, forKey: .name)
             about = try container.decode(String.self, forKey: .about)
             pads = try container.decode([Pad].self, forKey: .pads)
-            while pads.count < Drums.notes.count { pads.append(Pad(sound: "hat_pedal")) }
+            if pads.count == 9 { pads.append(Pad(sound: "hat_pedal")) }
+            if pads.count == 10 { pads.append(pads[2].sound == "hat" ? Pad(sound: "hat_open") : pads[2]) }
         }
     }
 

@@ -74,8 +74,9 @@ public final class DrumKit: @unchecked Sendable {
 
 /// Drum sampler for a MIDI drum pad. The app writes `level`, `reverbSend`, `sensitivity` and the pad levels, and calls `load` and `collect`. The audio thread does everything else.
 public final class Drums {
-    /// General MIDI notes of the 9 pads (kick, snare, closed hi-hat, three toms, crash, ride, second crash), then the hi-hat pedal. The kick pedal sends the note of the kick pad.
-    public static let notes: [UInt8] = [36, 38, 42, 43, 45, 48, 49, 51, 57, 44]
+    /// General MIDI notes of the 9 pads (kick, snare, closed hi-hat, three toms, crash, ride, second crash), then the hi-hat pedal and the open hi-hat. With a hi-hat pedal, the hi-hat pad sends 46 while the pedal is up and 42 while it is down. The kick pedal sends the note of the kick pad.
+    public static let notes: [UInt8] = [36, 38, 42, 43, 45, 48, 49, 51, 57, 44, 46]
+    private static let openHat = notes.firstIndex(of: 46)!
     /// Linear gain, 1 is unity.
     public var level: Float = 1
     public var reverbSend: Float = 0.08
@@ -194,6 +195,12 @@ public final class Drums {
         lastHit[pad] = clock
         hitVelocities[pad] = Int(hit.velocity)
         hitCounts[pad] &+= 1
+        // A closed hi-hat and the pedal stop the open hi-hat, as on a real hi-hat.
+        if hit.note == 42 || hit.note == 44 {
+            for i in voices.indices where voices[i].pad == Self.openHat && voices[i].fade == 0 {
+                voices[i].fade = voices[i].gain / fadeFrames
+            }
+        }
         let sound = kit._withUnsafeGuaranteedRef { $0.pads[pad] }
         guard !sound.isEmpty else { return }
         var newest = -1

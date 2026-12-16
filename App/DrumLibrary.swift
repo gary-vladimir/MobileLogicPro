@@ -114,16 +114,16 @@ extension Settings.Kit {
         Settings.Kit(name: name, about: about, pads: sounds.map { Settings.Pad(sound: $0) })
     }
 
-    /// The pads in the order of `Drums.notes`: 36 kick, 38 snare, 42 hi-hat, 43, 45 and 48 toms, 49 crash, 51 ride, 57 crash 2, 44 hi-hat pedal.
+    /// The pads in the order of `Drums.notes`: 36 kick, 38 snare, 42 hi-hat, 43, 45 and 48 toms, 49 crash, 51 ride, 57 crash 2, 44 hi-hat pedal, 46 hi-hat pad while the pedal is up.
     static let presets: [Settings.Kit] = [
         kit("Domingo", "Acoustic worship kit for Sunday songs and ballads.",
-            ["kick", "snare", "hat", "tom_low", "tom_mid", "crossstick", "crash", "ride", "tambourine", "hat_pedal"]),
+            ["kick", "snare", "hat", "tom_low", "tom_mid", "crossstick", "crash", "ride", "tambourine", "hat_pedal", "hat_open"]),
         kit("Híbrido", "808, claps and booms for modern worship. The 808, the boom and the sub drop follow the key, and the reverse cymbal lasts one bar.",
-            ["808", "clap_snare", "hat", "boom", "snap", "sub_drop", "crash", "reverse", "tambourine", "hat_pedal"]),
+            ["808", "clap_snare", "hat", "boom", "snap", "sub_drop", "crash", "reverse", "tambourine", "hat_pedal", "hat_open"]),
         kit("Alabanza", "Latin percussion for fast songs of praise.",
-            ["kick_tight", "snare_dry", "cowbell", "conga_low", "conga_high", "bongo_high", "crash", "guiro", "shaker", "hat_pedal"]),
+            ["kick_tight", "snare_dry", "cowbell", "conga_low", "conga_high", "bongo_high", "crash", "guiro", "shaker", "hat_pedal", "cowbell"]),
         kit("Acústico", "Cajón and hand percussion for acoustic sets.",
-            ["cajon_bass", "cajon_slap", "shaker", "tumba", "conga_low", "crossstick", "splash", "ride_bell", "tambourine", "shaker"]),
+            ["cajon_bass", "cajon_slap", "shaker", "tumba", "conga_low", "crossstick", "splash", "ride_bell", "tambourine", "shaker", "shaker"]),
     ]
 }
 
