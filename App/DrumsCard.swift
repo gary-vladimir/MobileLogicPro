@@ -2,7 +2,7 @@ import Combine
 import DSP
 import SwiftUI
 
-/// The drum kit of a MIDI drum pad: the kits, the 9 pads, the editor of the selected pad and the levels of the kit.
+/// The drum kit of a MIDI drum pad: the kits, the 9 pads and the hi-hat pedal, the editor of the selected pad and the levels of the kit.
 struct DrumsCard: View {
     @Bindable var audio: AudioEngine
     /// Index in `Drums.notes` of the pad in the editor.
@@ -18,7 +18,8 @@ struct DrumsCard: View {
     private let poll = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
     /// The pads on the screen, as indices in `Drums.notes`: the cymbals at the top, the toms in the middle, and the hi-hat, the snare and the kick at the bottom.
-    private static let layout = [6, 7, 8, 5, 4, 3, 2, 1, 0]
+    /// The pads as they sit on the drum, then the hi-hat pedal below the hi-hat.
+    private static let layout = [6, 7, 8, 5, 4, 3, 2, 1, 0, 9]
 
     private var kit: Settings.Kit { audio.settings.kit }
 
@@ -115,7 +116,7 @@ struct DrumsCard: View {
                         .accessibilityAddTraits(.isButton)
                 }
             }
-            Text(audio.running ? "Tap a pad to hear it. Hit a pad of the drum to edit it." : "Start audio to hear the pads.")
+            Text(audio.running ? "Tap a pad to hear it. Hit a pad of the drum to edit it. The kick pedal plays the kick pad." : "Start audio to hear the pads.")
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
         }
@@ -166,7 +167,7 @@ private struct PadTile: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(color)
                     Spacer()
-                    Text("\(note)")
+                    Text(note == 44 ? "Pedal" : "\(note)")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(Theme.secondary)
                 }
@@ -188,7 +189,7 @@ private struct PadTile: View {
             .scaleEffect(1 - 0.05 * glow)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Pad \(note), \(info?.name ?? "Empty")")
+        .accessibilityLabel("\(padName(note)), \(info?.name ?? "Empty")")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -200,6 +201,9 @@ private struct PadTile: View {
         return parts.isEmpty ? " " : parts.joined(separator: " · ")
     }
 }
+
+/// "Pad 38", or "Hi-hat pedal" for note 44.
+private func padName(_ note: UInt8) -> String { note == 44 ? "Hi-hat pedal" : "Pad \(note)" }
 
 /// The sound, the level and the tuning of one pad.
 private struct PadEditor: View {
@@ -220,7 +224,7 @@ private struct PadEditor: View {
                     .frame(width: 36, height: 36)
                     .background(info?.category.color ?? Theme.secondary, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
-                    SectionLabel("Pad \(Drums.notes[pad])")
+                    SectionLabel(padName(Drums.notes[pad]))
                     Text(info?.name ?? "Empty").font(.headline)
                 }
                 Spacer()

@@ -112,6 +112,7 @@ SOUNDS = {
     "hat": (naked("KEY_HH_TGH", HATS, SHELL_RR), "highpass 300 trim 0 0.5 fade t 0 0.5 0.2", -8),
     "hat_half": (naked("KEY_HH_HLF", HATS, CYMBAL_RR), "highpass 300 trim 0 1.5 fade t 0 1.5 0.8", -8),
     "hat_open": (naked("KEY_HH_OPN", HATS, CYMBAL_RR), "highpass 300 trim 0 3 fade t 0 3 1.5", -8),
+    "hat_pedal": (naked("KEY_HH_PDL", HATS, SHELL_RR), "highpass 300 trim 0 0.5 fade t 0 0.5 0.2", -8),
     "tom_high": (naked("KEY_TOM1", tom(1), SHELL_RR), f"pitch -100 {TOM_FX}", -2),
     "tom_mid": (naked("KEY_TOM3", tom(3), SHELL_RR), f"pitch -300 {TOM_FX}", -2),
     "tom_low": (naked("KEY_TOM4", tom(4), SHELL_RR), f"pitch -170 {TOM_FX}", -2),

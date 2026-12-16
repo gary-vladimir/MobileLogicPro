@@ -50,7 +50,7 @@ public struct DrumSound: Sendable {
     }
 }
 
-/// The sounds of the 9 pads, in the order of `Drums.notes`. The app makes a kit on the main thread, and the audio thread only reads it.
+/// The sounds of the pads, in the order of `Drums.notes`. The app makes a kit on the main thread, and the audio thread only reads it.
 public final class DrumKit: @unchecked Sendable {
     /// pad, layer, round robin. Fixed memory, so the audio thread reads it without reference counting.
     let pads: [[[UnsafeMutableBufferPointer<Float>]]]
@@ -74,8 +74,8 @@ public final class DrumKit: @unchecked Sendable {
 
 /// Drum sampler for a MIDI drum pad. The app writes `level`, `reverbSend`, `sensitivity` and the pad levels, and calls `load` and `collect`. The audio thread does everything else.
 public final class Drums {
-    /// General MIDI notes of the 9 pads: kick, snare, closed hi-hat, three toms, crash, ride, second crash.
-    public static let notes: [UInt8] = [36, 38, 42, 43, 45, 48, 49, 51, 57]
+    /// General MIDI notes of the 9 pads (kick, snare, closed hi-hat, three toms, crash, ride, second crash), then the hi-hat pedal. The kick pedal sends the note of the kick pad.
+    public static let notes: [UInt8] = [36, 38, 42, 43, 45, 48, 49, 51, 57, 44]
     /// Linear gain, 1 is unity.
     public var level: Float = 1
     public var reverbSend: Float = 0.08

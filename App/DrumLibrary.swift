@@ -76,6 +76,7 @@ struct DrumSoundInfo: Identifiable, Equatable {
         .init(id: "hat", name: "Closed hi-hat", category: .hat),
         .init(id: "hat_half", name: "Half-open hi-hat", category: .hat),
         .init(id: "hat_open", name: "Open hi-hat", category: .hat),
+        .init(id: "hat_pedal", name: "Pedal hi-hat", category: .hat),
         .init(id: "tom_high", name: "High tom", category: .tom),
         .init(id: "tom_mid", name: "Mid tom", category: .tom),
         .init(id: "tom_low", name: "Low tom", category: .tom),
@@ -113,16 +114,16 @@ extension Settings.Kit {
         Settings.Kit(name: name, about: about, pads: sounds.map { Settings.Pad(sound: $0) })
     }
 
-    /// The pads in the order of `Drums.notes`: 36 kick, 38 snare, 42 hi-hat, 43, 45 and 48 toms, 49 crash, 51 ride, 57 crash 2.
+    /// The pads in the order of `Drums.notes`: 36 kick, 38 snare, 42 hi-hat, 43, 45 and 48 toms, 49 crash, 51 ride, 57 crash 2, 44 hi-hat pedal.
     static let presets: [Settings.Kit] = [
         kit("Domingo", "Acoustic worship kit for Sunday songs and ballads.",
-            ["kick", "snare", "hat", "tom_low", "tom_mid", "crossstick", "crash", "ride", "tambourine"]),
+            ["kick", "snare", "hat", "tom_low", "tom_mid", "crossstick", "crash", "ride", "tambourine", "hat_pedal"]),
         kit("Híbrido", "808, claps and booms for modern worship. The 808, the boom and the sub drop follow the key, and the reverse cymbal lasts one bar.",
-            ["808", "clap_snare", "hat", "boom", "snap", "sub_drop", "crash", "reverse", "tambourine"]),
+            ["808", "clap_snare", "hat", "boom", "snap", "sub_drop", "crash", "reverse", "tambourine", "hat_pedal"]),
         kit("Alabanza", "Latin percussion for fast songs of praise.",
-            ["kick_tight", "snare_dry", "cowbell", "conga_low", "conga_high", "bongo_high", "crash", "guiro", "shaker"]),
+            ["kick_tight", "snare_dry", "cowbell", "conga_low", "conga_high", "bongo_high", "crash", "guiro", "shaker", "hat_pedal"]),
         kit("Acústico", "Cajón and hand percussion for acoustic sets.",
-            ["cajon_bass", "cajon_slap", "shaker", "tumba", "conga_low", "crossstick", "splash", "ride_bell", "tambourine"]),
+            ["cajon_bass", "cajon_slap", "shaker", "tumba", "conga_low", "crossstick", "splash", "ride_bell", "tambourine", "shaker"]),
     ]
 }
 

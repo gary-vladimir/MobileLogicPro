@@ -92,7 +92,7 @@ extension DrumSound {
         switch note {
         case 36: sound = drum(start: 160, end: 50, decay: 0.25, seconds: 0.8); peak = 1
         case 38: sound = mix(drum(start: 300, end: 185, decay: 0.07, seconds: 0.4), filteredNoise(highPass: 1500, decay: 0.12, seconds: 0.6), 0.6); peak = 0.9
-        case 42: sound = filteredNoise(highPass: 7000, decay: 0.03, seconds: 0.2); peak = 0.5
+        case 42, 44: sound = filteredNoise(highPass: 7000, decay: 0.03, seconds: 0.2); peak = 0.5
         case 43: sound = drum(start: 130, end: 85, decay: 0.35, seconds: 1.2); peak = 0.9
         case 45: sound = drum(start: 170, end: 110, decay: 0.3, seconds: 1.0); peak = 0.9
         case 48: sound = drum(start: 220, end: 150, decay: 0.25, seconds: 0.9); peak = 0.9

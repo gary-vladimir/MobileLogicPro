@@ -226,3 +226,13 @@ private func constant(_ value: Float, _ count: Int = 1000) -> [Float] { [Float](
     #expect(abs(out.count - 44100) <= 1)
     #expect(abs(out[22050] - 0.5) < 0.001)
 }
+
+@Test func hiHatPedalPlaysItsOwnPad() {
+    let hits = DrumHits()
+    let drums = Drums(sampleRate: 48000, hits: hits, kit: kit(44, DrumSound(layers: [[constant(0.5)]])))
+    hits.add(note: 42, velocity: 100)
+    #expect(peak(play(drums, blocks: 4)) == 0)
+    hits.add(note: 44, velocity: 100)
+    #expect(peak(play(drums, blocks: 4)) > 0.4)
+    #expect(drums.hits(pad: Drums.notes.firstIndex(of: 44)!).count == 1)
+}

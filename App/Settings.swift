@@ -122,11 +122,26 @@ struct Settings: Codable, Equatable {
         var tune: Float = 0
     }
 
-    /// The sounds of the 9 pads of a MIDI drum pad, in the order of `Drums.notes`.
+    /// The sounds of the pads of a MIDI drum pad, in the order of `Drums.notes`.
     struct Kit: Codable, Equatable {
         var name: String
         var about: String
         var pads: [Pad]
+
+        init(name: String, about: String, pads: [Pad]) {
+            self.name = name
+            self.about = about
+            self.pads = pads
+        }
+
+        /// A kit stored before the hi-hat pedal had 9 pads: the pedal gets the pedal hi-hat.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            name = try container.decode(String.self, forKey: .name)
+            about = try container.decode(String.self, forKey: .about)
+            pads = try container.decode([Pad].self, forKey: .pads)
+            while pads.count < Drums.notes.count { pads.append(Pad(sound: "hat_pedal")) }
+        }
     }
 
     /// What a hold of pedal button 3 or 4 does: it switches a control of one channel strip on or off.
