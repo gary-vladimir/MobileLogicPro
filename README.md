@@ -8,11 +8,12 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 <img src="docs/stage-top.png" width="250" alt="Top of the screen while audio runs and a recording is in progress: the top bar, the songs, the Loop card while the loop waits for the first note, and the start of the channel strip of a voice">
 <img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.2 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level, Snap to notes and the inputs in the loop">
 <img src="docs/stage-effects.png" width="250" alt="Channel strip of an acoustic guitar with Body, Drive and Delay on">
-<img src="docs/stage-drums.png" width="250" alt="Drums card with the Domingo kit: the four kits, the 9 pads in three rows, and the editor of the tambourine pad">
+<img src="docs/stage-drums.png" width="250" alt="Drums card with the Domingo kit: the four kits and the 9 pads in three rows">
+<img src="docs/stage-drum-editor.png" width="250" alt="Editor of the snare pad: the eight categories, the snare sounds, Level and Tune, and below them Drum level, Drum reverb and Sensitivity">
 <img src="docs/stage-bottom.png" width="250" alt="End of the scroll area while audio is off: Key and tempo with the key A minor, Output, Pedal with the default hold actions and Reset all settings">
 </p>
 
-The pictures come from a simulator. In the first three pictures audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. A simulator has no Bluetooth, so the pedal icon next to the word Loop is gray. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop.
+The pictures come from a simulator. In all pictures except the last one, audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. A simulator has no Bluetooth, so the pedal icon next to the word Loop is gray. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop.
 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
@@ -32,7 +33,7 @@ The app works with the Behringer UMC202HD, which has two inputs, and with the Be
 
 The loop works without more hardware. To control it with a foot, use the pedal (see Pedal). The pedal connects to the iPhone by Bluetooth and needs no cable.
 
-A MIDI drum pad with a USB port connects to the same powered USB-C hub as the interface. The pad sends a MIDI note for each hit, and the app plays its own drum sound for that note. Turn the volume of the pad fully down, so the speaker plays only the drums of the app. The app listens to every MIDI device that is connected, also one that is connected while audio runs.
+A MIDI drum pad with a USB port and the interface connect to the iPhone through a powered USB-C hub. The hub needs a charging input marked PD, a USB-A port for the cable of the UMC202HD, and a second data port for the pad. Connect a USB-C charger of 30 W or more to the PD input: the charger then powers the hub, the interface and the pad, and charges the iPhone. The pad sends a MIDI note for each hit, and the app plays its own drum sound for that note. Turn the volume of the pad fully down, so the speaker plays only the drums of the app. The app listens to every MIDI device that is connected, also one that is connected while audio runs.
 
 The UMC202HD takes its power from the iPhone. If it does not start, or stops when +48 V is on, connect it through a powered USB-C hub. The UMC404HD has a power adapter. Connect the adapter to a wall socket, so the UMC404HD does not need power from the iPhone.
 
@@ -381,6 +382,13 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 - The mix can come out of another output than MAIN OUT. The app sends the mix to outputs 1 and 2 and does not use outputs 3 and 4.
 - If the name that iOS reports does not contain "UMC", the app asks about an unknown device one time per app start.
 - The name PB for the playback side of the MIX knob comes from the manual.
+
+### Not verified with the drum pad
+
+- The drums are not checked on the iPhone. The pad is checked on the Mac only (see Status).
+- The hub is the Ugreen Uno 6-in-1 (USB-C, PD input, two USB-A and two USB-C data ports). It is not checked with the iPhone, the UMC202HD and the pad together.
+- The time from a hit to the sound is not measured. The audio block adds about 3 ms to the time of the interface.
+- A charger on the hub can cause a hum in the speaker. Then try another wall socket or another charger.
 
 ### Not verified with the pedal
 

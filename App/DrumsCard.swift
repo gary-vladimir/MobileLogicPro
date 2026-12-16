@@ -240,19 +240,21 @@ private struct PadEditor: View {
                     .font(.caption)
                     .foregroundStyle(Theme.secondary)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(DrumSoundInfo.Category.allCases, id: \.self) { item in
-                        let on = item == shown
-                        Button { withAnimation(.snappy(duration: 0.2)) { category = item } } label: {
-                            Label(item.rawValue, systemImage: item.symbol)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(on ? .black : .white)
-                                .padding(.horizontal, 12)
-                                .frame(height: 32)
-                                .background(on ? item.color : Theme.fill, in: Capsule())
+            // All categories in view at once, so no sound hides behind a scroll.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                ForEach(DrumSoundInfo.Category.allCases, id: \.self) { item in
+                    let on = item == shown
+                    Button { withAnimation(.snappy(duration: 0.2)) { category = item } } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: item.symbol).font(.footnote.weight(.bold)).frame(height: 16)
+                            Text(item.rawValue).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         }
+                        .foregroundStyle(on ? .black : item.color)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(on ? AnyShapeStyle(item.color) : AnyShapeStyle(Theme.fill), in: RoundedRectangle(cornerRadius: 10))
                     }
+                    .accessibilityLabel(item.rawValue)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
