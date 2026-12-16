@@ -34,12 +34,13 @@ final class DrumPad {
         connect()
     }
 
-    /// Connects every MIDI source that is not connected yet and updates `devices`.
+    /// Connects every MIDI source of a USB or Bluetooth device that is not connected yet, and updates `devices`. iOS also lists sources that are not instruments: the network session ("Network Session 1") and the sources of other apps. The app skips them.
     private func connect() {
         var names: [String] = []
         var present: Set<MIDIEndpointRef> = []
         for index in 0..<MIDIGetNumberOfSources() {
             let source = MIDIGetSource(index)
+            guard Self.isInstrument(source) else { continue }
             present.insert(source)
             if !connected.contains(source), MIDIPortConnectSource(port, source, nil) == noErr {
                 connected.insert(source)
@@ -49,7 +50,19 @@ final class DrumPad {
                 names.append(name.takeRetainedValue() as String)
             }
         }
+        for source in connected.subtracting(present) { MIDIPortDisconnectSource(port, source) }
         connected.formIntersection(present)
         devices = names
+    }
+
+    /// true for a source of a MIDI device with a USB or Bluetooth driver. A source of another app has no device.
+    private static func isInstrument(_ source: MIDIEndpointRef) -> Bool {
+        var entity = MIDIEntityRef()
+        var device = MIDIDeviceRef()
+        var driver: Unmanaged<CFString>?
+        guard MIDIEndpointGetEntity(source, &entity) == noErr, MIDIEntityGetDevice(entity, &device) == noErr,
+              MIDIObjectGetStringProperty(device, kMIDIPropertyDriverOwner, &driver) == noErr, let driver else { return false }
+        let owner = driver.takeRetainedValue() as String
+        return owner.contains("USB") || owner.contains("Bluetooth")
     }
 }
