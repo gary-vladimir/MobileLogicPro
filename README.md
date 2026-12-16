@@ -8,12 +8,12 @@ A private iPhone app for live gigs. It replaces a MacBook that runs Logic Pro. T
 <img src="docs/stage-top.png" width="250" alt="Top of the screen while audio runs and a recording is in progress: the top bar, the songs, the Loop card while the loop waits for the first note, and the start of the channel strip of a voice">
 <img src="docs/stage-loop.png" width="250" alt="Loop card while a loop of 5.2 seconds with two layers plays: the status line, the position bar, the four buttons, Loop level, Snap to notes and the inputs in the loop">
 <img src="docs/stage-effects.png" width="250" alt="Channel strip of an acoustic guitar with Body, Drive and Delay on">
-<img src="docs/stage-drums.png" width="250" alt="Drums card with the Domingo kit: the four kits and the 9 pads in three rows">
+<img src="docs/stage-drums.png" width="250" alt="Drums card with the Domingo kit: the guide button, the four kits, the 9 pads in three rows, and the open hi-hat and the hi-hat pedal below them">
 <img src="docs/stage-drum-editor.png" width="250" alt="Editor of the snare pad: the eight categories, the snare sounds, Level and Tune, and below them Drum level, Drum reverb and Sensitivity">
 <img src="docs/stage-bottom.png" width="250" alt="End of the scroll area while audio is off: Key and tempo with the key A minor, Output, Pedal with the default hold actions and Reset all settings">
 </p>
 
-The pictures come from a simulator. In all pictures except the last one, audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. A simulator has no Bluetooth, so the pedal icon next to the word Loop is gray. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop.
+The pictures come from a simulator, with the language switch on EN. In all pictures except the last one, audio runs with the microphone of the Mac, so the top bar shows the devices of the Mac and the meters are empty. A simulator has no Bluetooth, so the pedal icon next to the word Loop is gray. All pictures show an interface with two inputs. With four inputs the screen has four channel strips, and the Loop card has four switches under Inputs in the loop.
 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
@@ -21,7 +21,7 @@ The screen has three parts. The top bar and the bottom bar stay in place, and th
 - Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Drums (see Drums), Key and tempo, Output, Pedal and Reset all settings.
 - Bottom bar: Record, Volume and the LIMIT light.
 
-The language switch (EN and ES) sets every text of the app to English or Spanish, also the drum guide, the messages and the text of the recording videos. It works while audio runs. English is the default. The app keeps the language after a restart, and a song or Reset all settings does not change it. The pictures show the top bar before the language switch.
+The language switch (EN and ES) sets every text of the app to English or Spanish, also the drum guide, the messages and the text of the recording videos. It works while audio runs. English is the default. The app keeps the language after a restart, and a song or Reset all settings does not change it.
 
 ## Hardware
 
