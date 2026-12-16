@@ -43,7 +43,7 @@ struct ContentView: View {
                     // The swap exchanges input 1 and input 2, so its button is between their channel strips.
                     if index == 0 {
                         Button { audio.settings.swapped.toggle() } label: {
-                            Text("\(Image(systemName: "arrow.up.arrow.down")) Swap inputs")
+                            Text("\(Image(systemName: "arrow.up.arrow.down")) \(tr("Swap inputs", "Intercambiar entradas"))")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 16)
@@ -64,11 +64,12 @@ struct ContentView: View {
         .background(Theme.ground)
         .safeAreaInset(edge: .top, spacing: 0) { TopBar(audio: audio) }
         .safeAreaInset(edge: .bottom, spacing: 0) { TransportBar(audio: audio) }
-        .alert("Unknown audio device", isPresented: Binding(get: { audio.unconfirmedDevices != nil }, set: { _ in audio.unconfirmedDevices = nil }), presenting: audio.unconfirmedDevices) { devices in
-            Button("Use this device") { audio.confirm(devices: devices) }
-            Button("Cancel", role: .cancel) {}
+        .alert(tr("Unknown audio device", "Dispositivo de audio desconocido"), isPresented: Binding(get: { audio.unconfirmedDevices != nil }, set: { _ in audio.unconfirmedDevices = nil }), presenting: audio.unconfirmedDevices) { devices in
+            Button(tr("Use this device", "Usar este dispositivo")) { audio.confirm(devices: devices) }
+            Button(tr("Cancel", "Cancelar"), role: .cancel) {}
         } message: { devices in
-            Text("The app found \(devices), not a Behringer UMC202HD or UMC404HD. Turn the speaker down before you continue.")
+            Text(tr("The app found \(devices), not a Behringer UMC202HD or UMC404HD. Turn the speaker down before you continue.",
+                    "La app encontró \(devices), no una Behringer UMC202HD o UMC404HD. Baja el volumen de la bocina antes de continuar."))
         }
     }
 }
@@ -82,22 +83,32 @@ private struct TopBar: View {
             Glyph()
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text("MobileLogicPro").font(.system(size: 19, weight: .bold))
+                    Text("MobileLogicPro").font(.system(size: 19, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                     HStack(spacing: 5) {
                         Circle().frame(width: 7, height: 7)
-                        Text(audio.running ? "LIVE" : "OFF").font(.caption2.bold())
+                        Text(audio.running ? tr("LIVE", "EN VIVO") : tr("OFF", "APAGADO")).font(.caption2.bold())
                     }
+                    .fixedSize()
                     .foregroundStyle(audio.running ? Color.green : Theme.secondary)
                 }
                 // The load changes all the time, so the text reads it two times per second.
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                    Text(audio.running ? "\(audio.route), load \(Int((audio.load * 100).rounded())) %" : "Press the power button to start")
-                        .font(.caption)
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(2, reservesSpace: true)
+                    // The devices can have long names, so they get one line and the numbers get the other.
+                    VStack(alignment: .leading, spacing: 0) {
+                        if audio.running {
+                            let route = audio.route.split(separator: "\n")
+                            Text(route.first ?? "").lineLimit(1).truncationMode(.middle)
+                            Text("\(route.dropFirst().joined()), \(tr("load", "carga")) \(Int((audio.load * 100).rounded())) %").lineLimit(1)
+                        } else {
+                            Text(tr("Press the power button to start", "Presiona el botón de encendido para empezar")).lineLimit(2, reservesSpace: true)
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary)
                 }
             }
             Spacer(minLength: 0)
+            LanguageSwitch()
             Button {
                 if audio.running { audio.stop() } else { audio.start() }
             } label: {
@@ -107,12 +118,36 @@ private struct TopBar: View {
                     .frame(width: 48, height: 48)
                     .background(audio.running ? Color.green : Color.white.opacity(0.15), in: Circle())
             }
-            .accessibilityLabel(audio.running ? "Stop audio" : "Start audio")
+            .accessibilityLabel(audio.running ? tr("Stop audio", "Detener el audio") : tr("Start audio", "Iniciar el audio"))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(Theme.bar)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+    }
+}
+
+/// EN or ES: the language of the app.
+private struct LanguageSwitch: View {
+    private let language = Language.shared
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach([false, true], id: \.self) { spanish in
+                let on = language.spanish == spanish
+                Button { language.spanish = spanish } label: {
+                    Text(spanish ? "ES" : "EN")
+                        .font(.caption.bold())
+                        .foregroundStyle(on ? .black : Theme.secondary)
+                        .frame(width: 30, height: 26)
+                        .background(on ? Color.white : .clear, in: Capsule())
+                }
+                .accessibilityLabel(spanish ? "Español" : "English")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Theme.fill, in: Capsule())
     }
 }
 
@@ -147,10 +182,10 @@ private struct TransportBar: View {
                         Text(since, style: .timer).monospacedDigit()
                     } else if saving {
                         ProgressView().tint(.white)
-                        Text("Saving")
+                        Text(tr("Saving", "Guardando"))
                     } else {
                         Circle().fill(.red).frame(width: 14, height: 14)
-                        Text("Record")
+                        Text(tr("Record", "Grabar"))
                     }
                 }
                 .font(.headline)
@@ -160,10 +195,10 @@ private struct TransportBar: View {
             }
             .disabled(!audio.running || saving)
             .opacity(audio.running && !saving ? 1 : 0.4)
-            .accessibilityLabel(recording ? "Stop recording" : saving ? "Saving to Photos" : "Record")
+            .accessibilityLabel(recording ? tr("Stop recording", "Detener la grabación") : saving ? tr("Saving to Photos", "Guardando en Fotos") : tr("Record", "Grabar"))
             VStack(spacing: 0) {
                 HStack {
-                    Text("Volume")
+                    Text(tr("Volume", "Volumen"))
                     Spacer()
                     Text(decibelLabel(audio.settings.master)).monospacedDigit()
                 }
@@ -171,12 +206,12 @@ private struct TransportBar: View {
                 .foregroundStyle(Theme.secondary)
                 Slider(value: $audio.settings.master, in: 0...1)
                     .tint(.white)
-                    .accessibilityLabel("Volume")
+                    .accessibilityLabel(tr("Volume", "Volumen"))
             }
             // The light is red while the limiter lowers the gain.
             TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
                 let limiting = (audio.mixer?.limiterGain ?? 1) < 0.98
-                Text("LIMIT")
+                Text(tr("LIMIT", "LÍMITE"))
                     .font(.caption2.bold())
                     .foregroundStyle(limiting ? .white : Theme.secondary)
                     .padding(.horizontal, 7)
@@ -207,24 +242,24 @@ private struct SongBar: View {
                         chip(Text(song.name), selected: song.settings.matches(audio.settings))
                     }
                     .contextMenu {
-                        Button("Save current settings to this song") { audio.update(song) }
-                        Button("Delete", role: .destructive) { audio.delete(song) }
+                        Button(tr("Save current settings to this song", "Guardar los ajustes actuales en esta canción")) { audio.update(song) }
+                        Button(tr("Delete", "Eliminar"), role: .destructive) { audio.delete(song) }
                     }
                 }
                 Button {
                     name = ""
                     naming = true
                 } label: {
-                    chip(Text("\(Image(systemName: "plus")) Song"), selected: false)
+                    chip(Text("\(Image(systemName: "plus")) \(tr("Song", "Canción"))"), selected: false)
                 }
             }
         }
-        .alert("New song", isPresented: $naming) {
-            TextField("Name", text: $name)
-            Button("Save") { audio.addSong(name: name) }
-            Button("Cancel", role: .cancel) {}
+        .alert(tr("New song", "Nueva canción"), isPresented: $naming) {
+            TextField(tr("Name", "Nombre"), text: $name)
+            Button(tr("Save", "Guardar")) { audio.addSong(name: name) }
+            Button(tr("Cancel", "Cancelar"), role: .cancel) {}
         } message: {
-            Text("Saves the current settings under this name.")
+            Text(tr("Saves the current settings under this name.", "Guarda los ajustes actuales con este nombre."))
         }
     }
 
@@ -259,7 +294,7 @@ private struct LoopCard: View {
                     Text("Loop").font(.headline)
                     Image(systemName: "dot.radiowaves.left.and.right")
                         .foregroundStyle(audio.pedal.connected ? Color.green : Theme.secondary.opacity(0.4))
-                        .accessibilityLabel(audio.pedal.connected ? "Pedal connected" : "Pedal not connected")
+                        .accessibilityLabel(audio.pedal.connected ? tr("Pedal connected", "Pedal conectado") : tr("Pedal not connected", "Pedal no conectado"))
                     Spacer()
                     Text(status(state, seconds: Double(position) / rate, length: Double(length) / rate, layers: active))
                         .font(.subheadline.weight(.semibold).monospacedDigit())
@@ -278,21 +313,21 @@ private struct LoopCard: View {
                     Text(note).font(.caption).foregroundStyle(Theme.secondary)
                 }
                 HStack(spacing: 8) {
-                    button(.loop, state == .empty ? "Record" : state == .armed ? "Record now" : state == .playing ? "Overdub" : "Play",
+                    button(.loop, state == .empty ? tr("Record", "Grabar") : state == .armed ? tr("Record now", "Grabar ya") : state == .playing ? tr("Overdub", "Sobregrabar") : tr("Play", "Reproducir"),
                            color: recording ? .red : nil, enabled: state != .playing || looper?.canOverdub == true)
-                    button(.stop, state == .stopped ? "Play" : state == .armed ? "Cancel" : "Stop", color: nil, enabled: state != .empty)
-                    button(.undo, active < layers ? "Redo" : "Undo", color: nil, enabled: recording || layers > 1)
-                    button(.clear, "Clear", color: nil, enabled: state != .empty)
+                    button(.stop, state == .stopped ? tr("Play", "Reproducir") : state == .armed ? tr("Cancel", "Cancelar") : tr("Stop", "Detener"), color: nil, enabled: state != .empty)
+                    button(.undo, active < layers ? tr("Redo", "Rehacer") : tr("Undo", "Deshacer"), color: nil, enabled: recording || layers > 1)
+                    button(.clear, tr("Clear", "Borrar"), color: nil, enabled: state != .empty)
                 }
             }
-            SliderRow(title: "Loop level", label: decibelLabel(audio.settings.loopLevel), value: $audio.settings.loopLevel, range: 0...1)
+            SliderRow(title: tr("Loop level", "Nivel del loop"), label: decibelLabel(audio.settings.loopLevel), value: $audio.settings.loopLevel, range: 0...1)
                 .tint(.white)
-            Chip(title: "Snap to notes", on: $audio.settings.loopSnap).tint(.white)
-            SectionLabel("Inputs in the loop")
+            Chip(title: tr("Snap to notes", "Ajustar a las notas"), on: $audio.settings.loopSnap).tint(.white)
+            SectionLabel(tr("Inputs in the loop", "Entradas en el loop"))
             // Two switches in a row, so four inputs give two rows.
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
                 ForEach((0..<audio.strips).filter { audio.settings[strip: $0].enabled }, id: \.self) { index in
-                    Chip(title: audio.settings[strip: index].kind.name, on: $audio.settings[strip: index].looped).tint(Theme.tints[index])
+                    Chip(title: tr(name: audio.settings[strip: index].kind.name), on: $audio.settings[strip: index].looped).tint(Theme.tints[index])
                 }
             }
         }
@@ -301,12 +336,12 @@ private struct LoopCard: View {
 
     private func status(_ state: Looper.State, seconds: Double, length: Double, layers: Int) -> String {
         switch state {
-        case .empty: "Empty"
-        case .recording: String(format: "Recording %.1f s", seconds)
-        case .playing: String(format: "Playing %.1f / %.1f s, layers: %d", seconds, length, layers)
-        case .overdubbing: String(format: "Overdub %.1f / %.1f s, layers: %d", seconds, length, layers)
-        case .stopped: String(format: "Stopped %.1f s, layers: %d", length, layers)
-        case .armed: "Waiting for the first note"
+        case .empty: tr("Empty", "Vacío")
+        case .recording: String(format: tr("Recording %.1f s", "Grabando %.1f s"), seconds)
+        case .playing: String(format: tr("Playing %.1f / %.1f s, layers: %d", "Reproduciendo %.1f / %.1f s, capas: %d"), seconds, length, layers)
+        case .overdubbing: String(format: tr("Overdub %.1f / %.1f s, layers: %d", "Sobregrabando %.1f / %.1f s, capas: %d"), seconds, length, layers)
+        case .stopped: String(format: tr("Stopped %.1f s, layers: %d", "Detenido %.1f s, capas: %d"), length, layers)
+        case .armed: tr("Waiting for the first note", "Esperando la primera nota")
         }
     }
 
@@ -315,12 +350,12 @@ private struct LoopCard: View {
         guard state != .empty, state != .armed else { return nil }
         var parts: [String] = []
         if start > 0.005 {
-            parts.append("Start at the first note")
+            parts.append(tr("Start at the first note", "Empieza en la primera nota"))
         } else if start < -0.005 {
-            parts.append(String(format: "Start %.0f ms before the press", -start * 1000))
+            parts.append(String(format: tr("Start %.0f ms before the press", "Empieza %.0f ms antes de pisar"), -start * 1000))
         }
         if state != .recording, abs(end) > 0.005 {
-            parts.append(String(format: "End %.0f ms %@ the press", abs(end) * 1000, end < 0 ? "before" : "after"))
+            parts.append(String(format: end < 0 ? tr("End %.0f ms before the press", "Termina %.0f ms antes de pisar") : tr("End %.0f ms after the press", "Termina %.0f ms después de pisar"), abs(end) * 1000))
         }
         return parts.isEmpty ? nil : parts.joined(separator: ". ") + "."
     }
@@ -363,21 +398,21 @@ private struct StripCard: View {
                     .background(tint, in: Circle())
                     .accessibilityHidden(true)
                 Menu {
-                    Picker("Instrument", selection: Binding { strip.kind } set: { strip.select($0) }) {
-                        ForEach(Instrument.allCases, id: \.self) { Text($0.name).tag($0) }
+                    Picker(tr("Instrument", "Instrumento"), selection: Binding { strip.kind } set: { strip.select($0) }) {
+                        ForEach(Instrument.allCases, id: \.self) { Text(tr(name: $0.name)).tag($0) }
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 1) {
-                        SectionLabel("Input \(input)")
-                        Text("\(instrument.name) \(Image(systemName: "chevron.down"))").font(.headline).foregroundStyle(tint)
+                        SectionLabel(tr("Input \(input)", "Entrada \(input)"))
+                        Text("\(tr(name: instrument.name)) \(Image(systemName: "chevron.down"))").font(.headline).foregroundStyle(tint)
                     }
                     .fixedSize()
                 }
                 Spacer(minLength: 0)
-                capsule(strip.enabled ? "Off" : "Turn on", color: strip.enabled ? nil : tint) { strip.enabled.toggle() }
-                    .accessibilityLabel(strip.enabled ? "Turn off input \(input)" : "Turn on input \(input)")
+                capsule(strip.enabled ? tr("Off", "Apagar") : tr("Turn on", "Encender"), color: strip.enabled ? nil : tint) { strip.enabled.toggle() }
+                    .accessibilityLabel(strip.enabled ? tr("Turn off input \(input)", "Apagar la entrada \(input)") : tr("Turn on input \(input)", "Encender la entrada \(input)"))
                 if strip.enabled {
-                    capsule(strip.muted ? "Muted" : "Mute", color: strip.muted ? .red : nil) { strip.muted.toggle() }
+                    capsule(strip.muted ? tr("Muted", "Silenciado") : tr("Mute", "Silenciar"), color: strip.muted ? .red : nil) { strip.muted.toggle() }
                 }
             }
             if strip.enabled { controls }
@@ -390,18 +425,18 @@ private struct StripCard: View {
         let instrument = strip.kind
         Meter(level: { channel?.level ?? 0 })
         if instrument.presets.count > 1 {
-            Picker("Preset", selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
-                ForEach(instrument.presets.indices, id: \.self) { Text(instrument.presets[$0].name).tag($0) }
+            Picker(tr("Preset", "Preajuste"), selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
+                ForEach(instrument.presets.indices, id: \.self) { Text(tr(name: instrument.presets[$0].name)).tag($0) }
             }
             .pickerStyle(.segmented)
         }
-        SliderRow(title: "Level", label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
-        SliderRow(title: "Reverb", label: percentLabel(strip.reverb), value: $strip.reverb, range: 0...1)
+        SliderRow(title: tr("Level", "Nivel"), label: decibelLabel(strip.gain), value: $strip.gain, range: 0...2)
+        SliderRow(title: tr("Reverb", "Reverb"), label: percentLabel(strip.reverb), value: $strip.reverb, range: 0...1)
         if instrument.hasBody {
-            SectionLabel("Microphone sound")
-            Chip(title: "Body", on: $strip.body.on)
+            SectionLabel(tr("Microphone sound", "Sonido del micrófono"))
+            Chip(title: tr("Body", "Cuerpo"), on: $strip.body.on)
             if strip.body.on {
-                SliderRow(title: "Body", label: percentLabel(strip.body.amount), value: $strip.body.amount, range: 0...1)
+                SliderRow(title: tr("Body", "Cuerpo"), label: percentLabel(strip.body.amount), value: $strip.body.amount, range: 0...1)
             }
         }
         if instrument.hasPitch { PitchControls(strip: $strip, corrector: channel?.corrector) }
@@ -481,7 +516,7 @@ struct SliderRow: View {
 }
 
 func decibelLabel(_ gain: Float) -> String {
-    gain > 0.001 ? String(format: "%+.1f dB", 20 * log10(gain)) : "Off"
+    gain > 0.001 ? String(format: "%+.1f dB", 20 * log10(gain)) : tr("Off", "Apagado")
 }
 
 func percentLabel(_ value: Float) -> String { "\(Int((value * 100).rounded())) %" }
@@ -513,25 +548,25 @@ private struct PitchControls: View {
     let corrector: PitchCorrector?
 
     var body: some View {
-        SectionLabel("Pitch")
+        SectionLabel(tr("Pitch", "Afinación"))
         HStack(spacing: 8) {
-            Chip(title: "Correction", on: $strip.pitchCorrection)
-            Chip(title: "Harmony", on: Binding { strip.harmonySteps != 0 } set: { _ in strip.toggleHarmony() })
+            Chip(title: tr("Correction", "Corrección"), on: $strip.pitchCorrection)
+            Chip(title: tr("Harmony", "Armonía"), on: Binding { strip.harmonySteps != 0 } set: { _ in strip.toggleHarmony() })
         }
         if strip.pitchCorrection {
-            SliderRow(title: "Retune speed", label: "\(Int(strip.retuneTime * 1000)) ms", value: $strip.retuneTime, range: 0...0.2)
+            SliderRow(title: tr("Retune speed", "Velocidad de corrección"), label: "\(Int(strip.retuneTime * 1000)) ms", value: $strip.retuneTime, range: 0...0.2)
         }
         if strip.harmonySteps != 0 {
-            Picker("Harmony", selection: Binding { strip.harmonySteps } set: {
+            Picker(tr("Harmony", "Armonía"), selection: Binding { strip.harmonySteps } set: {
                 strip.harmonySteps = $0
                 strip.harmonyInterval = $0
             }) {
-                Text("3rd up").tag(2)
-                Text("3rd down").tag(-2)
-                Text("5th up").tag(4)
+                Text(tr("3rd up", "3ª arriba")).tag(2)
+                Text(tr("3rd down", "3ª abajo")).tag(-2)
+                Text(tr("5th up", "5ª arriba")).tag(4)
             }
             .pickerStyle(.segmented)
-            SliderRow(title: "Harmony level", label: percentLabel(strip.harmonyLevel), value: $strip.harmonyLevel, range: 0...1)
+            SliderRow(title: tr("Harmony level", "Nivel de la armonía"), label: percentLabel(strip.harmonyLevel), value: $strip.harmonyLevel, range: 0...1)
         }
         if strip.pitchCorrection || strip.harmonySteps != 0 { PitchReadout(corrector: corrector) }
     }
@@ -580,24 +615,24 @@ private struct EffectControls: View {
 
     var body: some View {
         let instrument = strip.kind
-        let delayTitle = instrument == .voice ? "Echo" : "Delay"
-        SectionLabel("Effects")
+        let delayTitle = instrument == .voice ? tr("Echo", "Eco") : tr("Delay", "Delay")
+        SectionLabel(tr("Effects", "Efectos"))
         HStack(spacing: 8) {
-            if instrument.hasDrive { Chip(title: "Drive", on: $strip.drive.on) }
+            if instrument.hasDrive { Chip(title: tr("Drive", "Saturación"), on: $strip.drive.on) }
             Chip(title: "Chorus", on: $strip.chorus.on)
-            if instrument.hasTremolo { Chip(title: "Tremolo", on: $strip.tremolo.on) }
+            if instrument.hasTremolo { Chip(title: tr("Tremolo", "Trémolo"), on: $strip.tremolo.on) }
             Chip(title: delayTitle, on: $strip.delay.on)
         }
-        if instrument.hasDrive, strip.drive.on { amount("Drive", $strip.drive.amount) }
+        if instrument.hasDrive, strip.drive.on { amount(tr("Drive", "Saturación"), $strip.drive.amount) }
         if strip.chorus.on { amount("Chorus", $strip.chorus.amount) }
-        if instrument.hasTremolo, strip.tremolo.on { amount("Tremolo", $strip.tremolo.amount) }
+        if instrument.hasTremolo, strip.tremolo.on { amount(tr("Tremolo", "Trémolo"), $strip.tremolo.amount) }
         if strip.delay.on {
             amount(delayTitle, $strip.delay.amount)
             HStack {
-                Text("\(delayTitle) preset").font(.subheadline)
+                Text(tr("\(delayTitle) preset", "Preajuste de \(delayTitle)")).font(.subheadline)
                 Spacer()
-                Picker("\(delayTitle) preset", selection: delayPreset) {
-                    ForEach(DelayPreset.all.indices, id: \.self) { Text(DelayPreset.all[$0].name).tag($0) }
+                Picker(tr("\(delayTitle) preset", "Preajuste de \(delayTitle)"), selection: delayPreset) {
+                    ForEach(DelayPreset.all.indices, id: \.self) { Text(tr(name: DelayPreset.all[$0].name)).tag($0) }
                 }
                 .pickerStyle(.menu)
             }
@@ -626,8 +661,8 @@ private struct KeyTempoCard: View {
     var body: some View {
         let scale = audio.settings.selectedScale
         VStack(alignment: .leading, spacing: 14) {
-            Text("Key and tempo").font(.headline)
-            SectionLabel("Key")
+            Text(tr("Key and tempo", "Tonalidad y tempo")).font(.headline)
+            SectionLabel(tr("Key", "Tonalidad"))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
                 ForEach(0..<12, id: \.self) { key in
                     let selected = audio.settings.key == key
@@ -642,24 +677,24 @@ private struct KeyTempoCard: View {
                 }
             }
             HStack {
-                Text("Scale").font(.subheadline)
+                Text(tr("Scale", "Escala")).font(.subheadline)
                 Spacer()
-                Picker("Scale", selection: preset) {
-                    ForEach(Scale.presets.indices, id: \.self) { Text(Scale.presets[$0].name).tag($0) }
-                    if audio.settings.notes != 0 { Text("Custom").tag(-1) }
+                Picker(tr("Scale", "Escala"), selection: preset) {
+                    ForEach(Scale.presets.indices, id: \.self) { Text(tr(name: Scale.presets[$0].name)).tag($0) }
+                    if audio.settings.notes != 0 { Text(tr(name: "Custom")).tag(-1) }
                 }
                 .pickerStyle(.menu)
                 .fixedSize()
             }
-            SectionLabel("Notes of the scale")
+            SectionLabel(tr("Notes of the scale", "Notas de la escala"))
             NoteKeyboard(names: audio.settings.noteNames, key: audio.settings.key, scale: $audio.settings.selectedScale)
             HStack(spacing: 10) {
                 Text("\(Int(audio.settings.tempo))").font(.system(size: 34, weight: .bold)).monospacedDigit()
                 Text("BPM").font(.footnote).foregroundStyle(Theme.secondary)
                 Spacer(minLength: 0)
-                Stepper("Tempo", value: $audio.settings.tempo, in: 40...240, step: 1).labelsHidden()
+                Stepper(tr("Tempo", "Tempo"), value: $audio.settings.tempo, in: 40...240, step: 1).labelsHidden()
                 Button { audio.tapTempo() } label: {
-                    Text("Tap")
+                    Text(tr("Tap", "Marcar"))
                         .font(.headline)
                         .foregroundStyle(.black)
                         .frame(width: 72, height: 44)
@@ -717,10 +752,10 @@ private struct OutputCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Output").font(.headline)
-            Picker("Output mode", selection: $audio.settings.stereo) {
-                Text("Mono").tag(false)
-                Text("Stereo").tag(true)
+            Text(tr("Output", "Salida")).font(.headline)
+            Picker(tr("Output mode", "Modo de salida"), selection: $audio.settings.stereo) {
+                Text(tr("Mono", "Mono")).tag(false)
+                Text(tr("Stereo", "Estéreo")).tag(true)
             }
             .pickerStyle(.segmented)
         }
@@ -737,13 +772,13 @@ private struct PedalCard: View {
             HStack {
                 Text("Pedal").font(.headline)
                 Spacer()
-                Text(audio.pedal.connected ? "Connected" : "Not connected")
+                Text(audio.pedal.connected ? tr("Connected", "Conectado") : tr("Not connected", "No conectado"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(audio.pedal.connected ? Color.green : Theme.secondary)
             }
             row(.undo)
             row(.clear)
-            Text("Hold a button for 2 seconds to switch its control on or off. A press shorter than 0.5 seconds does Undo or Clear.")
+            Text(tr("Hold a button for 2 seconds to switch its control on or off. A press shorter than 0.5 seconds does Undo or Clear.", "Mantén un botón pisado 2 segundos para encender o apagar su control. Una pisada de menos de 0.5 segundos hace Deshacer o Borrar."))
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
         }
@@ -756,13 +791,13 @@ private struct PedalCard: View {
         let problem = settings.problem(with: hold, strips: audio.strips)
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Hold button \(button.rawValue + 1)").font(.subheadline)
+                Text(tr("Hold button \(button.rawValue + 1)", "Mantener el botón \(button.rawValue + 1)")).font(.subheadline)
                 Spacer()
                 Menu {
-                    option(Settings.Hold(), "Nothing", for: button)
+                    option(Settings.Hold(), tr("Nothing", "Nada"), for: button)
                     ForEach((0..<audio.strips).filter { settings[strip: $0].enabled }, id: \.self) { index in
                         let strip = settings[strip: index]
-                        Section("Input \(settings.input(ofStrip: index)): \(strip.kind.name)") {
+                        Section("\(tr("Input", "Entrada")) \(settings.input(ofStrip: index)): \(tr(name: strip.kind.name))") {
                             ForEach(strip.controls, id: \.self) { control in
                                 option(Settings.Hold(strip: index, control: control), strip.name(of: control), for: button)
                             }
@@ -775,14 +810,14 @@ private struct PedalCard: View {
                 }
             }
             if let problem {
-                Text("\(problem) The hold does nothing.").font(.caption).foregroundStyle(.red)
+                Text("\(problem) \(tr("The hold does nothing.", "Mantenerlo no hace nada."))").font(.caption).foregroundStyle(.red)
             }
         }
     }
 
     private func label(_ hold: Settings.Hold) -> String {
-        guard hold.control != .nothing else { return "Nothing" }
-        return "\(audio.settings[strip: hold.strip].name(of: hold.control)), input \(audio.settings.input(ofStrip: hold.strip))"
+        guard hold.control != .nothing else { return tr("Nothing", "Nada") }
+        return "\(audio.settings[strip: hold.strip].name(of: hold.control)), \(tr("input", "entrada")) \(audio.settings.input(ofStrip: hold.strip))"
     }
 
     private func option(_ hold: Settings.Hold, _ title: String, for button: Looper.Button) -> some View {
@@ -799,17 +834,17 @@ private struct ResetButton: View {
 
     var body: some View {
         Button { asking = true } label: {
-            Text("\(Image(systemName: "arrow.counterclockwise")) Reset all settings")
+            Text("\(Image(systemName: "arrow.counterclockwise")) \(tr("Reset all settings", "Restablecer todos los ajustes"))")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.secondary)
                 .padding(.horizontal, 16)
                 .frame(height: 44)
         }
-        .alert("Reset all settings?", isPresented: $asking) {
-            Button("Reset", role: .destructive) { audio.settings = Settings() }
-            Button("Cancel", role: .cancel) {}
+        .alert(tr("Reset all settings?", "¿Restablecer todos los ajustes?"), isPresented: $asking) {
+            Button(tr("Reset", "Restablecer"), role: .destructive) { audio.settings = Settings() }
+            Button(tr("Cancel", "Cancelar"), role: .cancel) {}
         } message: {
-            Text("Every setting returns to its value in a new installation. The songs stay.")
+            Text(tr("Every setting returns to its value in a new installation. The songs and the language stay.", "Cada ajuste vuelve a su valor de una instalación nueva. Las canciones y el idioma se quedan."))
         }
     }
 }

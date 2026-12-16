@@ -15,7 +15,7 @@ enum RecordingVideo {
 
         /// Card of the mix. `song` is the name of the song whose key, tempo and effects are in use, if there is one. `strips` is the number of channel strips on the screen.
         init(song: String?, date: Date, settings: Settings, strips: Int) {
-            title = song ?? "Recording"
+            title = song ?? tr("Recording", "Grabación")
             self.date = date
             symbol = "music.note"
             lines = [Self.keyLine(settings)] + (0..<strips).filter { settings[strip: $0].enabled }.map { Self.line(settings[strip: $0], input: settings.input(ofStrip: $0)) }
@@ -23,32 +23,32 @@ enum RecordingVideo {
 
         /// Card of the signal of one input of the interface before the channel strip. `input` is 1 to 4.
         init(song: String?, date: Date, settings: Settings, rawInput input: Int) {
-            title = song ?? "Recording"
+            title = song ?? tr("Recording", "Grabación")
             self.date = date
             symbol = "\(input).circle.fill"
             let strip = settings[strip: settings.strip(ofInput: input)]
-            lines = [Self.keyLine(settings), "Input \(input): \(strip.kind.name), raw signal without effects"]
+            lines = [Self.keyLine(settings), tr("Input \(input): \(strip.kind.name), raw signal without effects", "Entrada \(input): \(tr(name: strip.kind.name)), señal sin efectos")]
         }
 
         private static func keyLine(_ settings: Settings) -> String {
-            let scale = settings.selectedScale.name.lowercased()
-            return "Key \(settings.noteNames[settings.key]) \(scale), \(Int(settings.tempo)) BPM"
+            let scale = tr(name: settings.selectedScale.name).lowercased()
+            return "\(tr("Key", "Tonalidad")) \(settings.noteNames[settings.key]) \(scale), \(Int(settings.tempo)) BPM"
         }
 
         /// Instrument, preset and the effects that are on, for example "Input 2: Electric guitar, Crunch, Drive, Delay Jungle".
         private static func line(_ strip: Settings.Strip, input: Int) -> String {
             let instrument = strip.kind
-            var parts = [instrument.name, instrument.presets[strip.preset].name]
-            if instrument.hasBody, strip.body.on { parts.append("Body") }
+            var parts = [tr(name: instrument.name), tr(name: instrument.presets[strip.preset].name)]
+            if instrument.hasBody, strip.body.on { parts.append(strip.name(of: .body)) }
             if instrument.hasPitch {
-                if strip.pitchCorrection { parts.append("Pitch correction") }
-                if strip.harmonySteps != 0 { parts.append("Harmony") }
+                if strip.pitchCorrection { parts.append(tr("Pitch correction", "Corrección de afinación")) }
+                if strip.harmonySteps != 0 { parts.append(strip.name(of: .harmony)) }
             }
-            if instrument.hasDrive, strip.drive.on { parts.append("Drive") }
-            if instrument.hasEffects, strip.chorus.on { parts.append("Chorus") }
-            if instrument.hasTremolo, strip.tremolo.on { parts.append("Tremolo") }
-            if instrument.hasEffects, strip.delay.on { parts.append("\(instrument == .voice ? "Echo" : "Delay") \(DelayPreset.all[strip.delayPreset].name)") }
-            return "Input \(input): " + parts.joined(separator: ", ") + (strip.muted ? " (muted)" : "")
+            if instrument.hasDrive, strip.drive.on { parts.append(strip.name(of: .drive)) }
+            if instrument.hasEffects, strip.chorus.on { parts.append(strip.name(of: .chorus)) }
+            if instrument.hasTremolo, strip.tremolo.on { parts.append(strip.name(of: .tremolo)) }
+            if instrument.hasEffects, strip.delay.on { parts.append("\(strip.name(of: .delay)) \(tr(name: DelayPreset.all[strip.delayPreset].name))") }
+            return "\(tr("Input", "Entrada")) \(input): " + parts.joined(separator: ", ") + (strip.muted ? tr(" (muted)", " (silenciada)") : "")
         }
     }
 
@@ -59,9 +59,9 @@ enum RecordingVideo {
         let renderer = ImageRenderer(content: CardView(card: card, duration: duration.seconds))
         // 540 points at scale 2 give 1080 pixels.
         renderer.scale = 2
-        guard let image = renderer.cgImage else { throw failure("The image of the video was not made.") }
+        guard let image = renderer.cgImage else { throw failure(tr("The image of the video was not made.", "La imagen del video no se hizo.")) }
         guard await PHPhotoLibrary.requestAuthorization(for: .addOnly) == .authorized else {
-            throw failure("Access to Photos is off. Turn it on in Settings > Privacy & Security > Photos.")
+            throw failure(tr("Access to Photos is off. Turn it on in Settings > Privacy & Security > Photos.", "El acceso a Fotos está apagado. Actívalo en Configuración > Privacidad y seguridad > Fotos."))
         }
         let video = audio.deletingPathExtension().appendingPathExtension("mp4")
         defer { try? FileManager.default.removeItem(at: video) }
@@ -82,7 +82,7 @@ enum RecordingVideo {
         let duration = try await asset.load(.duration)
         guard let track = try await asset.loadTracks(withMediaType: .audio).first,
               let format = try await track.load(.formatDescriptions).first,
-              let frame = pixelBuffer(image) else { throw failure("The recording cannot be read.") }
+              let frame = pixelBuffer(image) else { throw failure(tr("The recording cannot be read.", "La grabación no se puede leer.")) }
 
         let reader = try AVAssetReader(asset: asset)
         let audioOutput = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
@@ -100,7 +100,7 @@ enum RecordingVideo {
         writer.add(videoInput)
         writer.metadata = [metadata(.commonIdentifierTitle, title), metadata(.commonIdentifierCreationDate, ISO8601DateFormatter().string(from: date))]
 
-        guard reader.startReading(), writer.startWriting() else { throw reader.error ?? writer.error ?? failure("The video cannot be written.") }
+        guard reader.startReading(), writer.startWriting() else { throw reader.error ?? writer.error ?? failure(tr("The video cannot be written.", "El video no se puede escribir.")) }
         writer.startSession(atSourceTime: .zero)
 
         // The writer accepts data for one input only while the other input is not far behind. So each pass of the loop gives data to every input that is ready, and waits only when no input is ready.
@@ -112,7 +112,7 @@ enum RecordingVideo {
             if !videoFinished, videoInput.isReadyForMoreMediaData {
                 if Double(second) <= duration.seconds {
                     guard adaptor.append(frame, withPresentationTime: CMTime(value: CMTimeValue(second), timescale: 1)) else {
-                        throw writer.error ?? failure("The video cannot be written.")
+                        throw writer.error ?? failure(tr("The video cannot be written.", "El video no se puede escribir."))
                     }
                     second += 1
                 } else {
@@ -122,19 +122,19 @@ enum RecordingVideo {
                 progressed = true
             }
             if let next = sample, audioInput.isReadyForMoreMediaData {
-                guard audioInput.append(next) else { throw writer.error ?? failure("The video cannot be written.") }
+                guard audioInput.append(next) else { throw writer.error ?? failure(tr("The video cannot be written.", "El video no se puede escribir.")) }
                 sample = audioOutput.copyNextSampleBuffer()
                 if sample == nil { audioInput.markAsFinished() }
                 progressed = true
             }
             if !progressed {
-                guard writer.status == .writing else { throw writer.error ?? failure("The video cannot be written.") }
+                guard writer.status == .writing else { throw writer.error ?? failure(tr("The video cannot be written.", "El video no se puede escribir.")) }
                 try await Task.sleep(for: .milliseconds(5))
             }
         }
         writer.endSession(atSourceTime: duration)
         await writer.finishWriting()
-        guard writer.status == .completed else { throw writer.error ?? failure("The video cannot be written.") }
+        guard writer.status == .completed else { throw writer.error ?? failure(tr("The video cannot be written.", "El video no se puede escribir.")) }
     }
 
     private nonisolated static func metadata(_ identifier: AVMetadataIdentifier, _ value: String) -> AVMetadataItem {
@@ -173,7 +173,7 @@ private struct CardView: View {
                 .foregroundStyle(.green)
             Spacer()
             Text(card.title).font(.system(size: 44, weight: .bold))
-            Text("\(card.date.formatted(date: .abbreviated, time: .shortened)), \(Int(duration) / 60):\(String(format: "%02d", Int(duration) % 60)) min")
+            Text("\(card.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Language.shared.locale))), \(Int(duration) / 60):\(String(format: "%02d", Int(duration) % 60)) min")
                 .font(.system(size: 22))
                 .foregroundStyle(.white.opacity(0.7))
             // With more than two inputs each line stays on one row, so the text fits the image.

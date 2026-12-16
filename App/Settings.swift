@@ -82,7 +82,17 @@ struct Settings: Codable, Equatable {
 
         /// The voice calls its delay Echo.
         func name(of control: Hold.Control) -> String {
-            control == .delay && kind == .voice ? "Echo" : control.rawValue.capitalized
+            switch control {
+            case .nothing: tr("Nothing", "Nada")
+            case .mute: tr("Mute", "Silenciar")
+            case .body: tr("Body", "Cuerpo")
+            case .correction: tr("Correction", "Corrección")
+            case .harmony: tr("Harmony", "Armonía")
+            case .drive: tr("Drive", "Saturación")
+            case .chorus: "Chorus"
+            case .tremolo: tr("Tremolo", "Trémolo")
+            case .delay: kind == .voice ? tr("Echo", "Eco") : "Delay"
+            }
         }
 
         /// Switches a control on or off and returns its new state. An effect keeps its amount.
@@ -224,9 +234,11 @@ struct Settings: Codable, Equatable {
         guard hold.control != .nothing else { return nil }
         let input = input(ofStrip: hold.strip)
         let strip = self[strip: hold.strip]
-        if hold.strip >= strips { return "The interface has no input \(input)." }
-        if !strip.enabled { return "Input \(input) is off." }
-        if !strip.has(hold.control) { return "\(strip.kind.name) on input \(input) has no \(strip.name(of: hold.control))." }
+        if hold.strip >= strips { return tr("The interface has no input \(input).", "La interfaz no tiene entrada \(input).") }
+        if !strip.enabled { return tr("Input \(input) is off.", "La entrada \(input) está apagada.") }
+        if !strip.has(hold.control) {
+            return tr("\(strip.kind.name) on input \(input) has no \(strip.name(of: hold.control)).", "\(tr(name: strip.kind.name)) en la entrada \(input) no tiene \(strip.name(of: hold.control)).")
+        }
         return nil
     }
 

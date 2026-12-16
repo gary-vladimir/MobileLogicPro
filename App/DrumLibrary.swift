@@ -7,6 +7,19 @@ struct DrumSoundInfo: Identifiable, Equatable {
     enum Category: String, CaseIterable {
         case kick = "Kick", snare = "Snare", hat = "Hi-hat", tom = "Tom", cymbal = "Cymbal", percussion = "Percussion", latin = "Latin", electronic = "Electronic"
 
+        var name: String {
+            switch self {
+            case .kick: tr("Kick", "Bombo")
+            case .snare: tr("Snare", "Tarola")
+            case .hat: "Hi-hat"
+            case .tom: "Tom"
+            case .cymbal: tr("Cymbal", "Platillo")
+            case .percussion: tr("Percussion", "Percusión")
+            case .latin: tr("Latin", "Latina")
+            case .electronic: tr("Electronic", "Electrónica")
+            }
+        }
+
         var color: Color {
             switch self {
             case .kick: .red
@@ -47,9 +60,20 @@ struct DrumSoundInfo: Identifiable, Equatable {
     }
 
     let id: String
-    let name: String
+    private let english: String
+    private let spanish: String
     let category: Category
     var source = Source.file
+
+    init(id: String, name: String, spanish: String, category: Category, source: Source = .file) {
+        self.id = id
+        english = name
+        self.spanish = spanish
+        self.category = category
+        self.source = source
+    }
+
+    var name: String { tr(english, spanish) }
 
     /// The sound follows the key of the song.
     var followsKey: Bool {
@@ -65,45 +89,45 @@ struct DrumSoundInfo: Identifiable, Equatable {
     }
 
     static let all: [DrumSoundInfo] = [
-        .init(id: "kick", name: "Kick", category: .kick),
-        .init(id: "kick_tight", name: "Tight kick", category: .kick),
-        .init(id: "cajon_bass", name: "Cajón bass", category: .kick),
-        .init(id: "snare", name: "Worship snare", category: .snare),
-        .init(id: "snare_dry", name: "Dry snare", category: .snare),
-        .init(id: "crossstick", name: "Cross-stick", category: .snare),
-        .init(id: "clap_snare", name: "Clap snare", category: .snare),
-        .init(id: "cajon_slap", name: "Cajón slap", category: .snare),
-        .init(id: "hat", name: "Closed hi-hat", category: .hat),
-        .init(id: "hat_half", name: "Half-open hi-hat", category: .hat),
-        .init(id: "hat_open", name: "Open hi-hat", category: .hat),
-        .init(id: "hat_pedal", name: "Pedal hi-hat", category: .hat),
-        .init(id: "tom_high", name: "High tom", category: .tom),
-        .init(id: "tom_mid", name: "Mid tom", category: .tom),
-        .init(id: "tom_low", name: "Low tom", category: .tom),
-        .init(id: "tom_floor", name: "Floor tom", category: .tom),
-        .init(id: "crash", name: "Crash", category: .cymbal),
-        .init(id: "crash2", name: "Crash 2", category: .cymbal),
-        .init(id: "ride", name: "Ride", category: .cymbal),
-        .init(id: "ride_bell", name: "Ride bell", category: .cymbal),
-        .init(id: "splash", name: "Splash", category: .cymbal),
-        .init(id: "china", name: "China", category: .cymbal),
-        .init(id: "tambourine", name: "Tambourine", category: .percussion),
-        .init(id: "shaker", name: "Shaker", category: .percussion),
-        .init(id: "clap", name: "Claps", category: .percussion),
-        .init(id: "snap", name: "Snaps", category: .percussion),
-        .init(id: "conga_high", name: "Quinto", category: .latin),
-        .init(id: "conga_low", name: "Conga", category: .latin),
-        .init(id: "tumba", name: "Tumba", category: .latin),
-        .init(id: "bongo_high", name: "Bongo high", category: .latin),
-        .init(id: "bongo_low", name: "Bongo low", category: .latin),
-        .init(id: "cowbell", name: "Cowbell", category: .latin),
-        .init(id: "guiro", name: "Güiro", category: .latin),
-        .init(id: "claves", name: "Claves", category: .latin),
-        .init(id: "808", name: "808", category: .electronic, source: .eightOhEight),
-        .init(id: "sub_drop", name: "Sub drop", category: .electronic, source: .subDrop),
-        .init(id: "boom", name: "Boom", category: .electronic, source: .boom(tom: "tom_floor")),
-        .init(id: "reverse", name: "Reverse cymbal", category: .electronic, source: .reversed(cymbal: "crash")),
-        .init(id: "impact", name: "Impact", category: .electronic),
+        .init(id: "kick", name: "Kick", spanish: "Bombo", category: .kick),
+        .init(id: "kick_tight", name: "Tight kick", spanish: "Bombo seco", category: .kick),
+        .init(id: "cajon_bass", name: "Cajón bass", spanish: "Cajón grave", category: .kick),
+        .init(id: "snare", name: "Worship snare", spanish: "Tarola de alabanza", category: .snare),
+        .init(id: "snare_dry", name: "Dry snare", spanish: "Tarola seca", category: .snare),
+        .init(id: "crossstick", name: "Cross-stick", spanish: "Aro", category: .snare),
+        .init(id: "clap_snare", name: "Clap snare", spanish: "Tarola con aplauso", category: .snare),
+        .init(id: "cajon_slap", name: "Cajón slap", spanish: "Cajón agudo", category: .snare),
+        .init(id: "hat", name: "Closed hi-hat", spanish: "Hi-hat cerrado", category: .hat),
+        .init(id: "hat_half", name: "Half-open hi-hat", spanish: "Hi-hat medio abierto", category: .hat),
+        .init(id: "hat_open", name: "Open hi-hat", spanish: "Hi-hat abierto", category: .hat),
+        .init(id: "hat_pedal", name: "Pedal hi-hat", spanish: "Hi-hat de pedal", category: .hat),
+        .init(id: "tom_high", name: "High tom", spanish: "Tom agudo", category: .tom),
+        .init(id: "tom_mid", name: "Mid tom", spanish: "Tom medio", category: .tom),
+        .init(id: "tom_low", name: "Low tom", spanish: "Tom grave", category: .tom),
+        .init(id: "tom_floor", name: "Floor tom", spanish: "Tom de piso", category: .tom),
+        .init(id: "crash", name: "Crash", spanish: "Crash", category: .cymbal),
+        .init(id: "crash2", name: "Crash 2", spanish: "Crash 2", category: .cymbal),
+        .init(id: "ride", name: "Ride", spanish: "Ride", category: .cymbal),
+        .init(id: "ride_bell", name: "Ride bell", spanish: "Campana del ride", category: .cymbal),
+        .init(id: "splash", name: "Splash", spanish: "Splash", category: .cymbal),
+        .init(id: "china", name: "China", spanish: "China", category: .cymbal),
+        .init(id: "tambourine", name: "Tambourine", spanish: "Pandero", category: .percussion),
+        .init(id: "shaker", name: "Shaker", spanish: "Shaker", category: .percussion),
+        .init(id: "clap", name: "Claps", spanish: "Aplausos", category: .percussion),
+        .init(id: "snap", name: "Snaps", spanish: "Chasquidos", category: .percussion),
+        .init(id: "conga_high", name: "Quinto", spanish: "Quinto", category: .latin),
+        .init(id: "conga_low", name: "Conga", spanish: "Conga", category: .latin),
+        .init(id: "tumba", name: "Tumba", spanish: "Tumba", category: .latin),
+        .init(id: "bongo_high", name: "Bongo high", spanish: "Bongó agudo", category: .latin),
+        .init(id: "bongo_low", name: "Bongo low", spanish: "Bongó grave", category: .latin),
+        .init(id: "cowbell", name: "Cowbell", spanish: "Cencerro", category: .latin),
+        .init(id: "guiro", name: "Güiro", spanish: "Güiro", category: .latin),
+        .init(id: "claves", name: "Claves", spanish: "Claves", category: .latin),
+        .init(id: "808", name: "808", spanish: "808", category: .electronic, source: .eightOhEight),
+        .init(id: "sub_drop", name: "Sub drop", spanish: "Sub drop", category: .electronic, source: .subDrop),
+        .init(id: "boom", name: "Boom", spanish: "Boom", category: .electronic, source: .boom(tom: "tom_floor")),
+        .init(id: "reverse", name: "Reverse cymbal", spanish: "Platillo en reversa", category: .electronic, source: .reversed(cymbal: "crash")),
+        .init(id: "impact", name: "Impact", spanish: "Impacto", category: .electronic),
     ]
 
     static func with(id: String) -> DrumSoundInfo? { all.first { $0.id == id } }
@@ -112,6 +136,17 @@ struct DrumSoundInfo: Identifiable, Equatable {
 extension Settings.Kit {
     private static func kit(_ name: String, _ about: String, _ sounds: [String]) -> Settings.Kit {
         Settings.Kit(name: name, about: about, pads: sounds.map { Settings.Pad(sound: $0) })
+    }
+
+    /// The text about the kit in the language of the app. A stored kit keeps the English text.
+    var aboutText: String {
+        switch name {
+        case "Domingo": tr(about, "Batería acústica de alabanza para los cantos del domingo y las baladas.")
+        case "Híbrido": tr(about, "808, aplausos y booms para la alabanza moderna. El 808, el boom y el sub drop siguen la tonalidad, y el platillo en reversa dura un compás.")
+        case "Alabanza": tr(about, "Percusión latina para los cantos rápidos de alabanza.")
+        case "Acústico": tr(about, "Cajón y percusión de mano para sets acústicos.")
+        default: about
+        }
     }
 
     /// The pads in the order of `Drums.notes`: 36 kick, 38 snare, 42 hi-hat, 43, 45 and 48 toms, 49 crash, 51 ride, 57 crash 2, 44 hi-hat pedal, 46 hi-hat pad while the pedal is up.

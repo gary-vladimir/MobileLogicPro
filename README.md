@@ -17,9 +17,11 @@ The pictures come from a simulator. In all pictures except the last one, audio r
 
 The screen has three parts. The top bar and the bottom bar stay in place, and the part between them scrolls.
 
-- Top bar: LIVE or OFF, the devices in use, the sample rate, the latency, the load and the power button.
+- Top bar: LIVE or OFF, the devices in use, the sample rate, the latency, the load, the language switch and the power button.
 - Scroll area: the songs, the Loop card, the channel strips, Swap inputs, Drums (see Drums), Key and tempo, Output, Pedal and Reset all settings.
 - Bottom bar: Record, Volume and the LIMIT light.
+
+The language switch (EN and ES) sets every text of the app to English or Spanish, also the drum guide, the messages and the text of the recording videos. It works while audio runs. English is the default. The app keeps the language after a restart, and a song or Reset all settings does not change it. The pictures show the top bar before the language switch.
 
 ## Hardware
 
@@ -128,7 +130,7 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 7. For a delay, select a delay preset and set the tempo of the song under Key and tempo: press Tap on each beat for one bar, or use the - and + buttons. A new delay preset sets the delay slider to the level that fits the preset.
 8. Press a song at the top of the screen to apply it. The song is green while the current key, tempo and effects are the ones of the song. Press + Song to save the current settings as a new song. Press and hold a song to save the current settings to it, or to delete it.
 9. Press Record to record. Press it again to stop. The app saves one video of the mix and one video of each input that is on to the Photos app: three videos with two inputs, five videos with four inputs. Keep the app open while the button shows Saving.
-10. Press Reset all settings at the end of the scroll area to set every setting to its value in a new installation. The songs stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
+10. Press Reset all settings at the end of the scroll area to set every setting to its value in a new installation. The songs and the language stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
 
 The picture of each video is one still image. For the mix it shows a music note, the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input that is on the instrument, the preset and the effects that are on when you stop. The sound of each video is the recording in AAC format at 192 kbit/s. If the app cannot save a video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder.
 
@@ -404,6 +406,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 
 ### Known limits
 
+- In Spanish, the questions of iOS for access to the microphone, Bluetooth and Photos stay in the language of the iPhone. The note names stay C to B, as in chord charts.
 - The app cannot read the knobs of the interface. Example: with the MIX knob of the UMC404HD in the middle, the speaker plays each voice two times, one time without pitch correction. To check, set Volume to 0 and sing: the speaker must be silent.
 - More open microphones make feedback start earlier. Example: with four microphones, feedback starts at a speaker volume about 6 dB lower than with one microphone.
 - Four channel strips need two times the processing of two. On a Mac with an M1 Max processor, a voice with every effect needs 0.9 % of one processor core, and an acoustic guitar with every effect 1.3 %. So four inputs need about 5 % (see Processing speed). The speed is not measured on the iPhone, but the top bar shows the load there. If the load comes close to 100 %, or the sound has gaps or crackles, turn off Body on one channel strip.
@@ -423,7 +426,7 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 
 ## Layout
 
-- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, tells a press of its buttons from a hold, and sets its lights. `DrumPad.swift` reads the notes of a MIDI drum pad. `DrumLibrary.swift` lists the drum sounds and the kits and loads the sounds. `DrumsCard.swift` is the Drums card, and `DrumGuide.swift` is its guide. `Drums/` contains the drum sounds (see Drum sounds).
+- `App/`: the iOS app (SwiftUI). `AudioEngine.swift` configures the audio session and the AVAudioEngine graph. `MixerAudioUnit.swift` is the audio unit that runs the DSP code. `ContentView.swift` is the screen. `Settings.swift` stores the settings. `Song.swift` stores the songs. `RecordingVideo.swift` makes the video of a recording and saves it to Photos. `Pedal.swift` connects to the pedal, tells a press of its buttons from a hold, and sets its lights. `DrumPad.swift` reads the notes of a MIDI drum pad. `DrumLibrary.swift` lists the drum sounds and the kits and loads the sounds. `DrumsCard.swift` is the Drums card, and `DrumGuide.swift` is its guide. `Language.swift` stores the language and gives the English or the Spanish text. `Drums/` contains the drum sounds (see Drum sounds).
 - `DSP/`: Swift package with the audio processing code. It has no Apple dependencies, so its tests run in Docker. `Looper.swift` is the loop, and `NoteDetector.swift` finds the starts of notes for Snap to notes. `Drums.swift` plays the drum sounds, and `DrumSynth.swift` makes the 808, the sub drop, the boom and the reverse cymbal.
 - `MobileLogicPro.xcodeproj` and `Info.plist`: the Xcode project.
 - `.devcontainer/`: Docker development container (image `swift:6.2`).
@@ -592,7 +595,7 @@ Hold actions are checked on a simulator, where a test sends button changes to th
 
 Ukulele and Track pass their tests in Docker. On a simulator the channel strip of Track shows only Level and Reverb, and the channel strip of Ukulele shows Chorus, Tremolo and Delay. The EQ values of the Ukulele presets are estimates and are not checked by ear. Neither instrument is verified on the iPhone.
 
-The drums pass their tests in Docker. On a simulator the Drums card shows the four kits, a tap on a pad selects it and opens it in the editor, a new kit plays, the 808 shows the key of the song, and a recording of the mix while pads are tapped has the drums in it. The sound of the kits other than Domingo is not checked by ear. On the Mac, the drum pad shows as a class compliant USB MIDI device named "USB MIDI" and sends the notes in Drums (see Glossary). The notes of the kick pedal, the hi-hat pedal and the hi-hat pad with the pedal up and down are checked on the Mac too. On a simulator, a kit that an older version of the app saved with 9 or 10 pads gets the open hi-hat and the hi-hat pedal. On a simulator the Drums card shows, but a simulator does not see the MIDI devices of the Mac. The drums are not verified on the iPhone.
+On a simulator the language switch changes every card, the alerts, the drum guide and the top bar to Spanish and back while audio runs, and Spanish stays after a restart. The drums pass their tests in Docker. On a simulator the Drums card shows the four kits, a tap on a pad selects it and opens it in the editor, a new kit plays, the 808 shows the key of the song, and a recording of the mix while pads are tapped has the drums in it. The sound of the kits other than Domingo is not checked by ear. On the Mac, the drum pad shows as a class compliant USB MIDI device named "USB MIDI" and sends the notes in Drums (see Glossary). The notes of the kick pedal, the hi-hat pedal and the hi-hat pad with the pedal up and down are checked on the Mac too. On a simulator, a kit that an older version of the app saved with 9 or 10 pads gets the open hi-hat and the hi-hat pedal. On a simulator the Drums card shows, but a simulator does not see the MIDI devices of the Mac. The drums are not verified on the iPhone.
 
 Off passes its test in Docker. On a simulator, Off collapses the channel strip and removes its input from Inputs in the loop, and Turn on brings both back. A recording with an input that is off is not verified.
 

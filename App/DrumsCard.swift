@@ -27,7 +27,7 @@ struct DrumsCard: View {
         VStack(alignment: .leading, spacing: 16) {
             header
             kitPicker
-            Text(kit.about)
+            Text(kit.aboutText)
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -35,21 +35,21 @@ struct DrumsCard: View {
             if kit.pads.indices.contains(selected) { PadEditor(audio: audio, pad: selected, category: $category) }
             Rectangle().fill(Theme.line).frame(height: 1)
             Group {
-                SliderRow(title: "Drum level", label: decibelLabel(audio.settings.drumLevel), value: $audio.settings.drumLevel, range: 0...2)
-                SliderRow(title: "Drum reverb", label: percentLabel(audio.settings.drumReverb), value: $audio.settings.drumReverb, range: 0...1)
-                SliderRow(title: "Sensitivity", label: String(format: "× %.1f", audio.settings.drumSensitivity), value: $audio.settings.drumSensitivity, range: 0.5...2)
+                SliderRow(title: tr("Drum level", "Nivel de batería"), label: decibelLabel(audio.settings.drumLevel), value: $audio.settings.drumLevel, range: 0...2)
+                SliderRow(title: tr("Drum reverb", "Reverb de batería"), label: percentLabel(audio.settings.drumReverb), value: $audio.settings.drumReverb, range: 0...1)
+                SliderRow(title: tr("Sensitivity", "Sensibilidad"), label: String(format: "× %.1f", audio.settings.drumSensitivity), value: $audio.settings.drumSensitivity, range: 0.5...2)
             }
             .tint(.white)
-            Text("Above × 1.0 a softer hit plays the loud recordings.")
+            Text(tr("Above × 1.0 a softer hit plays the loud recordings.", "Arriba de × 1.0, un golpe más suave toca las grabaciones fuertes."))
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
             if audio.settings.drumKit < Settings.Kit.presets.count {
-                Button("Reset \(kit.name)") { confirmReset = true }
+                Button(tr("Reset \(kit.name)", "Restablecer \(kit.name)")) { confirmReset = true }
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity)
-                    .confirmationDialog("Reset \(kit.name)?", isPresented: $confirmReset, titleVisibility: .visible) {
-                        Button("Reset the sounds, levels and tuning", role: .destructive) {
+                    .confirmationDialog(tr("Reset \(kit.name)?", "¿Restablecer \(kit.name)?"), isPresented: $confirmReset, titleVisibility: .visible) {
+                        Button(tr("Reset the sounds, levels and tuning", "Restablecer los sonidos, niveles y afinación"), role: .destructive) {
                             audio.settings.kit = Settings.Kit.presets[audio.settings.drumKit]
                         }
                     }
@@ -63,13 +63,13 @@ struct DrumsCard: View {
         let devices = audio.drumPad.devices
         return HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 1) {
-                SectionLabel("MIDI drum pad")
-                Text("Drums").font(.headline)
+                SectionLabel(tr("MIDI drum pad", "Batería MIDI"))
+                Text(tr("Drums", "Batería")).font(.headline)
             }
             Spacer()
             HStack(spacing: 6) {
                 Circle().fill(devices.isEmpty ? Theme.secondary : .green).frame(width: 8, height: 8)
-                Text(devices.isEmpty ? "No drum pad" : devices.joined(separator: ", "))
+                Text(devices.isEmpty ? tr("No drum pad", "Sin batería") : devices.joined(separator: ", "))
                     .lineLimit(1)
             }
             .font(.footnote.weight(.semibold))
@@ -84,7 +84,7 @@ struct DrumsCard: View {
                     .frame(width: 30, height: 30)
                     .background(Theme.fill, in: Circle())
             }
-            .accessibilityLabel("Drum guide")
+            .accessibilityLabel(tr("Drum guide", "Guía de batería"))
             .sheet(isPresented: $showGuide) { DrumGuide() }
         }
     }
@@ -125,7 +125,10 @@ struct DrumsCard: View {
                         .accessibilityAddTraits(.isButton)
                 }
             }
-            Text(audio.running ? "Tap a pad to hear it. Hit a pad of the drum to edit it. With the hi-hat pedal up, the hi-hat pad plays Open 46. The kick pedal plays the kick pad." : "Start audio to hear the pads.")
+            Text(audio.running
+                 ? tr("Tap a pad to hear it. Hit a pad of the drum to edit it. With the hi-hat pedal up, the hi-hat pad plays Open 46. The kick pedal plays the kick pad.",
+                      "Toca un pad en la pantalla para oírlo. Golpea un pad de la batería para editarlo. Con el pedal del hi-hat arriba, el pad del hi-hat toca Abierto 46. El pedal del bombo toca el pad del bombo.")
+                 : tr("Start audio to hear the pads.", "Inicia el audio para oír los pads."))
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
         }
@@ -176,12 +179,12 @@ private struct PadTile: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(color)
                     Spacer()
-                    Text(note == 44 ? "Pedal" : note == 46 ? "Open 46" : "\(note)")
+                    Text(note == 44 ? "Pedal" : note == 46 ? tr("Open 46", "Abierto 46") : "\(note)")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(Theme.secondary)
                 }
                 Spacer(minLength: 0)
-                Text(info?.name ?? "Empty")
+                Text(info?.name ?? tr("Empty", "Vacío"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
@@ -198,7 +201,7 @@ private struct PadTile: View {
             .scaleEffect(1 - 0.05 * glow)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(padName(note)), \(info?.name ?? "Empty")")
+        .accessibilityLabel("\(padName(note)), \(info?.name ?? tr("Empty", "Vacío"))")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -214,8 +217,8 @@ private struct PadTile: View {
 /// "Pad 38", or the name of a hi-hat note that no pad has alone.
 private func padName(_ note: UInt8) -> String {
     switch note {
-    case 44: "Hi-hat pedal"
-    case 46: "Hi-hat pad, pedal up"
+    case 44: tr("Hi-hat pedal", "Pedal del hi-hat")
+    case 46: tr("Hi-hat pad, pedal up", "Pad del hi-hat, pedal arriba")
     default: "Pad \(note)"
     }
 }
@@ -240,11 +243,11 @@ private struct PadEditor: View {
                     .background(info?.category.color ?? Theme.secondary, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     SectionLabel(padName(Drums.notes[pad]))
-                    Text(info?.name ?? "Empty").font(.headline)
+                    Text(info?.name ?? tr("Empty", "Vacío")).font(.headline)
                 }
                 Spacer()
                 Button { audio.play(pad: pad) } label: {
-                    Label("Play", systemImage: "play.fill")
+                    Label(tr("Play", "Tocar"), systemImage: "play.fill")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 14)
@@ -266,13 +269,13 @@ private struct PadEditor: View {
                     Button { withAnimation(.snappy(duration: 0.2)) { category = item } } label: {
                         VStack(spacing: 3) {
                             Image(systemName: item.symbol).font(.footnote.weight(.bold)).frame(height: 16)
-                            Text(item.rawValue).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(item.name).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .foregroundStyle(on ? .black : item.color)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background(on ? AnyShapeStyle(item.color) : AnyShapeStyle(Theme.fill), in: RoundedRectangle(cornerRadius: 10))
                     }
-                    .accessibilityLabel(item.rawValue)
+                    .accessibilityLabel(item.name)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -294,18 +297,18 @@ private struct PadEditor: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            SliderRow(title: "Level", label: decibelLabel(setting.wrappedValue.level), value: setting.level, range: 0...2)
+            SliderRow(title: tr("Level", "Nivel"), label: decibelLabel(setting.wrappedValue.level), value: setting.level, range: 0...2)
             VStack(spacing: 2) {
                 HStack {
-                    Text("Tune")
+                    Text(tr("Tune", "Afinación"))
                     Spacer()
-                    Text(String(format: "%+.1f semitones", setting.wrappedValue.tune)).monospacedDigit().foregroundStyle(Theme.secondary)
+                    Text(String(format: tr("%+.1f semitones", "%+.1f semitonos"), setting.wrappedValue.tune)).monospacedDigit().foregroundStyle(Theme.secondary)
                 }
                 .font(.subheadline)
                 Slider(value: setting.tune, in: -6...6, step: 0.5) { editing in
                     if !editing { audio.audition(pad: pad) }
                 }
-                .accessibilityLabel("Tune")
+                .accessibilityLabel(tr("Tune", "Afinación"))
             }
         }
         .padding(14)
@@ -316,8 +319,8 @@ private struct PadEditor: View {
     /// What the sound follows, for the sounds that the app makes from the key or the tempo of the song.
     private func note(for info: DrumSoundInfo?) -> String? {
         guard let info else { return nil }
-        if info.followsKey { return "Tuned to the key of the song: \(audio.settings.noteNames[audio.settings.key])" }
-        if info.followsTempo { return "One bar long at the tempo of the song: \(Int(audio.settings.tempo)) BPM" }
+        if info.followsKey { return tr("Tuned to the key of the song: \(audio.settings.noteNames[audio.settings.key])", "Afinado en la tonalidad de la canción: \(audio.settings.noteNames[audio.settings.key])") }
+        if info.followsTempo { return tr("One bar long at the tempo of the song: \(Int(audio.settings.tempo)) BPM", "Dura un compás al tempo de la canción: \(Int(audio.settings.tempo)) BPM") }
         return nil
     }
 }

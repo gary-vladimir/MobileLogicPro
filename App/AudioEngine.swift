@@ -96,7 +96,7 @@ final class AudioEngine {
         Task {
             defer { starting = false }
             guard await AVAudioApplication.requestRecordPermission() else {
-                message = "Microphone access is off. Turn it on in Settings > Privacy > Microphone."
+                message = tr("Microphone access is off. Turn it on in Settings > Privacy > Microphone.", "El acceso al micrófono está apagado. Actívalo en Configuración > Privacidad > Micrófono.")
                 return
             }
             do {
@@ -201,11 +201,11 @@ final class AudioEngine {
         // The mixer audio unit accepts 1 to 4 input channels. Another count makes the connection fail with an exception.
         guard (1...Settings.stripCount).contains(Int(inputFormat.channelCount)), inputFormat.sampleRate > 0,
               let outputFormat = AVAudioFormat(standardFormatWithSampleRate: inputFormat.sampleRate, channels: 2) else {
-            throw NSError(domain: "MobileLogicPro", code: 1, userInfo: [NSLocalizedDescriptionKey: "The input device has \(inputFormat.channelCount) channels. The app needs 1 to 4."])
+            throw NSError(domain: "MobileLogicPro", code: 1, userInfo: [NSLocalizedDescriptionKey: tr("The input device has \(inputFormat.channelCount) channels. The app needs 1 to 4.", "El dispositivo de entrada tiene \(inputFormat.channelCount) canales. La app necesita de 1 a 4.")])
         }
         let unit = try await AVAudioUnit.instantiate(with: MixerAudioUnit.description, options: [])
         guard let audioUnit = unit.auAudioUnit as? MixerAudioUnit else {
-            throw NSError(domain: "MobileLogicPro", code: 2, userInfo: [NSLocalizedDescriptionKey: "The mixer audio unit did not load."])
+            throw NSError(domain: "MobileLogicPro", code: 2, userInfo: [NSLocalizedDescriptionKey: tr("The mixer audio unit did not load.", "La unidad de audio del mezclador no cargó.")])
         }
         // The loop memory holds 5 minutes: 115 MB at 48 kHz.
         let signature = kitSignature()
@@ -228,8 +228,8 @@ final class AudioEngine {
         }
 
         UIApplication.shared.isIdleTimerDisabled = true
-        let input = session.currentRoute.inputs.first?.portName ?? "No input"
-        let output = session.currentRoute.outputs.first?.portName ?? "No output"
+        let input = session.currentRoute.inputs.first?.portName ?? tr("No input", "Sin entrada")
+        let output = session.currentRoute.outputs.first?.portName ?? tr("No output", "Sin salida")
         let latency = session.inputLatency + session.outputLatency + session.ioBufferDuration
         mixer.looper.latency = Int(latency * inputFormat.sampleRate)
         route = "\(input) (\(inputFormat.channelCount) ch) -> \(output)\n\(Int(inputFormat.sampleRate / 1000)) kHz, \(Int((latency * 1000).rounded())) ms"
@@ -290,7 +290,7 @@ final class AudioEngine {
         // A simulator has no USB port, so it skips the port type check.
         #if !targetEnvironment(simulator)
         guard ports.allSatisfy({ $0?.portType == .usbAudio }) else {
-            throw NSError(domain: "MobileLogicPro", code: 3, userInfo: [NSLocalizedDescriptionKey: "Audio did not start. Connect the interface. The app found: \(names)."])
+            throw NSError(domain: "MobileLogicPro", code: 3, userInfo: [NSLocalizedDescriptionKey: tr("Audio did not start. Connect the interface. The app found: \(names).", "El audio no inició. Conecta la interfaz. La app encontró: \(names).")])
         }
         #endif
         guard ports.allSatisfy({ $0?.portName.contains("UMC") == true }) || names == confirmedDevices else {
@@ -343,7 +343,7 @@ final class AudioEngine {
         let format = unit.outputFormat(forBus: 0)
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
-        let name = "Gig \(formatter.string(from: .now))"
+        let name = "\(tr("Gig", "Grabación")) \(formatter.string(from: .now))"
         func makeFile(_ name: String, channels: Int) throws -> AVAudioFile {
             try AVAudioFile(forWriting: URL.documentsDirectory.appending(path: "\(name).m4a"), settings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
@@ -357,14 +357,14 @@ final class AudioEngine {
             let input = engine.inputNode
             let inputFiles = try (1...Int(input.outputFormat(forBus: 0).channelCount))
                 .filter { settings[strip: settings.strip(ofInput: $0)].enabled }
-                .map { (input: $0, file: try makeFile("\(name) input \($0)", channels: 1)) }
+                .map { (input: $0, file: try makeFile("\(name) \(tr("input", "entrada")) \($0)", channels: 1)) }
             Self.installTap(on: unit, format: format, file: file)
             Self.installTap(on: input, files: inputFiles)
             self.file = file
             self.inputFiles = inputFiles
             recordingSince = .now
         } catch {
-            message = "Recording did not start: \(error.localizedDescription)"
+            message = tr("Recording did not start: \(error.localizedDescription)", "La grabación no inició: \(error.localizedDescription)")
         }
     }
 
@@ -391,7 +391,7 @@ final class AudioEngine {
                     try? FileManager.default.removeItem(at: file.url)
                 }
             } catch {
-                message = "A video was not saved to Photos. The audio recordings without a video are in the Files app, in the MobileLogicPro folder. \(error.localizedDescription)"
+                message = tr("A video was not saved to Photos. The audio recordings without a video are in the Files app, in the MobileLogicPro folder. \(error.localizedDescription)", "Un video no se guardó en Fotos. Las grabaciones de audio sin video están en la app Archivos, en la carpeta MobileLogicPro. \(error.localizedDescription)")
             }
         }
     }

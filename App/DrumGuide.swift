@@ -12,92 +12,92 @@ struct DrumGuide: View {
         var id: String { title }
     }
 
-    private let sections: [Section] = [
-        Section(icon: "bolt.fill", title: "Start in 2 minutes", lines: [
-            "1. Plug the **kick pedal** and the **hi-hat pedal** into the jacks KICK and HI-HAT on the back of the drum pad.",
-            "2. Connect the drum pad with its USB-C cable to the hub of the iPhone, and switch the drum pad on.",
-            "3. Turn the volume knob of the drum pad **fully down**. The sound comes from the app, not from the drum pad.",
-            "4. Press the round power button at the top of the app. The Drums card shows a green dot and the name of the drum pad.",
-            "5. Hit a pad. Its tile lights up on the screen, and the speaker plays the drum.",
-            "Now play. Everything below is for when you want to change the sound.",
+    private var sections: [Section] { [
+        Section(icon: "bolt.fill", title: tr("Start in 2 minutes", "Empieza en 2 minutos"), lines: [
+            tr("1. Plug the **kick pedal** and the **hi-hat pedal** into the jacks KICK and HI-HAT on the back of the drum pad.", "1. Conecta el **pedal del bombo** y el **pedal del hi-hat** en las entradas KICK y HI-HAT de atrás de la batería."),
+            tr("2. Connect the drum pad with its USB-C cable to the hub of the iPhone, and switch the drum pad on.", "2. Conecta la batería con su cable USB-C al hub del iPhone, y enciende la batería."),
+            tr("3. Turn the volume knob of the drum pad **fully down**. The sound comes from the app, not from the drum pad.", "3. Baja **por completo** la perilla de volumen de la batería. El sonido sale de la app, no de la batería."),
+            tr("4. Press the round power button at the top of the app. The Drums card shows a green dot and the name of the drum pad.", "4. Presiona el botón redondo de encendido arriba en la app. La tarjeta Batería muestra un punto verde y el nombre de la batería."),
+            tr("5. Hit a pad. Its tile lights up on the screen, and the speaker plays the drum.", "5. Golpea un pad. Su recuadro se ilumina en la pantalla, y la bocina toca el sonido."),
+            tr("Now play. Everything below is for when you want to change the sound.", "Ahora toca. Todo lo de abajo es para cuando quieras cambiar el sonido."),
         ]),
-        Section(icon: "square.grid.3x3.fill", title: "Your kit on the screen", lines: [
-            "The tiles sit like the pads in front of you:",
-            "• Top row: crash, ride, second crash.",
-            "• Middle row: the three toms.",
-            "• Bottom row: hi-hat, snare, kick.",
-            "• Below: **Open 46** is the hi-hat pad while the hi-hat pedal is up. **Pedal** is the sound of a press of the hi-hat pedal.",
-            "The kick pedal plays the same sound as the kick pad.",
-            "Each tile shows the name of its sound. A tile lights up at each hit, brighter for a harder hit.",
+        Section(icon: "square.grid.3x3.fill", title: tr("Your kit on the screen", "Tu batería en la pantalla"), lines: [
+            tr("The tiles sit like the pads in front of you:", "Los recuadros están como los pads frente a ti:"),
+            tr("• Top row: crash, ride, second crash.", "• Fila de arriba: crash, ride, segundo crash."),
+            tr("• Middle row: the three toms.", "• Fila de en medio: los tres toms."),
+            tr("• Bottom row: hi-hat, snare, kick.", "• Fila de abajo: hi-hat, tarola, bombo."),
+            tr("• Below: **Open 46** is the hi-hat pad while the hi-hat pedal is up. **Pedal** is the sound of a press of the hi-hat pedal.", "• Abajo: **Abierto 46** es el pad del hi-hat con el pedal del hi-hat arriba. **Pedal** es el sonido al pisar el pedal del hi-hat."),
+            tr("The kick pedal plays the same sound as the kick pad.", "El pedal del bombo toca el mismo sonido que el pad del bombo."),
+            tr("Each tile shows the name of its sound. A tile lights up at each hit, brighter for a harder hit.", "Cada recuadro muestra el nombre de su sonido. Un recuadro se ilumina en cada golpe, más brillante en un golpe más fuerte."),
         ]),
-        Section(icon: "ear.fill", title: "What to expect", lines: [
-            "• The sounds are recordings of a real acoustic kit and real percussion, not the sounds of the drum pad.",
-            "• **Dynamics work.** A soft hit plays a soft recording, a hard hit a loud one. Ghost notes sound like ghost notes.",
-            "• Repeated hits do not sound the same: each sound has several recordings that play in turn.",
-            "• **Hi-hat:** pedal up plays the open hi-hat, pedal down the closed hi-hat. A press of the pedal plays the \"chick\" and stops an open hi-hat that still rings.",
-            "• Cymbals ring out like real cymbals. A pad holds two sounds at a time, so a fast ride pattern stays clean.",
+        Section(icon: "ear.fill", title: tr("What to expect", "Qué esperar"), lines: [
+            tr("• The sounds are recordings of a real acoustic kit and real percussion, not the sounds of the drum pad.", "• Los sonidos son grabaciones de una batería acústica real y de percusión real, no los sonidos de la batería electrónica."),
+            tr("• **Dynamics work.** A soft hit plays a soft recording, a hard hit a loud one. Ghost notes sound like ghost notes.", "• **La dinámica funciona.** Un golpe suave toca una grabación suave, un golpe fuerte una grabación fuerte. Las notas fantasma suenan como notas fantasma."),
+            tr("• Repeated hits do not sound the same: each sound has several recordings that play in turn.", "• Los golpes repetidos no suenan igual: cada sonido tiene varias grabaciones que se tocan por turnos."),
+            tr("• **Hi-hat:** pedal up plays the open hi-hat, pedal down the closed hi-hat. A press of the pedal plays the \"chick\" and stops an open hi-hat that still rings.", "• **Hi-hat:** con el pedal arriba suena el hi-hat abierto, con el pedal abajo el hi-hat cerrado. Al pisar el pedal suena el \"chick\" y se calla un hi-hat abierto que todavía suena."),
+            tr("• Cymbals ring out like real cymbals. A pad holds two sounds at a time, so a fast ride pattern stays clean.", "• Los platillos suenan hasta el final como platillos reales. Un pad toca dos sonidos a la vez, así un ritmo rápido en el ride suena limpio."),
         ]),
-        Section(icon: "slider.horizontal.3", title: "Make the kit yours", lines: [
-            "**Select a kit** with the four buttons at the top of the card:",
-            "• **Domingo:** acoustic kit for Sunday songs and ballads.",
-            "• **Híbrido:** 808, claps, booms and a reverse cymbal for modern worship.",
-            "• **Alabanza:** Latin percussion for fast songs of praise.",
-            "• **Acústico:** cajón and hand percussion for acoustic sets.",
-            "**Change the sound of a pad:**",
-            "1. Hit the pad on the drum, or tap its tile. The editor below the tiles opens that pad.",
-            "2. Tap a category, for example Snare or Cymbal.",
-            "3. Tap a sound. The pad plays it, so you hear it at once.",
-            "**Level** makes one pad louder or softer. **Tune** makes it higher or lower, up to 6 semitones. Tip: tune the toms down for a big, fat sound, and the snare up for a tight crack.",
-            "**For the whole kit:**",
-            "• **Drum level:** the drums against the band and the voices.",
-            "• **Drum reverb:** the room around the drums.",
-            "• **Sensitivity:** how hard you must hit for the loud recordings. Above × 1.0, a softer hit sounds louder.",
-            "The app saves each change at once. Each kit keeps its own changes. **Reset** puts the kit back to its first sounds.",
+        Section(icon: "slider.horizontal.3", title: tr("Make the kit yours", "Haz tuya la batería"), lines: [
+            tr("**Select a kit** with the four buttons at the top of the card:", "**Elige una batería** con los cuatro botones de arriba de la tarjeta:"),
+            tr("• **Domingo:** acoustic kit for Sunday songs and ballads.", "• **Domingo:** batería acústica para los cantos del domingo y las baladas."),
+            tr("• **Híbrido:** 808, claps, booms and a reverse cymbal for modern worship.", "• **Híbrido:** 808, aplausos, booms y un platillo en reversa para la alabanza moderna."),
+            tr("• **Alabanza:** Latin percussion for fast songs of praise.", "• **Alabanza:** percusión latina para los cantos rápidos de alabanza."),
+            tr("• **Acústico:** cajón and hand percussion for acoustic sets.", "• **Acústico:** cajón y percusión de mano para sets acústicos."),
+            tr("**Change the sound of a pad:**", "**Cambia el sonido de un pad:**"),
+            tr("1. Hit the pad on the drum, or tap its tile. The editor below the tiles opens that pad.", "1. Golpea el pad en la batería, o toca su recuadro. El editor abajo de los recuadros abre ese pad."),
+            tr("2. Tap a category, for example Snare or Cymbal.", "2. Toca una categoría, por ejemplo Tarola o Platillo."),
+            tr("3. Tap a sound. The pad plays it, so you hear it at once.", "3. Toca un sonido. El pad lo toca, así lo oyes enseguida."),
+            tr("**Level** makes one pad louder or softer. **Tune** makes it higher or lower, up to 6 semitones. Tip: tune the toms down for a big, fat sound, and the snare up for a tight crack.", "**Nivel** hace un pad más fuerte o más suave. **Afinación** lo hace más agudo o más grave, hasta 6 semitonos. Consejo: baja la afinación de los toms para un sonido grande y gordo, y sube la tarola para un golpe seco y apretado."),
+            tr("**For the whole kit:**", "**Para toda la batería:**"),
+            tr("• **Drum level:** the drums against the band and the voices.", "• **Nivel de batería:** la batería contra la banda y las voces."),
+            tr("• **Drum reverb:** the room around the drums.", "• **Reverb de batería:** el cuarto alrededor de la batería."),
+            tr("• **Sensitivity:** how hard you must hit for the loud recordings. Above × 1.0, a softer hit sounds louder.", "• **Sensibilidad:** qué tan fuerte debes golpear para las grabaciones fuertes. Arriba de × 1.0, un golpe más suave suena más fuerte."),
+            tr("The app saves each change at once. Each kit keeps its own changes. **Reset** puts the kit back to its first sounds.", "La app guarda cada cambio al momento. Cada batería guarda sus propios cambios. **Restablecer** regresa la batería a sus primeros sonidos."),
         ]),
-        Section(icon: "graduationcap.fill", title: "Tutorial: set up your sound", lines: [
-            "Do this one time before the first rehearsal. It takes about 10 minutes.",
-            "1. Select **Domingo** and play a simple groove.",
-            "2. **Sensitivity:** play your softest ghost note and your hardest backbeat. If the backbeat does not get loud, move Sensitivity up. If the ghost notes are too loud, move it down.",
-            "3. **Balance:** hit the snare, then move its Level until it sits well with the kick. Do the same for the hi-hat, the ride and the cymbals.",
-            "4. **Toms:** hit each tom and set Tune until the toms sound good together.",
-            "5. **Hi-hat:** play eighth notes and open the pedal on the \"and\" of 4. Check that the open hi-hat stops when you close the pedal.",
-            "6. **Percussion:** the second crash pad plays a tambourine in Domingo. Change it to a crash if you need two crashes.",
-            "7. Play with the band. Set **Drum level** so the voices stay on top.",
+        Section(icon: "graduationcap.fill", title: tr("Tutorial: set up your sound", "Tutorial: ajusta tu sonido"), lines: [
+            tr("Do this one time before the first rehearsal. It takes about 10 minutes.", "Haz esto una vez antes del primer ensayo. Toma unos 10 minutos."),
+            tr("1. Select **Domingo** and play a simple groove.", "1. Elige **Domingo** y toca un ritmo sencillo."),
+            tr("2. **Sensitivity:** play your softest ghost note and your hardest backbeat. If the backbeat does not get loud, move Sensitivity up. If the ghost notes are too loud, move it down.", "2. **Sensibilidad:** toca tu nota fantasma más suave y tu golpe de tarola más fuerte. Si el golpe fuerte no suena fuerte, sube la Sensibilidad. Si las notas fantasma suenan muy fuerte, bájala."),
+            tr("3. **Balance:** hit the snare, then move its Level until it sits well with the kick. Do the same for the hi-hat, the ride and the cymbals.", "3. **Balance:** golpea la tarola, luego mueve su Nivel hasta que quede bien con el bombo. Haz lo mismo con el hi-hat, el ride y los platillos."),
+            tr("4. **Toms:** hit each tom and set Tune until the toms sound good together.", "4. **Toms:** golpea cada tom y ajusta la Afinación hasta que los toms suenen bien juntos."),
+            tr("5. **Hi-hat:** play eighth notes and open the pedal on the \"and\" of 4. Check that the open hi-hat stops when you close the pedal.", "5. **Hi-hat:** toca corcheas y abre el pedal en el \"y\" del 4. Revisa que el hi-hat abierto se calle cuando cierras el pedal."),
+            tr("6. **Percussion:** the second crash pad plays a tambourine in Domingo. Change it to a crash if you need two crashes.", "6. **Percusión:** el pad del segundo crash toca un pandero en Domingo. Cámbialo a un crash si necesitas dos crash."),
+            tr("7. Play with the band. Set **Drum level** so the voices stay on top.", "7. Toca con la banda. Ajusta el **Nivel de batería** para que las voces queden arriba."),
         ]),
-        Section(icon: "music.note.list", title: "Songs, key and tempo", lines: [
-            "• A song of the app selects a kit and the drum reverb. Your changes to the pads stay.",
-            "• In Híbrido, the **808**, the **boom** and the **sub drop** play in the key of the song, so they never clash with the bass. Set the key in the card Key and tempo.",
-            "• The **reverse cymbal** rises for one bar at the tempo of the song. Hit it on beat 1 of the bar before the chorus, and it ends on the chorus.",
+        Section(icon: "music.note.list", title: tr("Songs, key and tempo", "Canciones, tonalidad y tempo"), lines: [
+            tr("• A song of the app selects a kit and the drum reverb. Your changes to the pads stay.", "• Una canción de la app elige una batería y el reverb de batería. Tus cambios a los pads se quedan."),
+            tr("• In Híbrido, the **808**, the **boom** and the **sub drop** play in the key of the song, so they never clash with the bass. Set the key in the card Key and tempo.", "• En Híbrido, el **808**, el **boom** y el **sub drop** suenan en la tonalidad de la canción, así nunca chocan con el bajo. Elige la tonalidad en la tarjeta Tonalidad y tempo."),
+            tr("• The **reverse cymbal** rises for one bar at the tempo of the song. Hit it on beat 1 of the bar before the chorus, and it ends on the chorus.", "• El **platillo en reversa** sube durante un compás al tempo de la canción. Golpéalo en el tiempo 1 del compás antes del coro, y termina justo en el coro."),
         ]),
-        Section(icon: "lightbulb.fill", title: "Tips for worship", lines: [
-            "• Soft verse: play the cross-stick (the high tom pad in Domingo) and keep the cymbals for the chorus.",
-            "• Big build: Híbrido, with the boom on the toms and the sub drop on the last chorus.",
-            "• Ballads sound good with more Drum reverb. Fast songs sound cleaner with less.",
-            "• Bring the level of the whole kit down rather than playing softer: the soft recordings sound like soft playing, not like a quiet loud kit.",
+        Section(icon: "lightbulb.fill", title: tr("Tips for worship", "Consejos para la alabanza"), lines: [
+            tr("• Soft verse: play the cross-stick (the high tom pad in Domingo) and keep the cymbals for the chorus.", "• Verso suave: toca el aro (el pad del tom agudo en Domingo) y deja los platillos para el coro."),
+            tr("• Big build: Híbrido, with the boom on the toms and the sub drop on the last chorus.", "• Momento grande: Híbrido, con el boom en los toms y el sub drop en el último coro."),
+            tr("• Ballads sound good with more Drum reverb. Fast songs sound cleaner with less.", "• Las baladas suenan bien con más Reverb de batería. Los cantos rápidos suenan más limpios con menos."),
+            tr("• To play quietly, play softer rather than turning the kit down: the soft recordings sound like a drummer who really plays soft.", "• Para tocar bajito, toca más suave en lugar de bajar el nivel: las grabaciones suaves suenan como un baterista que toca suave de verdad."),
         ]),
-        Section(icon: "exclamationmark.triangle.fill", title: "Limits", lines: [
-            "• **The pedals are switches.** The kick pedal always plays at the same strength, so the kick has no dynamics from the foot. Set the strength of the kick with the Level of the kick pad.",
-            "• The hi-hat pedal is up or down. There is no half-open hi-hat from the foot. Put Half-open hi-hat on a pad if you need it.",
-            "• The kick pedal and the kick pad play the same sound.",
-            "• Each pad has one sound: no rimshot, no cymbal bell zone and no cymbal choke by hand.",
-            "• Two hits of the same pad within 50 ms count as one hit. Very fast buzz rolls lose some notes.",
-            "• A change of kit stops the sounds that still ring. Change kits between songs.",
-            "• The knobs and buttons of the drum pad do nothing in the app.",
+        Section(icon: "exclamationmark.triangle.fill", title: tr("Limits", "Límites"), lines: [
+            tr("• **The pedals are switches.** The kick pedal always plays at the same strength, so the kick has no dynamics from the foot. Set the strength of the kick with the Level of the kick pad.", "• **Los pedales son interruptores.** El pedal del bombo siempre toca con la misma fuerza, así que el bombo no tiene dinámica desde el pie. Ajusta la fuerza del bombo con el Nivel del pad del bombo."),
+            tr("• The hi-hat pedal is up or down. There is no half-open hi-hat from the foot. Put Half-open hi-hat on a pad if you need it.", "• El pedal del hi-hat está arriba o abajo. No hay hi-hat medio abierto desde el pie. Pon Hi-hat medio abierto en un pad si lo necesitas."),
+            tr("• The kick pedal and the kick pad play the same sound.", "• El pedal del bombo y el pad del bombo tocan el mismo sonido."),
+            tr("• Each pad has one sound: no rimshot, no cymbal bell zone and no cymbal choke by hand.", "• Cada pad tiene un solo sonido: no hay rimshot, ni zona de campana en los platillos, ni callar un platillo con la mano."),
+            tr("• Two hits of the same pad within 50 ms count as one hit. Very fast buzz rolls lose some notes.", "• Dos golpes del mismo pad en menos de 50 ms cuentan como un golpe. Los redobles de buzz muy rápidos pierden algunas notas."),
+            tr("• A change of kit stops the sounds that still ring. Change kits between songs.", "• Un cambio de batería calla los sonidos que todavía suenan. Cambia de batería entre canciones."),
+            tr("• The knobs and buttons of the drum pad do nothing in the app.", "• Las perillas y los botones de la batería no hacen nada en la app."),
         ]),
-        Section(icon: "wrench.and.screwdriver.fill", title: "If something is wrong", lines: [
-            "• **\"No drum pad\":** check that the drum pad is on, that its cable is in the hub, and that the hub has its charger.",
-            "• **A tile lights up but there is no sound:** press the power button of the app, and check Volume at the bottom of the screen and Drum level.",
-            "• **You hear each hit two times:** the drum pad plays its own sounds too. Turn the volume knob of the drum pad fully down.",
-            "• **A pad plays the wrong sound:** hit it, then select the sound that you want in the editor.",
-            "• **The sound comes late after the hit:** close other apps and start the audio again.",
+        Section(icon: "wrench.and.screwdriver.fill", title: tr("If something is wrong", "Si algo falla"), lines: [
+            tr("• **\"No drum pad\":** check that the drum pad is on, that its cable is in the hub, and that the hub has its charger.", "• **\"Sin batería\":** revisa que la batería esté encendida, que su cable esté en el hub, y que el hub tenga su cargador."),
+            tr("• **A tile lights up but there is no sound:** press the power button of the app, and check Volume at the bottom of the screen and Drum level.", "• **Un recuadro se ilumina pero no hay sonido:** presiona el botón de encendido de la app, y revisa Volumen abajo de la pantalla y el Nivel de batería."),
+            tr("• **You hear each hit two times:** the drum pad plays its own sounds too. Turn the volume knob of the drum pad fully down.", "• **Oyes cada golpe dos veces:** la batería también toca sus propios sonidos. Baja por completo la perilla de volumen de la batería."),
+            tr("• **A pad plays the wrong sound:** hit it, then select the sound that you want in the editor.", "• **Un pad toca el sonido equivocado:** golpéalo, luego elige en el editor el sonido que quieres."),
+            tr("• **The sound comes late after the hit:** close other apps and start the audio again.", "• **El sonido llega tarde después del golpe:** cierra otras apps e inicia el audio otra vez."),
         ]),
-    ]
+    ] }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("For drummers who play an acoustic kit. Read Start in 2 minutes, then play. Come back to the rest when you want to change the sound.")
+                    Text(tr("For drummers who play an acoustic kit. Read Start in 2 minutes, then play. Come back to the rest when you want to change the sound.", "Para bateristas que tocan una batería acústica. Lee Empieza en 2 minutos, y luego toca. Regresa al resto cuando quieras cambiar el sonido."))
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
                     ForEach(sections) { section in
@@ -119,11 +119,11 @@ struct DrumGuide: View {
                 .padding(16)
             }
             .background(Theme.ground)
-            .navigationTitle("Drum guide")
+            .navigationTitle(tr("Drum guide", "Guía de batería"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(tr("Done", "Listo")) { dismiss() }
                 }
             }
         }
