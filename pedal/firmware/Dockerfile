@@ -25,8 +25,7 @@ RUN curl -sSL --proto '=https' -o /tmp/evt.zip "https://file.wch.cn/download/fil
 
 # The kit marks two interrupt handlers with a name that only the compiler edition of the chip maker knows.
 # With that name the handler saves no registers, because the chip saves them, and returns with the instruction mret.
-# The standard marker of this compiler adds its own saves. To get the instructions of the chip maker,
-# the handlers become functions without any added code, and the first one gets its mret by hand. The second one never returns.
+# The standard marker of this compiler adds its own saves. To get the instructions of the chip maker, the handlers become functions without any added code, and the first one gets its mret by hand. The second one never returns.
 RUN sed -i 's/__attribute__((interrupt("WCH-Interrupt-fast")))/__attribute__((naked))/' $SDK/BLE/HAL/RTC.c $SDK/SRC/StdPeriphDriver/CH57x_sys.c \
  && sed -i 's/^    RTCTigFlag = 1;/    RTCTigFlag = 1; __asm__ volatile("mret");/' $SDK/BLE/HAL/RTC.c
 

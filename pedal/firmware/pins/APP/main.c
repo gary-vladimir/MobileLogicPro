@@ -1,11 +1,9 @@
-// Test firmware for the CH573F chip of the footswitch. It reports the level of every pin in its Bluetooth advertisement,
-// so a computer can find which pin each button and each board signal uses.
+// Test firmware for the CH573F chip of the footswitch. It reports the level of every pin in its Bluetooth advertisement, so a computer can find which pin each button and each board signal uses.
 // The power button of the board gives power for a short time only. PA12 high keeps the power on.
 // The firmware sets PA12 high at the start and low after 2 minutes, which switches the board off.
 // Every 50 ms it reads all other pins and then changes their internal resistors between pull-up and pull-down.
 // A pin with the same level in both states has a stronger signal from the board. A pin that follows the resistor is open.
-// The advertisement holds manufacturer data: company FF FF, the time since start in units of 0.1 s (2 bytes, low byte first),
-// PA15 to PA0 and PB23 to PB0 with pull-up (2 and 3 bytes, low byte first), then the same 5 bytes with pull-down.
+// The advertisement holds manufacturer data: company FF FF, the time since start in units of 0.1 s (2 bytes, low byte first), PA15 to PA0 and PB23 to PB0 with pull-up (2 and 3 bytes, low byte first), then the same 5 bytes with pull-down.
 #include "CONFIG.h"
 #include "HAL.h"
 

@@ -1,7 +1,6 @@
 // Test firmware for the CH573F chip of the footswitch. It searches the pin that sends data to the four lights.
 // Each light is an RGB light with a driver chip that takes its colour from one data line (the WS2812 protocol).
-// A light keeps the last colour that it received. The firmware sends a different pattern on each free pin,
-// so the pattern that stays on the lights shows the pin. A pattern is a number of lights and a colour.
+// A light keeps the last colour that it received. The firmware sends a different pattern on each free pin, so the pattern that stays on the lights shows the pin. A pattern is a number of lights and a colour.
 // The colours are blue, white and yellow, because they look the same when the lights swap red and green.
 // 3 s after the start, with PA15 as an input:
 //   PA5: 1 blue, PA10: 2 blue, PA11: 3 blue, PA13: 4 blue, PA14: 1 white, PA15: 2 white.

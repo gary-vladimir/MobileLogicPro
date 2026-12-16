@@ -1,7 +1,6 @@
 // Firmware of the loop pedal for the CH573F chip of the Enya footswitch.
 // The pedal is a Bluetooth Low Energy peripheral with the name "Loop Pedal" and one service with one characteristic.
-// The characteristic holds one byte: bit 0 is 1 while button 1 is down, bit 1 is for button 2, bit 2 for button 3
-// and bit 3 for button 4. The pedal notifies each change of the byte.
+// The characteristic holds one byte: bit 0 is 1 while button 1 is down, bit 1 is for button 2, bit 2 for button 3 and bit 3 for button 4. The pedal notifies each change of the byte.
 // The power button of the board gives power for a short time only, so the firmware keeps the power on with PA12.
 // To switch the pedal off, hold the power button for 1.5 seconds and release it.
 // The pedal switches off by itself after 10 minutes without a connected app.
