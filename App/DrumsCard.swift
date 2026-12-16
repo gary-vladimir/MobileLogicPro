@@ -2,7 +2,7 @@ import Combine
 import DSP
 import SwiftUI
 
-/// The drum kit of a MIDI drum pad: the kits, the 9 pads and the hi-hat pedal, the editor of the selected pad and the levels of the kit.
+/// The drum kit of a MIDI drum pad: the kits, the pads and the pedals, the editor of the selected pad and the levels of the kit.
 struct DrumsCard: View {
     @Bindable var audio: AudioEngine
     /// Index in `Drums.notes` of the pad in the editor.
@@ -15,10 +15,10 @@ struct DrumsCard: View {
     /// The drums that `counts` belongs to. A new start of audio has new counts.
     @State private var counted: ObjectIdentifier?
     @State private var confirmReset = false
+    @State private var showGuide = false
     private let poll = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
-    /// The pads on the screen, as indices in `Drums.notes`: the cymbals at the top, the toms in the middle, and the hi-hat, the snare and the kick at the bottom.
-    /// The pads as they sit on the drum, then the open hi-hat and the hi-hat pedal.
+    /// The pads on the screen, as indices in `Drums.notes`: the cymbals at the top, the toms in the middle, the hi-hat, the snare and the kick at the bottom, then the open hi-hat and the hi-hat pedal.
     private static let layout = [6, 7, 8, 5, 4, 3, 2, 1, 0, 10, 9]
 
     private var kit: Settings.Kit { audio.settings.kit }
@@ -77,6 +77,15 @@ struct DrumsCard: View {
             .padding(.horizontal, 12)
             .frame(height: 30)
             .background(Theme.fill, in: Capsule())
+            Button { showGuide = true } label: {
+                Image(systemName: "questionmark")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(Theme.fill, in: Circle())
+            }
+            .accessibilityLabel("Drum guide")
+            .sheet(isPresented: $showGuide) { DrumGuide() }
         }
     }
 
