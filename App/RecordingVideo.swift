@@ -13,21 +13,21 @@ enum RecordingVideo {
         /// Name of the system image at the top of the still image. It tells the videos of one recording apart.
         let symbol: String
 
-        /// Card of the mix. `song` is the name of the song whose key, tempo and effects are in use, if there is one. `strips` is the number of channel strips on the screen.
-        init(song: String?, date: Date, settings: Settings, strips: Int) {
+        /// Card of the mix. `song` is the name of the song whose key, tempo and effects are in use, if there is one. `strips` is the number of channel strips on the screen. `checks` is the line about the sound problems during the recording.
+        init(song: String?, date: Date, settings: Settings, strips: Int, checks: String) {
             title = song ?? tr("Recording", "Grabación")
             self.date = date
             symbol = "music.note"
-            lines = [Self.keyLine(settings)] + (0..<strips).filter { settings[strip: $0].enabled }.map { Self.line(settings[strip: $0], input: settings.input(ofStrip: $0)) }
+            lines = [Self.keyLine(settings)] + (0..<strips).filter { settings[strip: $0].enabled }.map { Self.line(settings[strip: $0], input: settings.input(ofStrip: $0)) } + [checks]
         }
 
         /// Card of the signal of one input of the interface before the channel strip. `input` is 1 to 4.
-        init(song: String?, date: Date, settings: Settings, rawInput input: Int) {
+        init(song: String?, date: Date, settings: Settings, rawInput input: Int, checks: String) {
             title = song ?? tr("Recording", "Grabación")
             self.date = date
             symbol = "\(input).circle.fill"
             let strip = settings[strip: settings.strip(ofInput: input)]
-            lines = [Self.keyLine(settings), tr("Input \(input): \(strip.kind.name), raw signal without effects", "Entrada \(input): \(tr(name: strip.kind.name)), señal sin efectos")]
+            lines = [Self.keyLine(settings), tr("Input \(input): \(strip.kind.name), raw signal without effects", "Entrada \(input): \(tr(name: strip.kind.name)), señal sin efectos"), checks]
         }
 
         private static func keyLine(_ settings: Settings) -> String {
@@ -38,16 +38,7 @@ enum RecordingVideo {
         /// Instrument, preset and the effects that are on, for example "Input 2: Electric guitar, Crunch, Drive, Delay Jungle".
         private static func line(_ strip: Settings.Strip, input: Int) -> String {
             let instrument = strip.kind
-            var parts = [tr(name: instrument.name), tr(name: instrument.presets[strip.preset].name)]
-            if instrument.hasBody, strip.body.on { parts.append(strip.name(of: .body)) }
-            if instrument.hasPitch {
-                if strip.pitchCorrection { parts.append(tr("Pitch correction", "Corrección de afinación")) }
-                if strip.harmonySteps != 0 { parts.append(strip.name(of: .harmony)) }
-            }
-            if instrument.hasDrive, strip.drive.on { parts.append(strip.name(of: .drive)) }
-            if instrument.hasEffects, strip.chorus.on { parts.append(strip.name(of: .chorus)) }
-            if instrument.hasTremolo, strip.tremolo.on { parts.append(strip.name(of: .tremolo)) }
-            if instrument.hasEffects, strip.delay.on { parts.append("\(strip.name(of: .delay)) \(tr(name: DelayPreset.all[strip.delayPreset].name))") }
+            let parts = [tr(name: instrument.name), tr(name: instrument.presets[strip.preset].name)] + strip.active
             return "\(tr("Input", "Entrada")) \(input): " + parts.joined(separator: ", ") + (strip.muted ? tr(" (muted)", " (silenciada)") : "")
         }
     }
@@ -178,7 +169,7 @@ private struct CardView: View {
                 .foregroundStyle(.white.opacity(0.7))
             // With more than two inputs each line stays on one row, so the text fits the image.
             ForEach(card.lines, id: \.self) {
-                Text($0).font(.system(size: 20)).lineLimit(card.lines.count > 3 ? 1 : nil).minimumScaleFactor(0.5)
+                Text($0).font(.system(size: 20)).lineLimit(card.lines.count > 4 ? 1 : nil).minimumScaleFactor(0.5)
             }
             Text("MobileLogicPro").font(.system(size: 16, weight: .bold)).foregroundStyle(.white.opacity(0.4))
         }

@@ -24,10 +24,18 @@ final class MixerAudioUnit: AUAudioUnit {
     /// Share of the available time that the mixer needs to process a block, where 1 means that the sound has gaps. It is the highest value of the last blocks and falls to half in about 0.4 seconds.
     var load: Float { state.load }
 
+    /// Number of blocks since the start that came too late or took longer than their duration. Each one is a short gap in the sound.
+    var gaps: Int { state.gaps }
+
     /// Memory shared with the render block. The render block must not capture `self`.
     private final class State {
         var mixer: Mixer?
         var load: Float = 0
+        var gaps = 0
+        /// The sample time that the next block has when no audio is skipped.
+        var expected: Double = 0
+        /// The last block took longer than its duration.
+        var overloaded = false
         /// Seconds for one unit of `mach_absolute_time`.
         let secondsPerTick: Double
 
@@ -117,6 +125,11 @@ final class MixerAudioUnit: AUAudioUnit {
                 guard channel < state.channels, let data = inputList[channel].mData else { return nil }
                 return UnsafePointer(data.assumingMemoryBound(to: Float.self))
             }
+            // The system skips audio when a block is not ready in time. The sample time of the next block then does not follow.
+            let time = timestamp.pointee
+            let timed = time.mFlags.contains(.sampleTimeValid)
+            let skipped = timed && state.expected > 0 && abs(time.mSampleTime - state.expected) >= 1
+            if timed { state.expected = time.mSampleTime + Double(frames) }
             let start = mach_absolute_time()
             mixer.process(
                 input1: samples(0),
@@ -130,6 +143,9 @@ final class MixerAudioUnit: AUAudioUnit {
             // Time for the block divided by the duration of the block.
             let load = Float(Double(mach_absolute_time() - start) * state.secondsPerTick * Double(mixer.looper.sampleRate) / Double(max(frames, 1)))
             state.load = max(load, state.load * 0.995)
+            // A block that takes too long makes the skip of the next block, so the two count as one gap.
+            if load >= 1 || (skipped && !state.overloaded) { state.gaps &+= 1 }
+            state.overloaded = load >= 1
             return noErr
         }
     }

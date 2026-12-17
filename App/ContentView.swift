@@ -1,3 +1,4 @@
+import Combine
 import DSP
 import SwiftUI
 
@@ -98,7 +99,10 @@ private struct TopBar: View {
                         if audio.running {
                             let route = audio.route.split(separator: "\n")
                             Text(route.first ?? "").lineLimit(1).truncationMode(.middle)
-                            Text("\(route.dropFirst().joined()), \(tr("load", "carga")) \(Int((audio.load * 100).rounded())) %").lineLimit(1)
+                            // Gaps show only after the first one, in red: a gap is a click or a short silence in the sound.
+                            let gaps = audio.gaps
+                            (Text("\(route.dropFirst().joined()), \(tr("load", "carga")) \(Int((audio.load * 100).rounded())) %")
+                                + Text(gaps > 0 ? ", \(tr("gaps", "cortes")) \(gaps)" : "").foregroundStyle(.red)).lineLimit(1)
                         } else {
                             Text(tr("Press the power button to start", "Presiona el botón de encendido para empezar")).lineLimit(2, reservesSpace: true)
                         }
@@ -141,13 +145,16 @@ private struct LanguageSwitch: View {
                         .foregroundStyle(on ? .black : Theme.secondary)
                         .frame(width: 30, height: 26)
                         .background(on ? Color.white : .clear, in: Capsule())
+                        // The touch area is taller than the capsule.
+                        .frame(height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(spanish ? "Español" : "English")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(2)
-        .background(Theme.fill, in: Capsule())
+        .padding(.horizontal, 2)
+        .background { Capsule().fill(Theme.fill).frame(height: 30) }
     }
 }
 
@@ -210,14 +217,7 @@ private struct TransportBar: View {
             }
             // The light is red while the limiter lowers the gain.
             TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
-                let limiting = (audio.mixer?.limiterGain ?? 1) < 0.98
-                Text(tr("LIMIT", "LÍMITE"))
-                    .font(.caption2.bold())
-                    .foregroundStyle(limiting ? .white : Theme.secondary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 5)
-                    .background(limiting ? Color.red : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(limiting ? Color.red : Color.white.opacity(0.25)))
+                StatusLight(title: tr("LIMIT", "LÍMITE"), on: (audio.mixer?.limiterGain ?? 1) < 0.98)
             }
         }
         .padding(.horizontal, 16)
@@ -225,6 +225,43 @@ private struct TransportBar: View {
         .padding(.bottom, 6)
         .background(Theme.bar)
         .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+    }
+}
+
+/// A small label that turns red while `on` is true.
+private struct StatusLight: View {
+    let title: String
+    let on: Bool
+
+    var body: some View {
+        Text(title)
+            .font(.caption2.bold())
+            .foregroundStyle(on ? .white : Theme.secondary)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(on ? Color.red : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(on ? Color.red : Color.white.opacity(0.25)))
+            .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// CLIP turns red for 2 seconds when the input of the interface reaches full level. The meter does not show this: it shows the level after the channel strip.
+private struct ClipLight: View {
+    /// `ChannelStrip.clips` of the input.
+    let clips: () -> Int
+    @State private var seen = 0
+    @State private var until = Date.distantPast
+    @State private var on = false
+    private let poll = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        StatusLight(title: "CLIP", on: on)
+            .onReceive(poll) { now in
+                let count = clips()
+                if count > seen { until = now + 2 }
+                seen = count
+                on = now < until
+            }
     }
 }
 
@@ -277,6 +314,8 @@ private struct SongBar: View {
 /// The loop: its state, its position, one button for each of the four pedal buttons, its level and the inputs that it records.
 private struct LoopCard: View {
     @Bindable var audio: AudioEngine
+    /// Presses of the loop buttons on the screen. Each one gives a tap that the finger feels, so the player does not need to look.
+    @State private var presses = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -313,8 +352,9 @@ private struct LoopCard: View {
                     Text(note).font(.caption).foregroundStyle(Theme.secondary)
                 }
                 HStack(spacing: 8) {
+                    // Button 1 is red while it records, and dark red while its next press starts a recording.
                     button(.loop, state == .empty ? tr("Record", "Grabar") : state == .armed ? tr("Record now", "Grabar ya") : state == .playing ? tr("Overdub", "Sobregrabar") : tr("Play", "Reproducir"),
-                           color: recording ? .red : nil, enabled: state != .playing || looper?.canOverdub == true)
+                           color: recording ? .red : state == .empty || state == .playing ? Color.red.opacity(0.35) : nil, enabled: state != .playing || looper?.canOverdub == true)
                     button(.stop, state == .stopped ? tr("Play", "Reproducir") : state == .armed ? tr("Cancel", "Cancelar") : tr("Stop", "Detener"), color: nil, enabled: state != .empty)
                     button(.undo, active < layers ? tr("Redo", "Rehacer") : tr("Undo", "Deshacer"), color: nil, enabled: recording || layers > 1)
                     button(.clear, tr("Clear", "Borrar"), color: nil, enabled: state != .empty)
@@ -322,7 +362,9 @@ private struct LoopCard: View {
             }
             SliderRow(title: tr("Loop level", "Nivel del loop"), label: decibelLabel(audio.settings.loopLevel), value: $audio.settings.loopLevel, range: 0...1)
                 .tint(.white)
-            Chip(title: tr("Snap to notes", "Ajustar a las notas"), on: $audio.settings.loopSnap).tint(.white)
+            Toggle(tr("Snap to notes", "Ajustar a las notas"), isOn: $audio.settings.loopSnap)
+                .font(.subheadline)
+                .tint(.green)
             SectionLabel(tr("Inputs in the loop", "Entradas en el loop"))
             // Two switches in a row, so four inputs give two rows.
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
@@ -363,7 +405,10 @@ private struct LoopCard: View {
     /// The number above the name is the number of the pedal button that does the same.
     private func button(_ button: Looper.Button, _ title: String, color: Color?, enabled: Bool) -> some View {
         let enabled = enabled && audio.running
-        return Button { audio.press(button) } label: {
+        return Button {
+            audio.press(button)
+            presses += 1
+        } label: {
             VStack(spacing: 2) {
                 Text("\(button.rawValue + 1)").font(.caption2.bold()).opacity(0.6)
                 Text(title).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.8)
@@ -375,6 +420,7 @@ private struct LoopCard: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
         .accessibilityLabel("Loop: \(title)")
+        .sensoryFeedback(.impact, trigger: presses)
     }
 }
 
@@ -390,7 +436,7 @@ private struct StripCard: View {
     var body: some View {
         let instrument = strip.kind
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Text("\(input)")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(.black)
@@ -402,20 +448,30 @@ private struct StripCard: View {
                         ForEach(Instrument.allCases, id: \.self) { Text(tr(name: $0.name)).tag($0) }
                     }
                 } label: {
+                    // A long name gets smaller, so Off and Mute keep their size in every language.
                     VStack(alignment: .leading, spacing: 1) {
                         SectionLabel(tr("Input \(input)", "Entrada \(input)"))
-                        Text("\(tr(name: instrument.name)) \(Image(systemName: "chevron.down"))").font(.headline).foregroundStyle(tint)
+                        Text("\(tr(name: instrument.name)) \(Image(systemName: "chevron.down"))").font(.headline).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    .fixedSize()
                 }
                 Spacer(minLength: 0)
                 capsule(strip.enabled ? tr("Off", "Apagar") : tr("Turn on", "Encender"), color: strip.enabled ? nil : tint) { strip.enabled.toggle() }
                     .accessibilityLabel(strip.enabled ? tr("Turn off input \(input)", "Apagar la entrada \(input)") : tr("Turn on input \(input)", "Encender la entrada \(input)"))
                 if strip.enabled {
-                    capsule(strip.muted ? tr("Muted", "Silenciado") : tr("Mute", "Silenciar"), color: strip.muted ? .red : nil) { strip.muted.toggle() }
+                    capsule(strip.muted ? tr("Muted", "Mudo") : tr("Mute", "Mudo"), color: strip.muted ? .red : nil) { strip.muted.toggle() }
+                        .accessibilityLabel(strip.muted ? tr("Unmute input \(input)", "Quitar el silencio de la entrada \(input)") : tr("Mute input \(input)", "Silenciar la entrada \(input)"))
                 }
             }
-            if strip.enabled { controls }
+            if strip.enabled {
+                // What is on stays in view at the top of the channel strip: a hold of a pedal button can switch a control that is far down the screen.
+                if !strip.active.isEmpty {
+                    Text(strip.active.joined(separator: ", "))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(tint)
+                        .accessibilityLabel(tr("On: \(strip.active.joined(separator: ", "))", "Encendido: \(strip.active.joined(separator: ", "))"))
+                }
+                controls
+            }
         }
         .card()
         .tint(tint)
@@ -423,7 +479,10 @@ private struct StripCard: View {
 
     @ViewBuilder private var controls: some View {
         let instrument = strip.kind
-        Meter(level: { channel?.level ?? 0 })
+        HStack(spacing: 8) {
+            Meter(level: { channel?.level ?? 0 })
+            ClipLight(clips: { channel?.clips ?? 0 })
+        }
         if instrument.presets.count > 1 {
             Picker(tr("Preset", "Preajuste"), selection: Binding { strip.preset } set: { strip.select(preset: $0) }) {
                 ForEach(instrument.presets.indices, id: \.self) { Text(tr(name: instrument.presets[$0].name)).tag($0) }
@@ -449,8 +508,10 @@ private struct StripCard: View {
             Text(title)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(color == nil ? .white : .black)
-                .padding(.horizontal, 14)
-                .frame(height: 36)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 13)
+                .frame(height: 44)
                 .background(color ?? Theme.fill, in: Capsule())
         }
     }
@@ -539,6 +600,7 @@ private struct Chip: View {
                 .background(on ? AnyShapeStyle(.tint) : AnyShapeStyle(Theme.fill), in: RoundedRectangle(cornerRadius: 12))
         }
         .accessibilityAddTraits(on ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: on)
     }
 }
 

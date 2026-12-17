@@ -95,6 +95,24 @@ struct Settings: Codable, Equatable {
             }
         }
 
+        /// The names of the controls of the instrument that are on, for example "Body", "Drive" and "Delay Jungle". The channel strip shows them under its name, and the picture of a recording lists them.
+        var active: [String] {
+            let instrument = kind
+            var names: [String] = []
+            if instrument.hasBody, body.on { names.append(name(of: .body)) }
+            if instrument.hasPitch {
+                if pitchCorrection { names.append(tr("Pitch correction", "Corrección de afinación")) }
+                if harmonySteps != 0 { names.append(name(of: .harmony)) }
+            }
+            if instrument.hasDrive, drive.on { names.append(name(of: .drive)) }
+            if instrument.hasEffects, chorus.on { names.append(name(of: .chorus)) }
+            if instrument.hasTremolo, tremolo.on { names.append(name(of: .tremolo)) }
+            if instrument.hasEffects, delay.on, DelayPreset.all.indices.contains(delayPreset) {
+                names.append("\(name(of: .delay)) \(tr(name: DelayPreset.all[delayPreset].name))")
+            }
+            return names
+        }
+
         /// Switches a control on or off and returns its new state. An effect keeps its amount.
         mutating func toggle(_ control: Hold.Control) -> Bool {
             switch control {

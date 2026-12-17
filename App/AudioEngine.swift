@@ -36,12 +36,16 @@ final class AudioEngine {
     private(set) var mixer: Mixer?
     /// Share of the available time that the app needs to process the sound, where 1 means that the sound has gaps. 0 when the engine is stopped.
     var load: Float { (unit?.auAudioUnit as? MixerAudioUnit)?.load ?? 0 }
+    /// Number of short gaps in the sound since the start, from blocks that were not ready in time. 0 when the engine is stopped.
+    var gaps: Int { (unit?.auAudioUnit as? MixerAudioUnit)?.gaps ?? 0 }
 
     private var engine = AVAudioEngine()
     private var unit: AVAudioUnit?
     private var file: AVAudioFile?
     /// One file for each input of the interface that is on, with the signal before the channel strips, and the number of the input, 1 to 4.
     private var inputFiles: [(input: Int, file: AVAudioFile)] = []
+    /// The counts of the sound problems at the start of the recording.
+    private var recordingChecks = Checks()
     private var configurationObserver: NSObjectProtocol?
     private var starting = false
     private var taps: [Date] = []
@@ -237,6 +241,26 @@ final class AudioEngine {
 
     private struct DevicesNotConfirmed: Error {}
 
+    /// Counts of the sound problems since the start of audio: the gaps, the frames that the limiter lowered, and for each channel strip the input samples at full level.
+    private struct Checks {
+        var gaps = 0
+        var limitedFrames = 0
+        var clips = [Int](repeating: 0, count: Settings.stripCount)
+    }
+
+    private var checks: Checks {
+        Checks(gaps: gaps, limitedFrames: mixer?.limitedFrames ?? 0, clips: mixer?.strips.map(\.clips) ?? recordingChecks.clips)
+    }
+
+    /// One line for the picture of a recording: the inputs that clipped, the gaps and the time that the limiter worked, all since `start`.
+    private func checkLine(since start: Checks) -> String {
+        let now = checks
+        let clipped = (0..<strips).filter { now.clips[$0] > start.clips[$0] }.map { "\(settings.input(ofStrip: $0))" }.sorted()
+        let inputs = clipped.isEmpty ? tr("none", "ninguna") : clipped.joined(separator: ", ")
+        let limited = String(format: "%.1f", Double(now.limitedFrames - start.limitedFrames) / Double(mixer?.looper.sampleRate ?? 48000))
+        return tr("Clipped inputs: \(inputs). Gaps: \(now.gaps - start.gaps). Limiter: \(limited) s.", "Entradas saturadas: \(inputs). Cortes: \(now.gaps - start.gaps). Limitador: \(limited) s.")
+    }
+
     /// What a drum kit is made of. The key and the tempo count only when a sound of the kit follows them.
     private struct KitSignature: Equatable {
         let sounds: [String]
@@ -362,6 +386,7 @@ final class AudioEngine {
             Self.installTap(on: input, files: inputFiles)
             self.file = file
             self.inputFiles = inputFiles
+            recordingChecks = checks
             recordingSince = .now
         } catch {
             message = tr("Recording did not start: \(error.localizedDescription)", "La grabación no inició: \(error.localizedDescription)")
@@ -374,9 +399,10 @@ final class AudioEngine {
         unit?.removeTap(onBus: 0)
         engine.inputNode.removeTap(onBus: 0)
         let song = songs.first { settings.matches($0.settings) }?.name
-        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings, strips: strips))]
+        let checks = checkLine(since: recordingChecks)
+        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings, strips: strips, checks: checks))]
         for (input, inputFile) in inputFiles {
-            recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: input)))
+            recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: input, checks: checks)))
         }
         recordings.forEach { $0.0.close() }
         self.file = nil
