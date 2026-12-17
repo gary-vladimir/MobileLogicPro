@@ -33,49 +33,50 @@ public final class Mixer {
         limiter.set(sampleRate: sampleRate)
     }
 
+    /// The sums of one frame over the channel strips.
+    private struct Frame {
+        /// The mix of the channel strips and their reverb send.
+        var signal: Float = 0
+        var send: Float = 0
+        /// The same for the channel strips that the loop records, and their inputs before the channel strips, where the looper finds the notes.
+        var loopSignal: Float = 0
+        var loopSend: Float = 0
+        var loopInput: Float = 0
+    }
+
+    /// Runs one channel strip for one sample and adds it to the sums. A nil input is a strip that is off or has no input.
+    @inline(__always)
+    private func run(_ strip: ChannelStrip, _ input: UnsafePointer<Float>?, _ index: Int, _ frame: inout Frame) {
+        guard let input else { return }
+        let signal = strip.process(input[index])
+        let send = signal * strip.reverbSend
+        frame.signal += signal
+        frame.send += send
+        if strip.looped {
+            frame.loopSignal += signal
+            frame.loopSend += send
+            frame.loopInput += input[index]
+        }
+    }
+
     /// Safe on the audio thread: no allocation and no locks. A nil input is silence. A channel strip runs only when its input is not nil and the strip is enabled, so an input that is missing or off needs no processing.
     public func process(input1: UnsafePointer<Float>?, input2: UnsafePointer<Float>?, input3: UnsafePointer<Float>? = nil, input4: UnsafePointer<Float>? = nil, left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>, count: Int) {
         let firstIn = first.enabled ? (swapped ? input2 : input1) : nil
         let secondIn = second.enabled ? (swapped ? input1 : input2) : nil
-        let input3 = third.enabled ? input3 : nil
-        let input4 = fourth.enabled ? input4 : nil
+        let thirdIn = third.enabled ? input3 : nil
+        let fourthIn = fourth.enabled ? input4 : nil
         looper.handlePresses()
         drums.handleHits()
         for i in 0..<count {
-            let a = firstIn.map { first.process($0[i]) } ?? 0
-            let b = secondIn.map { second.process($0[i]) } ?? 0
-            var signal = a + b
-            var send = a * first.reverbSend + b * second.reverbSend
-            var loopSignal = (first.looped ? a : 0) + (second.looped ? b : 0)
-            // The looper finds the notes in the inputs before the channel strips.
-            var loopInput = (first.looped ? firstIn?[i] ?? 0 : 0) + (second.looped ? secondIn?[i] ?? 0 : 0)
-            var loopSend = (first.looped ? a * first.reverbSend : 0) + (second.looped ? b * second.reverbSend : 0)
-            if let input3 {
-                let c = third.process(input3[i])
-                signal += c
-                send += c * third.reverbSend
-                if third.looped {
-                    loopInput += input3[i]
-                    loopSignal += c
-                    loopSend += c * third.reverbSend
-                }
-            }
-            if let input4 {
-                let d = fourth.process(input4[i])
-                signal += d
-                send += d * fourth.reverbSend
-                if fourth.looped {
-                    loopInput += input4[i]
-                    loopSignal += d
-                    loopSend += d * fourth.reverbSend
-                }
-            }
-            let k = drums.process()
-            signal += k
-            send += k * drums.reverbSend
-            let loop = looper.process(signal: loopSignal, send: loopSend, input: loopInput)
-            let dry = signal + loop.signal
-            let wet = reverb.process(send + loop.send)
+            var frame = Frame()
+            run(first, firstIn, i, &frame)
+            run(second, secondIn, i, &frame)
+            run(third, thirdIn, i, &frame)
+            run(fourth, fourthIn, i, &frame)
+            let drum = drums.process()
+            let loop = looper.process(signal: frame.loopSignal, send: frame.loopSend, input: frame.loopInput)
+            let dry = frame.signal + drum + loop.signal
+            let wet = reverb.process(frame.send + drum * drums.reverbSend + loop.send)
             var l = dry + (stereo ? wet.left : 0.5 * (wet.left + wet.right))
             var r = stereo ? dry + wet.right : l
             limiter.process(&l, &r)
