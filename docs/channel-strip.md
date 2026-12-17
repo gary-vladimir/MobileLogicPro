@@ -42,7 +42,9 @@ Track is for any other instrument, for example a drum pad with its own sounds: i
 - The label above the instrument name shows the input number. Press the instrument name to select the instrument.
 - Off turns the channel strip off. The app does not process an input that is off, does not record a video of it, and leaves it out of the loop and out of the picture of the mix video. Its channel strip shows only the input number, the instrument and Turn on. Its settings stay stored.
 - Mute only silences a channel strip: the app still processes and records its input.
+- The line under the name lists the controls that are on, for example "Body, Drive, Delay Dotted 8th". A hold of a pedal button can switch a control that is far down the screen, and this line shows it without a scroll.
 - The meter shows the level after the channel strip. Its segments are green, yellow above -12 dB and red above -3 dB. Keep the meters out of the red zone.
+- CLIP, next to the meter, turns red for 2 seconds when the input of the interface reaches full level. Then the interface distorts the sound before the app gets it, and no setting of the app can repair it: turn the GAIN knob of the input down. The meter cannot show this, because Level and the compressor change the level after the input.
 - Level sets the volume of the channel strip in the mix. Reverb sets the reverb send.
 - Press the name of an effect to turn it on or off. The name has the color of the channel strip while the effect is on, and a slider for its amount shows below.
 
@@ -148,7 +150,7 @@ For "Welcome to the Jungle" by Guns N' Roses, press the Welcome to the Jungle so
 
 ## Verification
 
-- The DSP tests in Docker cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the speaker cabinet filter, the swap of the inputs and inputs that are off.
+- The DSP tests in Docker cover the EQ filters, the compressor, the limiter and its hold, the count of clipped input samples, the switch of pitch correction and harmony without a click, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the speaker cabinet filter, the swap of the inputs and inputs that are off.
 - On the iPhone with a microphone on input 1 and an acoustic guitar on input 2: reverb, pitch correction, harmony, chorus and delay work. Pitch correction in Eb major sounds right by ear.
 - On a simulator: every control of the channel strip, the key names, the Scale menu and the note keyboard. The channel strip of Track shows only Level and Reverb, and the channel strip of Ukulele shows Chorus, Tremolo and Delay.
 - Not verified on the iPhone: the amplifier presets, the piano presets, Ukulele, Track, and the scales other than Major with sound.

@@ -28,6 +28,14 @@ The picture of each video is one still image:
 - The mix: a music note, the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input that is on, the instrument, the preset and the effects that are on when you stop.
 - An input: the number of the input in a circle.
 
+The last line of each picture reports the sound problems during the recording, for example "Clipped inputs: 2. Gaps: 0. Limiter: 3.5 s.":
+
+- Clipped inputs: the inputs of the interface that reached full level. Their GAIN knob is too high, and the videos of these inputs are distorted too.
+- Gaps: the number of blocks of sound that were not ready in time. Each one is a click or a short silence in the speaker and in the mix.
+- Limiter: the time that the limiter lowered the mix by more than 2 %. A long time means that the mix is too loud.
+
+"Clipped inputs: none. Gaps: 0. Limiter: 0.0 s." means that the app found no problem.
+
 The sound of each video is AAC at 192 kbit/s. A recording with four inputs makes about 7 MB per minute in total, and Saving takes longer.
 
 If the app cannot save a video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder. An audio file is removed only after its video is in Photos, so a failure does not lose the recording.
@@ -49,6 +57,6 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 
 ## Verification
 
-- On a simulator the app records the mix and the input and saves each one to Photos as a video with a sound track and a picture track.
+- On a simulator the app records the mix and the input and saves each one to Photos as a video with a sound track and a picture track. The picture ends with "Clipped inputs: none. Gaps: 0. Limiter: 0.0 s.".
 - On the iPhone, recording of the mix works.
 - Not verified: the videos of the separate inputs on the iPhone, and a recording with an input that is off. A simulator has one input and its recordings are silent.

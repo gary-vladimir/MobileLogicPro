@@ -11,7 +11,7 @@ A live sound app for voice, guitar, loops and drums on an iPhone 18 Pro with a U
 - [Looper](docs/looper.md): record, overdub, undo and redo, with Snap to notes, which moves each press to the note that you meant.
 - [Enya pedal](docs/enya-pedal.md): an Enya footswitch with new firmware that controls the looper over Bluetooth and shows its state on four lights.
 - [Drums](docs/drums.md): four kits for a USB MIDI drum pad, from free multi-sampled libraries, with sounds that follow the key and the tempo of the song.
-- [Recording](docs/recording.md): a video of the mix and of each input without effects, in the Photos app.
+- [Recording](docs/recording.md): a video of the mix and of each input without effects, in the Photos app. Each video reports clipped inputs, gaps in the sound and the time that the limiter worked.
 - Songs, English and Spanish, and a signal path that runs in 2.7 ms blocks with a limiter that protects the speaker.
 
 ![The five main views of the app](docs/images/screens.png)

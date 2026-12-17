@@ -2,7 +2,7 @@
 
 The looper records a part that you play and repeats it without a pause, so you can sing or play over it. You control it with the four buttons of the Loop card or with the four buttons of the Bluetooth foot pedal. Snap to notes moves each press to the note that you meant, so the loop starts on its first note and repeats without a gap.
 
-![The Loop card while a loop of 5.2 seconds with two layers plays](screens/loop-card.png)
+![The Loop card while a loop of 6.9 seconds with two layers plays](screens/loop-card.png)
 
 ## Terms
 
@@ -17,7 +17,7 @@ The looper records a part that you play and repeats it without a pause, so you c
 
 ## Use the looper
 
-The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. The name on a button shows what the next press does. The icon next to the word Loop is green while the pedal is connected.
+The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. The name on a button shows what the next press does. Button 1 is red while the loop records, and dark red while its next press starts a recording. A press of a button on the screen gives a tap that the finger feels. The icon next to the word Loop is green while the pedal is connected.
 
 1. Under Inputs in the loop, select the inputs that the loop records. To sing over a guitar loop, turn the voice off there.
 2. Press button 1 (Record) and play the part. With Snap to notes on, the recording starts with your first note.

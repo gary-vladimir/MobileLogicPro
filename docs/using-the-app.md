@@ -11,17 +11,27 @@ MobileLogicPro has one screen. The top bar and the bottom bar stay in place, and
 - Instrument: what is connected to an input: Voice, Acoustic guitar, Electric guitar, Piano, Ukulele or Track.
 - Song: a named copy of the key, the scale, the tempo, the effects and the drum kit.
 - Load: the time that the app needs to process the sound, as a share of the available time. At 100 % the sound has gaps.
+- Gap: a block of sound that was not ready in time. You hear a click or a short silence.
+- Clipping: a signal that is too loud for the input of the interface. The interface cuts off the tops of the wave, and the sound is distorted.
 - Latency: the time from a sound at an input to the same sound at the output.
 
 ## Screen
 
 | Part | Contents |
 |---|---|
-| Top bar | LIVE or OFF, the devices in use, the sample rate, the latency, the load, the language switch and the power button |
+| Top bar | LIVE or OFF, the devices in use, the sample rate, the latency, the load, the number of gaps, the language switch and the power button |
 | Scroll area | the songs, the Loop card, the channel strips, Swap inputs, Drums, Key and tempo, Output, Pedal and Reset all settings |
 | Bottom bar | Record, Volume and the LIMIT light |
 
-The load in the top bar is the highest value of the last half second. The LIMIT light turns red while the limiter lowers the gain of the mix.
+The load in the top bar is the highest value of the last half second. After the first gap, the top bar shows the number of gaps since the start of audio in red. The LIMIT light turns red while the limiter lowers the gain of the mix.
+
+Three lights and counts tell you why the sound is not clean:
+
+| Sign | Cause | What to do |
+|---|---|---|
+| CLIP on a channel strip | the input of the interface clips | turn the GAIN knob of that input down |
+| LIMIT in the bottom bar | the mix is too loud, and the limiter lowers it | lower Level of the channel strips, Loop level or Drum level |
+| gaps in the top bar | the iPhone did not process a block in time | close other apps, and check the load |
 
 ## Language
 
@@ -31,7 +41,7 @@ The language switch (EN and ES) in the top bar sets every text of the app to Eng
 
 1. Do the start procedure of the safety documentation: speaker down, knobs down, cables, +48 V, Airplane Mode, power button, iPhone volume at maximum, then raise the levels slowly. The top bar shows the input device, the output device, the sample rate, the latency of the interface and the load.
 2. On each channel strip, press the instrument name and select what is connected to its input. If the cables are connected the other way around, press Swap inputs. Press Off on the channel strip of each input that you do not use.
-3. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
+3. Play your loudest part and check that CLIP stays dark. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
 4. For a voice, turn on Correction or Harmony, and select the key and the scale of the song under Key and tempo.
 5. For an acoustic guitar, turn on Body and set the Body slider.
 6. Turn on the effects. For a delay, select a delay preset and set the tempo under Key and tempo: press Tap on each beat for one bar.
@@ -68,3 +78,5 @@ Press Reset all settings at the end of the scroll area to set every setting to i
 - On a simulator the language switch changes every card, the alerts, the drum guide and the top bar to Spanish and back while audio runs, and Spanish stays after a restart.
 - On a simulator, Off collapses the channel strip and removes its input from Inputs in the loop, and Turn on brings both back.
 - The screen with the fixed top bar and bottom bar is checked on a simulator only.
+- On a simulator, each channel strip lists the controls that are on under its name, in English and in Spanish, and the top bar shows no gaps while audio runs.
+- Not verified: the CLIP light and the gap count with real clipping and real gaps. A simulator has no interface, and its audio did not clip or skip in the test. The DSP tests cover the count of the clipped samples.

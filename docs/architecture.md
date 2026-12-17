@@ -60,7 +60,7 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 5. It passes the latency of the interface to the looper, so an overdub stays in time.
 6. It stops audio when the interface is disconnected, and starts again after an interruption such as a phone call.
 
-`App/MixerAudioUnit.swift` is the audio unit that runs the `Mixer` inside AVAudioEngine. It takes up to four input channels and always gives stereo out. Its render block uses memory that it allocates before the start, and it does not capture the audio unit object, so it never allocates or counts references on the audio thread. It measures the load of each block with `mach_absolute_time`. The load is the highest value of the last blocks and falls to half in about 0.4 seconds.
+`App/MixerAudioUnit.swift` is the audio unit that runs the `Mixer` inside AVAudioEngine. It takes up to four input channels and always gives stereo out. Its render block uses memory that it allocates before the start, and it does not capture the audio unit object, so it never allocates or counts references on the audio thread. It measures the load of each block with `mach_absolute_time`. The load is the highest value of the last blocks and falls to half in about 0.4 seconds. It also counts the gaps: the blocks that take longer than their duration, and the blocks whose sample time does not follow the block before, which means that iOS skipped audio.
 
 ## Threads
 
@@ -101,7 +101,9 @@ A drum kit is a reference that the audio thread only reads. When the main thread
 | File | Contents |
 |---|---|
 | `MobileLogicProApp.swift` | the app entry point |
-| `ContentView.swift` | the screen |
+| `ContentView.swift` | the screen: the top bar, the bottom bar, the songs, Output and Reset all settings |
+| `LoopCard.swift`, `StripCard.swift`, `KeyTempoCard.swift`, `PedalCard.swift` | the Loop card, a channel strip, Key and tempo, and Pedal |
+| `Controls.swift` | the colors and the controls that the cards share |
 | `AudioEngine.swift` | audio session, engine graph, recorder, songs, tap tempo |
 | `MixerAudioUnit.swift` | the audio unit that runs the DSP mixer |
 | `Settings.swift` | every value the user can change, stored as JSON in UserDefaults |

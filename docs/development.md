@@ -20,7 +20,7 @@ docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 
 Add `-c release` after `swift test` to test an optimized build.
 
-The tests cover the EQ filters, the compressor, the limiter, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the drums, the speaker cabinet filter, the swap of the inputs, inputs that are off, four inputs, mono and stereo output, processing speed with two and with four inputs, the loop and Snap to notes.
+The tests cover the EQ filters, the compressor, the limiter and its hold, the count of clipped input samples and of limited frames, the switch of pitch correction and harmony without a click, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the drums, the speaker cabinet filter, the swap of the inputs, inputs that are off, four inputs, mono and stereo output, processing speed with two and with four inputs, the loop and Snap to notes.
 
 ## Measure the processing speed
 
