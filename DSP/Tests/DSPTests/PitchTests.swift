@@ -178,3 +178,55 @@ func harmonyAddsVoiceInKey(steps: Int, frequency: Float) {
     let moved = detect(voiceLike(250).map { corrector.process($0) })
     #expect(abs(cents(moved, from: 261.63)) < 6)
 }
+
+/// A voice channel strip with the Flat preset, so only pitch correction and harmony change the signal.
+private func voiceStrip() -> ChannelStrip {
+    let strip = ChannelStrip(sampleRate: sampleRate)
+    strip.instrument = .voice
+    strip.presetIndex = 3
+    return strip
+}
+
+@Test func correctionThatTurnsOnPlaysNoOldAudio() {
+    let strip = voiceStrip()
+    strip.pitchCorrection = true
+    for x in voiceLike(220, seconds: 0.5) { _ = strip.process(x) }
+    strip.pitchCorrection = false
+    for _ in 0..<Int(sampleRate) { _ = strip.process(0) }
+    strip.pitchCorrection = true
+    let output = (0..<4800).map { _ in strip.process(0) }
+    #expect(output.map(abs).max()! < 0.001)
+}
+
+/// The largest step between two samples of a 150 Hz sine at amplitude 0.5.
+private let steepest = 0.5 * 2 * Float.pi * 150 / sampleRate
+
+@Test(arguments: [true, false]) func correctionSwitchMakesNoClick(on: Bool) {
+    let strip = voiceStrip()
+    strip.pitchCorrection = !on
+    let input = sine(150, seconds: 1)
+    var output: [Float] = []
+    for (n, x) in input.enumerated() {
+        // Frame 24080 is at a peak of the sine, where a hard switch makes the largest step.
+        if n == 24080 { strip.pitchCorrection = on }
+        output.append(strip.process(x))
+    }
+    let jumps = zip(output[23000...], output[23001...]).map { abs($1 - $0) }
+    #expect(jumps.max()! < steepest * 1.5)
+}
+
+@Test func harmonyThatTurnsOffFadesOut() {
+    let strip = voiceStrip()
+    strip.pitchCorrection = false
+    strip.corrector.harmonySteps = 2
+    strip.corrector.harmonyLevel = 1
+    var output: [Float] = []
+    for (n, x) in sine(150, seconds: 1).enumerated() {
+        if n == 24080 { strip.corrector.harmonySteps = 0 }
+        output.append(strip.process(x))
+    }
+    let jumps = zip(output[23000...], output[23001...]).map { abs($1 - $0) }
+    // The harmony voice is a third higher and as loud as the voice, so its steps are larger.
+    #expect(jumps.max()! < steepest * 3)
+    #expect(jumps[1000..<1100].max()! < jumps[900..<1000].max()! * 1.05)
+}

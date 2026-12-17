@@ -44,6 +44,13 @@ public final class PitchShifter {
         return y
     }
 
+    /// Takes one sample while the shifter is not in use, so the delay line holds no old audio at the next use.
+    @inline(__always)
+    public func rest(_ x: Float) {
+        buffer[writeIndex & Self.mask] = x
+        writeIndex += 1
+    }
+
     private func startFade(jump: Float, period: Float) {
         fadingLag = lag
         lag += jump

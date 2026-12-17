@@ -21,6 +21,8 @@ public final class PitchCorrector {
     private let shifter: PitchShifter
     private let harmonyShifter: PitchShifter
     private var correction: Float = 0
+    /// Share of the corrected voice in the output, 0 to 1.
+    private var correctGain: Float = 0
     private var ratio: Float = 1
     private var period: Float = 0
     private var harmonyShift: Float = 0
@@ -34,18 +36,38 @@ public final class PitchCorrector {
         harmonyShifter = PitchShifter(sampleRate: sampleRate)
     }
 
-    /// `correct` false leaves the sung voice unchanged. Pitch detection and the harmony voice still work.
+    /// true while the corrected voice or the harmony voice still fades out after its switch went off.
+    var fading: Bool { correctGain > 0.0001 || harmonyGain > 0.0001 }
+
+    /// `correct` false leaves the sung voice unchanged. Pitch detection and the harmony voice still work. The corrected voice and the harmony voice fade in and out over a few milliseconds, so a switch makes no click.
     @inline(__always)
     public func process(_ x: Float, correct: Bool = true) -> Float {
         if detector.push(x) { update() }
-        var y = correct ? shifter.process(x, ratio: ratio, period: period) : x
+        var y = x
+        if correct || correctGain > 0.0001 {
+            correctGain += ((correct ? 1 : 0) - correctGain) * 0.002
+            y += (shifter.process(x, ratio: ratio, period: period) - x) * correctGain
+        } else {
+            shifter.rest(x)
+        }
         if harmonySteps != 0 || harmonyGain > 0.0001 {
             // The shifter needs the period of the voice, so the harmony voice is silent when the input has no pitch.
             let voiced = harmonySteps != 0 && period > 0
             harmonyGain += ((voiced ? harmonyLevel : 0) - harmonyGain) * 0.002
             y += harmonyGain * harmonyShifter.process(x, ratio: period > 0 ? harmonyRatio : 1, period: period)
+        } else {
+            harmonyShifter.rest(x)
         }
         return y
+    }
+
+    /// Takes one sample while pitch correction and harmony are off. The delay lines of both voices take the sample, so they hold no old audio when a switch goes on.
+    @inline(__always)
+    func rest(_ x: Float) {
+        shifter.rest(x)
+        harmonyShifter.rest(x)
+        ratio = 1
+        period = 0
     }
 
     private func update() {

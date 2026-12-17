@@ -86,8 +86,10 @@ public final class ChannelStrip {
         // The amount moves to its new value over a few milliseconds, so the switch makes no click.
         bodyAmount = body > 0 || bodyAmount > 0.001 ? bodyAmount + (body - bodyAmount) * 0.002 : 0
         var x = bodyUnit.process(input, amount: bodyAmount)
-        if instrument.hasPitch, pitchCorrection || corrector.harmonySteps != 0 {
+        if instrument.hasPitch, pitchCorrection || corrector.harmonySteps != 0 || corrector.fading {
             x = corrector.process(x, correct: pitchCorrection)
+        } else {
+            corrector.rest(x)
         }
         x = highShelf.process(peak.process(lowShelf.process(highPass.process(x))))
         x = effects(compressor.process(x))
