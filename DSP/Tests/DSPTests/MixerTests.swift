@@ -371,3 +371,22 @@ func processesFasterThanRealTimeWithFourInputs(instrument: Instrument) {
     #expect(factor > 1.5)
     #endif
 }
+
+@Test func stripCountsInputSamplesAtFullLevel() {
+    let strip = ChannelStrip(sampleRate: sampleRate)
+    for x in sine(440, amplitude: 0.9) { _ = strip.process(x) }
+    #expect(strip.clips == 0)
+    // An input that clips: a sine with flat tops at full level.
+    for x in sine(440, amplitude: 2) { _ = strip.process(min(max(x, -1), 1)) }
+    #expect(strip.clips > 1000)
+}
+
+@Test func mixerCountsTheFramesThatTheLimiterLowers() {
+    let quiet = Mixer(sampleRate: sampleRate)
+    _ = render(quiet, input1: sine(440, amplitude: 0.1), input2: nil)
+    #expect(quiet.limitedFrames == 0)
+    let loud = Mixer(sampleRate: sampleRate)
+    loud.first.gain = 4
+    _ = render(loud, input1: sine(440, amplitude: 0.9), input2: nil)
+    #expect(loud.limitedFrames > 12000)
+}

@@ -14,6 +14,8 @@ public final class Mixer {
     public var stereo = false
     /// Gain applied by the limiter. Below 1 means the mix is too loud.
     public var limiterGain: Float { limiter.gain }
+    /// Number of frames since the start where the limiter lowered the gain by more than 2 %, the amount that turns the LIMIT light on.
+    public private(set) var limitedFrames = 0
 
     private let reverb: Reverb
     private var limiter = Limiter()
@@ -80,6 +82,7 @@ public final class Mixer {
             var l = dry + (stereo ? wet.left : 0.5 * (wet.left + wet.right))
             var r = stereo ? dry + wet.right : l
             limiter.process(&l, &r)
+            if limiter.gain < 0.98 { limitedFrames &+= 1 }
             left[i] = l
             right[i] = r
         }

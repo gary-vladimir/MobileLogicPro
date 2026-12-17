@@ -33,7 +33,11 @@ public final class ChannelStrip {
     public let corrector: PitchCorrector
     /// Peak level after the strip, for the meter. It falls back to 0 over about 300 ms.
     public private(set) var level: Float = 0
+    /// Number of input samples at full level since the start. A count that goes up means that the input of the interface clips: its GAIN knob is too high.
+    public private(set) var clips = 0
 
+    /// An interface that clips gives samples at 1 or just below it.
+    private static let fullLevel: Float = 0.999
     private let sampleRate: Float
     private let levelDecay: Float
     private var appliedPreset = -1
@@ -82,6 +86,7 @@ public final class ChannelStrip {
     @inline(__always)
     func process(_ input: Float) -> Float {
         if appliedPreset != presetIndex || appliedInstrument != instrument { applyPreset() }
+        if abs(input) >= Self.fullLevel { clips &+= 1 }
         let body = instrument.hasBody ? self.body : 0
         // The amount moves to its new value over a few milliseconds, so the switch makes no click.
         bodyAmount = body > 0 || bodyAmount > 0.001 ? bodyAmount + (body - bodyAmount) * 0.002 : 0
