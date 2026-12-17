@@ -128,7 +128,7 @@ Set the tempo under Key and tempo: press Tap on each beat for one bar, or use th
 All channel strips share these parts:
 
 - Reverb: one Freeverb room reverb (8 parallel comb filters and 4 allpass filters per side). Each channel strip, the loop and the drums have their own reverb send.
-- Limiter: lowers the gain when the mix is too loud, to protect the speaker. It keeps the output below 89 % of full level. The gain drops at once and recovers in about 100 ms. The LIMIT light in the bottom bar turns red when it works. The limiter does not stop feedback.
+- Limiter: lowers the gain when the mix is too loud, to protect the speaker. It keeps the output below 89 % of full level. The gain drops at once, stays while the mix stays loud, and recovers in about 100 ms after the mix is softer. The gain follows the highest peak of the last 30 ms to 60 ms, so it does not move inside one cycle of a low note, and a loud bass note keeps its shape. The LIMIT light in the bottom bar turns red when it works. The limiter does not stop feedback.
 - Mono or Stereo, under Output. Mono sends the same signal to outputs 1 and 2 of the interface. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
 - One key, one scale and one tempo.
 

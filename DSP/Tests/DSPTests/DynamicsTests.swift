@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import DSP
 
@@ -29,6 +30,30 @@ import Testing
     var left: Float = 0.5, right: Float = -0.5
     limiter.process(&left, &right)
     #expect(left == 0.5 && right == -0.5)
+}
+
+/// A loud low note keeps its shape: the gain does not move inside a cycle. Each frequency has a whole number of cycles in the measured second, so the measurement of one harmonic does not see the fundamental.
+@Test(arguments: [41, 82, 110] as [Float]) func limiterDoesNotDistortSustainedLowNote(frequency: Float) {
+    var limiter = Limiter()
+    limiter.set(sampleRate: sampleRate)
+    let output = sine(frequency, seconds: 2, amplitude: 2).map { x -> Float in
+        var left = x, right = x
+        limiter.process(&left, &right)
+        return left
+    }
+    var harmonics: Float = 0
+    for multiple in 2...10 { harmonics += powf(amplitude(of: frequency * Float(multiple), in: output), 2) }
+    #expect(sqrtf(harmonics) / amplitude(of: frequency, in: output) < 0.001)
+}
+
+@Test func limiterRecoversAfterLoudPassage() {
+    var limiter = Limiter()
+    limiter.set(sampleRate: sampleRate)
+    for x in sine(440, seconds: 0.2, amplitude: 3) + [Float](repeating: 0, count: Int(sampleRate)) {
+        var left = x, right = x
+        limiter.process(&left, &right)
+    }
+    #expect(limiter.gain > 0.999)
 }
 
 @Test func reverbTailDecaysAndIsStereo() {
