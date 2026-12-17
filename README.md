@@ -44,6 +44,7 @@ An iPhone with USB-C and iOS 18 or later, a Behringer UMC202HD (two inputs) or U
 | [Architecture](docs/architecture.md) | signal path, threads, audio unit, DSP package, file map |
 | [Development](docs/development.md) | tests, processing speed, simulator, app icon, pictures |
 | [Background](docs/background.md) | the original Logic Pro setup, the goal and the choices |
+| [Research](docs/research/README.md) | the reports on the MIDI drum pad and the drum samples, with source notes |
 
 ## Build and test
 
