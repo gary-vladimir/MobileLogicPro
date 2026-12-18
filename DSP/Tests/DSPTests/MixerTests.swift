@@ -193,9 +193,9 @@ private func threadTime() -> Double {
     _ = render(mixer, input1: voiceLike(213, seconds: 10), input2: voiceLike(160, seconds: 10))
     let factor = 10 / (threadTime() - start)
     print("Real-time factor: \(factor)")
-    // A debug build has no optimization. The app runs a release build.
+    // A debug build has no optimization, and the tests that run at the same time make it slower. The app runs a release build.
     #if DEBUG
-    #expect(factor > 0.5)
+    #expect(factor > 0.3)
     #else
     #expect(factor > 5)
     #endif

@@ -213,11 +213,142 @@ private func loopOfOneSecond(seconds: Float = 4) -> Looper {
     #expect(run(looper, silence(100)).count == 100)
     #expect(looper.canOverdub)
     looper.press(.loop)
-    _ = run(looper, silence(100))
+    _ = run(looper, silence(19200))
     looper.press(.loop)
     _ = run(looper, silence(100))
     #expect(looper.layers == 2)
     #expect(!looper.canOverdub)
+}
+
+@Test func overdubEndsWhenTheMemoryIsFull() {
+    let looper = Looper(sampleRate: sampleRate, seconds: 1)
+    looper.press(.loop)
+    _ = run(looper, silence(12000))
+    looper.press(.loop)
+    looper.press(.loop)
+    _ = run(looper, silence(40000))
+    #expect(looper.state == .playing)
+    #expect(looper.layers == 2)
+    #expect(looper.lastSize == 36000)
+    #expect(!looper.canOverdub)
+}
+
+@Test func shortOverdubRepeatsWithItsOwnLength() {
+    let looper = loopOfOneSecond()
+    looper.press(.loop)
+    let recording = run(looper, sine(440, seconds: 0.5))
+    looper.press(.loop)
+    _ = run(looper, silence(24000))
+    let output = run(looper, silence(48000))
+    #expect(looper.layers == 2)
+    #expect(looper.lastSize == 24000)
+    // A layer does not play while it records.
+    #expect(amplitude(of: 440, in: recording) < 0.001)
+    #expect(abs(amplitude(of: 440, in: Array(output[..<24000])) - 0.5) < 0.01)
+    #expect(abs(amplitude(of: 440, in: Array(output[24000...])) - 0.5) < 0.01)
+    #expect(abs(amplitude(of: 220, in: output) - 0.5) < 0.01)
+}
+
+/// A press of a foot is not exact: 40 ms before or after the half of the loop still gives a layer of half the loop.
+@Test(arguments: [22080, 25920]) func layerTakesTheLengthNearestToItsPresses(frames: Int) {
+    let looper = loopOfOneSecond()
+    let input = sine(440, seconds: 0.5) + silence(24000)
+    looper.press(.loop)
+    _ = run(looper, Array(input[..<frames]))
+    looper.press(.loop)
+    _ = run(looper, Array(input[frames...]))
+    let output = run(looper, silence(48000))
+    #expect(looper.lastSize == 24000)
+    #expect(abs(amplitude(of: 440, in: Array(output[..<24000])) - 0.5) < 0.01)
+    #expect(abs(amplitude(of: 440, in: Array(output[24000...])) - 0.5) < 0.01)
+    // The layer starts again without a click. The largest step of the two tones between two samples is 0.043.
+    #expect(abs(output[24000] - output[23999]) < 0.06)
+}
+
+@Test func layerRecordsUntilItsEndAfterAnEarlyPress() {
+    let looper = loopOfOneSecond()
+    let tone = sine(440, seconds: 0.5)
+    looper.press(.loop)
+    _ = run(looper, Array(tone[..<19200]))
+    looper.press(.loop)
+    _ = run(looper, Array(tone[19200...]) + silence(24000))
+    let output = run(looper, silence(24000))
+    // The part of the layer after the press.
+    #expect(abs(amplitude(of: 440, in: Array(output[19200...])) - 0.5) < 0.01)
+}
+
+@Test func longOverdubPlaysOverTwoLoops() {
+    let looper = loopOfOneSecond()
+    looper.press(.loop)
+    _ = run(looper, sine(440, seconds: 1) + sine(660, seconds: 1))
+    looper.press(.loop)
+    let output = run(looper, silence(192000))
+    #expect(looper.lastSize == 96000)
+    for cycle in [0, 96000] {
+        let first = Array(output[cycle..<(cycle + 48000)])
+        let second = Array(output[(cycle + 48000)..<(cycle + 96000)])
+        #expect(abs(amplitude(of: 440, in: first) - 0.5) < 0.01)
+        #expect(amplitude(of: 660, in: first) < 0.001)
+        #expect(abs(amplitude(of: 660, in: second) - 0.5) < 0.01)
+        #expect(amplitude(of: 440, in: second) < 0.001)
+        #expect(abs(amplitude(of: 220, in: second) - 0.5) < 0.01)
+    }
+}
+
+@Test func shortLayerStaysInTimeWithTheLoop() {
+    let looper = Looper(sampleRate: sampleRate, seconds: 4)
+    looper.press(.loop)
+    _ = run(looper, silence(48000))
+    looper.press(.loop)
+    _ = run(looper, silence(10000))
+    // The click is frame 3000 of a layer that starts at frame 10000 of the loop.
+    var click = silence(24000)
+    click[3000] = 1
+    looper.press(.loop)
+    _ = run(looper, click)
+    looper.press(.loop)
+    // The output starts at frame 34000 of the loop. The click plays at frame 13000 and at frame 37000 of each pass.
+    let output = run(looper, silence(96000))
+    let clicks = output.indices.filter { abs(output[$0]) > 0.5 }
+    #expect(clicks == [3000, 27000, 51000, 75000])
+}
+
+@Test func startAfterAStopPlaysTheLongLayerFromItsStart() {
+    let looper = loopOfOneSecond()
+    _ = run(looper, silence(48000))
+    looper.press(.loop)
+    _ = run(looper, sine(440, seconds: 1) + sine(660, seconds: 1))
+    looper.press(.loop)
+    _ = run(looper, silence(30000))
+    looper.press(.stop)
+    _ = run(looper, silence(10000))
+    looper.press(.stop)
+    let output = run(looper, silence(48000))
+    #expect(looper.position == 0)
+    #expect(abs(amplitude(of: 440, in: output) - 0.5) < 0.01)
+    #expect(amplitude(of: 660, in: output) < 0.001)
+}
+
+@Test func overdubAfterUndoOfALongLayerUsesItsMemory() {
+    let looper = loopOfOneSecond(seconds: 3)
+    looper.press(.loop)
+    _ = run(looper, sine(660, seconds: 2))
+    looper.press(.loop)
+    _ = run(looper, silence(100))
+    #expect(!looper.canOverdub)
+    looper.press(.undo)
+    _ = run(looper, silence(95900))
+    #expect(looper.canOverdub)
+    looper.press(.loop)
+    _ = run(looper, sine(440, seconds: 0.5))
+    looper.press(.loop)
+    _ = run(looper, silence(24000))
+    let output = run(looper, silence(48000))
+    #expect(looper.layers == 2)
+    #expect(looper.lastSize == 24000)
+    #expect(amplitude(of: 660, in: output) < 0.001)
+    #expect(abs(amplitude(of: 440, in: Array(output[..<24000])) - 0.5) < 0.01)
+    #expect(abs(amplitude(of: 440, in: Array(output[24000...])) - 0.5) < 0.01)
 }
 
 @Test func looperWithoutMemoryStaysEmpty() {

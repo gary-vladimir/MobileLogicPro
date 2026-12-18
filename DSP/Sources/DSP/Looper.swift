@@ -1,4 +1,6 @@
-/// Loop recorder: records what the channel strips play and repeats it. The first recording sets the length of the loop. Each later recording (an overdub) is a new layer of the same length that plays with the loop.
+/// Loop recorder: records what the channel strips play and repeats it. The first recording sets the length of the loop. Each later recording (an overdub) is a new layer that plays with the loop.
+///
+/// A layer has its own length and repeats with it: a quarter of the loop, a half of the loop, or 1, 2, 3 or more times the loop. The layer takes the length nearest to the time between its two presses. These lengths keep every layer in time with the loop. After a press that comes before the end of the layer, the layer records until its end. A layer does not play while it records.
 ///
 /// The memory holds two values for each frame: the signal of the channel strips and their reverb send. The reverb runs on the loop while it plays, so the reverb of the last note continues over the point where the loop starts again.
 ///
@@ -6,6 +8,7 @@
 /// - The first recording starts with the first note after the press. With a note in the 120 ms before the press, it starts with that note.
 /// - The first recording ends at the note next to the press, at most 120 ms before or after it. The loop plays from the press on. A note that comes after the press moves the end to that note.
 /// - An overdub that starts up to 120 ms after its first note contains that note.
+/// - An overdub that starts before its first note and is longer than its length starts later, at its first note at most. So it keeps its last notes.
 /// - An overdub without sound does not become a layer.
 /// - A press of Stop in the last part of the loop stops the loop at its end.
 /// A press without a note next to it does what it does without `snap`.
@@ -52,18 +55,34 @@ public final class Looper {
     public private(set) var startMove = 0
     /// Frames from the press that ended the first recording to the end of the loop. Negative when the loop ends before the press.
     public private(set) var endMove = 0
-    /// Frames that the memory holds. Every layer uses as many frames as the loop is long.
+    /// Frames that the overdub in recording has taken from the input.
+    public private(set) var taken = 0
+    /// Frames that the memory holds. The layers are in the memory one after the other.
     public let capacity: Int
     public let sampleRate: Float
 
-    /// false when the memory has no room for one more layer.
-    public var canOverdub: Bool { length > 0 && (active + 1) * length <= capacity && active < Self.maxLayers }
+    /// false when the memory has no room for one more layer as long as the loop.
+    public var canOverdub: Bool { length > 0 && used + length <= capacity && active < Self.maxLayers }
+    /// Frames of the last layer that plays. 0 while that layer has no length yet.
+    public var lastSize: Int { active > 0 ? sizes[active - 1] : 0 }
 
-    /// Layer `n` starts at frame `n * length`. A frame is two values: signal, reverb send.
+    /// A frame is two values: signal, reverb send.
     private let buffer: UnsafeMutablePointer<Float>
-    /// For each layer, the loop frame where its recording started and the frames recorded since, at most `length`. The other frames of the layer hold old audio and do not play.
-    private let starts: UnsafeMutablePointer<Int>
+    /// For each layer: its first frame in the memory, its length, the loop time of its first frame (less than its length), and the frames recorded so far. The frames after these hold old audio and do not play.
+    private let offsets: UnsafeMutablePointer<Int>
+    private let sizes: UnsafeMutablePointer<Int>
+    private let phases: UnsafeMutablePointer<Int>
     private let counts: UnsafeMutablePointer<Int>
+    /// Frames of the memory that the layers that play use.
+    private var used = 0
+    /// Frames that the loop has played since its first frame. A stop sets it back. Layer `n` plays its frame `(time - phases[n]) % sizes[n]`.
+    private var time = 0
+    /// The layer in recording has no length yet. It gets one when its recording ends.
+    private var open = false
+    /// The press came before the end of the layer, so the layer records until its end.
+    private var tail = false
+    /// Loop time of the first frame of the layer in recording.
+    private var layerStart = 0
     /// Number of presses of each button. `presses` belongs to the UI thread and `handled` to the audio thread.
     private let presses: UnsafeMutablePointer<Int>
     private let handled: UnsafeMutablePointer<Int>
@@ -72,8 +91,6 @@ public final class Looper {
     private var playGain: Float = 0
     /// Gain of the last layer. An undo fades the layer out and a redo fades it in.
     private var lastLayerGain: Float = 1
-    /// Frames that the layer in recording moves its input back.
-    private var shift = 0
     /// true from a press of Clear until the loop has faded out.
     private var clearing = false
 
@@ -127,6 +144,8 @@ public final class Looper {
     private var stopAtEnd = false
     /// The overdub that runs has recorded sound.
     private var heard = false
+    /// Frame of the overdub that runs where its first note starts, or -1 without a note.
+    private var firstNote = -1
 
     public init(sampleRate: Float, seconds: Float) {
         self.sampleRate = sampleRate
@@ -134,7 +153,10 @@ public final class Looper {
         buffer = .allocate(capacity: 2 * capacity)
         // The write makes the system supply every memory page now, so the audio thread never waits for one.
         buffer.initialize(repeating: 0, count: 2 * capacity)
-        starts = .allocate(capacity: Self.maxLayers)
+        offsets = .allocate(capacity: Self.maxLayers)
+        sizes = .allocate(capacity: Self.maxLayers)
+        phases = .allocate(capacity: Self.maxLayers)
+        sizes.initialize(repeating: 0, count: Self.maxLayers)
         counts = .allocate(capacity: Self.maxLayers)
         presses = .allocate(capacity: Button.allCases.count)
         handled = .allocate(capacity: Button.allCases.count)
@@ -159,7 +181,9 @@ public final class Looper {
 
     deinit {
         buffer.deallocate()
-        starts.deallocate()
+        offsets.deallocate()
+        sizes.deallocate()
+        phases.deallocate()
         counts.deallocate()
         presses.deallocate()
         handled.deallocate()
@@ -203,7 +227,10 @@ public final class Looper {
             }
             if startOpen { followStart(frame) }
             if closing { followEnd(frame, signal, send) }
-            if state == .overdubbing, !detector.quiet { heard = true }
+            if state == .overdubbing {
+                if !detector.quiet { heard = true }
+                if firstNote < 0, detector.notes != seenNotes { firstNote = max(0, taken + detector.note - lead - frame) }
+            }
         }
         if state == .empty || state == .armed { return (0, 0) }
         if state == .recording {
@@ -219,45 +246,55 @@ public final class Looper {
         }
         if stopAtEnd, length - position <= stopFade { stop() }
         let running = state != .stopped
-        recordGain += ((state == .overdubbing ? 1 : 0) - recordGain) * Self.slowFade
         playGain += ((running ? 1 : 0) - playGain) * Self.slowFade
         if !running, playGain < 0.001, recordGain < 0.001 {
             // The fade is complete. The next start plays from the first frame.
             playGain = 0
             recordGain = 0
-            position = 0
+            rewind()
             if clearing { reset() }
             return (0, 0)
         }
         lastLayerGain += ((active == layers ? 1 : 0) - lastLayerGain) * Self.slowFade
         var loop: (signal: Float, send: Float) = (0, 0)
-        for layer in 0..<layers {
-            var offset = position - starts[layer]
-            if offset < 0 { offset += length }
-            if offset < counts[layer] {
-                let index = 2 * (layer * length + position)
+        for layer in 0..<(open ? layers - 1 : layers) {
+            let size = sizes[layer]
+            var frame = (time - phases[layer]) % size
+            if frame < 0 { frame += size }
+            if frame < counts[layer] {
+                let index = 2 * (offsets[layer] + frame)
                 let gain = layer == layers - 1 ? lastLayerGain : 1
                 loop.signal += buffer[index] * gain
                 loop.send += buffer[index + 1] * gain
             }
         }
-        // After the recording stops, the input fades out into the layer. The end of the first recording so continues into the start of the loop, and the point where the loop starts again makes no click.
+        recordGain += ((state == .overdubbing || (tail && running) ? 1 : 0) - recordGain) * Self.slowFade
         if recordGain > 0.001 {
             let layer = layers - 1
-            var frame = position - shift
-            if frame < 0 { frame += length }
-            var offset = frame - starts[layer]
-            if offset < 0 { offset += length }
-            let index = 2 * (layer * length + frame)
-            if offset < counts[layer] {
-                buffer[index] += signal * recordGain
-                buffer[index + 1] += send * recordGain
-            } else if offset == counts[layer] {
+            let size = open ? capacity - offsets[layer] : sizes[layer]
+            if taken < size {
+                let index = 2 * (offsets[layer] + taken)
                 buffer[index] = signal * recordGain
                 buffer[index + 1] = send * recordGain
-                counts[layer] += 1
+                taken += 1
+                counts[layer] = taken
+                if taken == size {
+                    tail = false
+                    // The memory is full.
+                    if open {
+                        state = .playing
+                        closeLayer()
+                    }
+                }
+            } else {
+                // After its end the layer fades out into its start. So the point where the layer starts again makes no click.
+                let index = 2 * (offsets[layer] + (taken - size) % size)
+                buffer[index] += signal * recordGain
+                buffer[index + 1] += send * recordGain
+                taken += 1
             }
         }
+        time += 1
         position += 1
         if position == length { position = 0 }
         let gain = playGain * level
@@ -283,7 +320,7 @@ public final class Looper {
             overdub()
         case (.loop, .overdubbing):
             state = .playing
-            dropSilentLayer()
+            closeLayer()
         case (.loop, .stopped), (.stop, .stopped):
             state = .playing
         case (.stop, .recording):
@@ -307,12 +344,13 @@ public final class Looper {
             reset()
         case (.undo, .overdubbing):
             state = .playing
-            active = layers - 1
+            if closeLayer() { hide() }
         case (.undo, .playing), (.undo, .stopped):
             if active < layers {
                 active = layers
+                used = offsets[active - 1] + sizes[active - 1]
             } else if layers > 1 {
-                active = layers - 1
+                hide()
             }
         case (.clear, .playing), (.clear, .overdubbing), (.clear, .stopped):
             state = .stopped
@@ -327,10 +365,7 @@ public final class Looper {
         state = .recording
         layers = 1
         active = 1
-        starts[0] = 0
-        counts[0] = 0
-        shift = 0
-        lastLayerGain = 1
+        prepare()
         position = 0
         recordGain = 0
         fadeStep = Self.slowFade
@@ -382,6 +417,27 @@ public final class Looper {
         }
     }
 
+    /// The values of the first layer before it has a length.
+    private func prepare() {
+        offsets[0] = 0
+        phases[0] = 0
+        sizes[0] = 0
+        counts[0] = 0
+        used = 0
+        time = 0
+        open = false
+        tail = false
+        lastLayerGain = 1
+    }
+
+    /// The first recording has its length. The length is a multiple of 4 frames, so a quarter of the loop is a whole number of frames and a short layer stays in time.
+    private func setLength(_ frames: Int) {
+        length = frames
+        sizes[0] = frames
+        counts[0] = frames
+        used = frames
+    }
+
     /// Starts the first recording at the frame `start`, which is not later than `now`. The frames from `start` to `now` come from the history. The start can still move until `startUntil`.
     private func begin(at start: Int, note: Int, now: Int) {
         // The memory keeps room for the frame that follows.
@@ -395,10 +451,7 @@ public final class Looper {
         state = .recording
         layers = 1
         active = 1
-        starts[0] = 0
-        counts[0] = 0
-        shift = 0
-        lastLayerGain = 1
+        prepare()
         position = count
         // The fade at the start is applied when the start is final.
         recordGain = 1
@@ -471,12 +524,13 @@ public final class Looper {
             endAt = note - lead
             endNote = detector.notes
         }
-        length = endAt - origin
-        counts[0] = length
+        endAt -= (endAt - origin) & 3
+        setLength(endAt - origin)
         recorded = position
-        position = (now - endAt) % length
+        time = now - endAt
+        position = time % length
         // A loop that is already under way fades in.
-        playGain = position == 0 && !stops ? 1 : 0
+        playGain = position < 4 && !stops ? 1 : 0
         recordGain = 0
         state = stops ? .stopped : .playing
         closing = true
@@ -508,11 +562,12 @@ public final class Looper {
     }
 
     private func moveEnd(to end: Int, _ frame: Int) {
+        let end = end - ((end - origin) & 3)
         guard end - origin >= shortest, end <= frame, end - origin <= recorded else { return }
         endAt = end
-        length = end - origin
-        counts[0] = length
-        position = (frame - end) % length
+        setLength(end - origin)
+        time = frame - end
+        position = time % length
         if state == .playing { playGain = 0 }
         closeUntil = max(closeUntil, end + Int(6 / fadeStep))
         endMove = end - (endPress + pressDelay)
@@ -531,9 +586,16 @@ public final class Looper {
 
     /// Ends the first recording. Its length is the length of the loop.
     private func close() {
-        guard position > 0 else { return reset() }
-        length = position
-        counts[0] = length
+        guard position >= 4 else { return reset() }
+        let frames = position & ~3
+        // The frames after the last multiple of 4 go to the start of the loop, where the input continues.
+        for index in 0..<(position - frames) {
+            buffer[2 * index] += buffer[2 * (frames + index)]
+            buffer[2 * index + 1] += buffer[2 * (frames + index) + 1]
+        }
+        setLength(frames)
+        taken = position
+        time = 0
         position = 0
         playGain = 1
         state = .playing
@@ -547,9 +609,8 @@ public final class Looper {
     /// Starts a new layer. A layer that an undo removed is erased.
     private func overdub() {
         guard canOverdub else { return }
-        shift = min(max(latency, 0), length)
-        var frame = position - shift
-        if frame < 0 { frame += length }
+        // The layer moves its input back by the latency, so it is in time with the loop.
+        let shift = min(max(latency, 0), length)
         // A press shortly after a note: the layer starts before the press, with that note.
         var early = 0
         if snap {
@@ -558,47 +619,118 @@ public final class Looper {
                 early = min(clock - (note - lead), length - 1, historyMask)
             }
         }
-        var start = frame - early
-        if start < 0 { start += length }
         let layer = active
-        starts[layer] = start
-        counts[layer] = early
+        offsets[layer] = used
+        sizes[layer] = 0
+        counts[layer] = 0
+        layerStart = time - shift - early
         var gain: Float = 0
         for index in 0..<early {
             gain += (1 - gain) * fastFade
             let slot = 2 * ((clock - early + index) & historyMask)
-            var at = start + index
-            if at >= length { at -= length }
-            buffer[2 * (layer * length + at)] = history[slot] * gain
-            buffer[2 * (layer * length + at) + 1] = history[slot + 1] * gain
+            buffer[2 * (used + index)] = history[slot] * gain
+            buffer[2 * (used + index) + 1] = history[slot + 1] * gain
         }
+        taken = early
+        open = true
+        tail = false
         layers = active + 1
         active = layers
         recordGain = gain
         lastLayerGain = 1
         heard = early > 0
+        firstNote = early > 0 ? 0 : -1
+        seenNotes = detector.notes
         state = .overdubbing
     }
 
-    /// An overdub without sound is not a layer: it would use memory and one step of Undo.
-    private func dropSilentLayer() {
-        guard snap, !heard, layers > 1, active == layers else { return }
-        layers -= 1
-        active = layers
-        recordGain = 0
+    /// Ends the recording of a layer and gives the layer its length. Returns false when the layer is not kept: an overdub without sound is not a layer, because it would use memory and one step of Undo.
+    @discardableResult
+    private func closeLayer() -> Bool {
+        guard open else { return false }
+        open = false
+        let layer = layers - 1
+        if snap, !heard {
+            layers -= 1
+            active = layers
+            recordGain = 0
+            return false
+        }
+        let size = layerSize(taken, room: capacity - offsets[layer])
+        sizes[layer] = size
+        if taken > size, snap, firstNote > 0 {
+            // The first press came before the first note and the layer is too long. The layer starts later, at its first note at most, so it keeps its last notes.
+            let skip = min(taken - size, firstNote)
+            offsets[layer] += skip
+            layerStart += skip
+            taken -= skip
+            var gain: Float = 0
+            for index in 0..<min(size, Int(6 / fastFade)) {
+                gain += (1 - gain) * fastFade
+                buffer[2 * (offsets[layer] + index)] *= gain
+                buffer[2 * (offsets[layer] + index) + 1] *= gain
+            }
+        }
+        var phase = layerStart % size
+        if phase < 0 { phase += size }
+        phases[layer] = phase
+        counts[layer] = min(taken, size)
+        used = offsets[layer] + size
+        tail = taken < size
+        if taken > size {
+            // The press came after the end of the layer. The frames after the end fade out into the start of the layer, and the layer fades in where it plays now.
+            var index = 0
+            while index < min(taken - size, size), recordGain > 0.001 {
+                recordGain -= recordGain * Self.slowFade
+                buffer[2 * (offsets[layer] + index)] += buffer[2 * (offsets[layer] + size + index)] * recordGain
+                buffer[2 * (offsets[layer] + index) + 1] += buffer[2 * (offsets[layer] + size + index) + 1] * recordGain
+                index += 1
+            }
+            if index < taken - size { recordGain = 0 }
+            lastLayerGain = 0
+        }
+        return true
+    }
+
+    /// The length of a layer whose recording took `frames`: the nearest of a quarter of the loop, a half of the loop and the multiples of the loop that fit in `room`.
+    private func layerSize(_ frames: Int, room: Int) -> Int {
+        if 8 * frames < 3 * length { return length / 4 }
+        if 4 * frames < 3 * length { return length / 2 }
+        return max(1, min((2 * frames + length) / (2 * length), room / length)) * length
+    }
+
+    /// Undo: the last layer does not play.
+    private func hide() {
+        active = layers - 1
+        used = offsets[active - 1] + sizes[active - 1]
+        tail = false
+    }
+
+    /// A start plays the loop from its first frame, at the point where the longest layer starts.
+    private func rewind() {
+        var longest = 0
+        for layer in 0..<active where sizes[layer] > sizes[longest] { longest = layer }
+        time = length > 0 ? (phases[longest] + length / 2) / length * length % sizes[longest] : 0
+        position = 0
     }
 
     private func stop() {
         let overdubbed = state == .overdubbing
         state = .stopped
         stopAtEnd = false
-        if overdubbed { dropSilentLayer() }
+        if overdubbed { closeLayer() }
+        tail = false
     }
 
     private func reset() {
         state = .empty
         length = 0
         position = 0
+        time = 0
+        used = 0
+        taken = 0
+        open = false
+        tail = false
         layers = 0
         active = 0
         recordGain = 0

@@ -80,7 +80,9 @@ func smartLoopEndsAtTheNoteNextToThePress(late: Int) {
     let end = first + 100000
     let output = run(looper, input, presses: [(36000, .loop), (end, .loop)])
     #expect(looper.state == .playing)
-    #expect(looper.endMove == 0)
+    // The length of a loop is a multiple of 4 frames, so the end moves by 3 frames at most.
+    #expect(looper.endMove <= 0 && looper.endMove > -4)
+    #expect(looper.length % 4 == 0)
     #expect(abs(looper.length - (100000 + lead)) < close)
     // The loop plays from its first frame at the press, as without snap.
     let origin = end - looper.length
@@ -174,6 +176,21 @@ private func toneLoop() -> (looper: Looper, frames: Int) {
     let block = track(frames: 60000, notes: [20000])
     _ = run(looper, block, presses: [(10000, .loop), (50000, .loop)])
     #expect(looper.layers == 2)
+}
+
+@Test func layerThatStartsBeforeItsFirstNoteKeepsItsLastNotes() {
+    let (looper, frames) = toneLoop()
+    // The press comes 0.2 s before a tone of half a second, and the next press at the end of the tone.
+    let block = track(frames: 60000, notes: [19600], note: sine(440, seconds: 0.5))
+    _ = run(looper, block, presses: [(frames + 10000, .loop), (frames + 43600, .loop)], from: frames)
+    #expect(looper.layers == 2)
+    #expect(looper.lastSize == looper.length / 2)
+    // Two passes of the layer. The tone has no gap: its level stays the same in every 50 ms.
+    let output = run(looper, [Float](repeating: 0, count: 144000)).suffix(looper.length)
+    for part in 0..<20 {
+        let slice = Array(output.dropFirst(part * 2400).prefix(2400))
+        #expect(abs(amplitude(of: 440, in: slice + slice) - 0.5) < 0.05, "part \(part)")
+    }
 }
 
 @Test func stopNearTheEndOfTheLoopWaitsForTheEnd() {
