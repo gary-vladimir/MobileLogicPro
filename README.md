@@ -8,7 +8,7 @@ A live sound app for voice, guitar, loops and drums on an iPhone 18 Pro with a U
 
 - [Channel strips](docs/channel-strip.md): up to four inputs, each with an instrument (voice, acoustic or electric guitar, piano, ukulele, track), EQ and compressor presets, pitch correction, harmony, drive, chorus, tremolo, delay and reverb.
 - [Body](docs/body.md): a filter measured from a real guitar that makes the pickup sound like a microphone in front of the guitar.
-- [Looper](docs/looper.md): record, overdub, undo and redo, with Snap to notes, which moves each press to the note that you meant.
+- [Looper](docs/looper.md): record, overdub, undo and redo. Each layer has its own length: a quarter, a half, or 1, 2, 3 or more times the loop. Snap to notes moves each press to the note that you meant.
 - [Enya pedal](docs/enya-pedal.md): an Enya footswitch with new firmware that controls the looper over Bluetooth and shows its state on four lights.
 - [Drums](docs/drums.md): four kits for a USB MIDI drum pad, from free multi-sampled libraries, with sounds that follow the key and the tempo of the song.
 - [Recording](docs/recording.md): a video of the mix and of each input without effects, in the Photos app. Each video reports clipped inputs, gaps in the sound and the time that the limiter worked.
@@ -36,7 +36,7 @@ An iPhone with USB-C and iOS 18 or later, a Behringer UMC202HD (two inputs) or U
 | [Safety](docs/safety.md) | protections, start and stop procedure |
 | [Channel strip](docs/channel-strip.md) | instruments, presets, pitch correction, harmony, effects, delay presets |
 | [Body](docs/body.md) | the microphone sound filter and how to measure it for another guitar |
-| [Looper](docs/looper.md) | loop buttons, states, memory, Snap to notes |
+| [Looper](docs/looper.md) | loop buttons, layers with their own length, states, memory, Snap to notes |
 | [Enya pedal](docs/enya-pedal.md) | pedal use, hold actions, lights, Bluetooth protocol, firmware, board, reverse engineering |
 | [Drums](docs/drums.md) | drum pad notes, kits, sounds, editor, sample libraries |
 | [Recording](docs/recording.md) | videos of the mix and the inputs, live sound and recording |

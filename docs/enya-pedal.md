@@ -104,7 +104,7 @@ The app sends the colours of the four lights to the pedal each time the state of
 | A hold switches a control on | all magenta for 1 second | 64, 0, 64 |
 | A hold switches a control off | all dark for 1 second | 0, 0, 0 |
 
-While the loop plays or records an overdub, the bright light shows the quarter of the loop that plays: light 1 in the first quarter, then light 2, light 3 and light 4. So the lights show where the loop is and when it starts again. The app uses levels of 64 of 255 at most.
+While the loop plays or records an overdub, the bright light shows the quarter of the loop that plays: light 1 in the first quarter, then light 2, light 3 and light 4. So the lights show where the loop is and when it starts again. A layer that is longer than the loop does not change this: the lights follow the first recording. The app uses levels of 64 of 255 at most.
 
 Timing of the lights:
 
