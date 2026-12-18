@@ -18,7 +18,7 @@ The loop pedal of MobileLogicPro is an Enya Inspire wireless footswitch with new
 - Firmware: the program on the chip of the pedal.
 - Debounce: the time in which the firmware ignores a button after a change, because a metal contact bounces for a few milliseconds.
 - WS2812: the protocol of the lights. Each light has a small driver chip that takes three bytes of colour from one data line.
-- Loop: a recording that the app repeats without a pause. Layer: one recording in the loop. Overdub: a recording while the loop plays, which adds a layer.
+- Loop: a recording that the app repeats without a pause. Layer: one recording in the loop, with its own length. Overdub: a recording while the loop plays, which adds a layer.
 - Hold action: what a hold of button 3 or button 4 for 2 seconds does. It switches one control of one channel strip on or off.
 - Channel strip: the processing chain of one input of the audio interface in the app.
 

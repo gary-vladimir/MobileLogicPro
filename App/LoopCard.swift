@@ -25,7 +25,7 @@ struct LoopCard: View {
                         .foregroundStyle(audio.pedal.connected ? Color.green : Theme.secondary.opacity(0.4))
                         .accessibilityLabel(audio.pedal.connected ? tr("Pedal connected", "Pedal conectado") : tr("Pedal not connected", "Pedal no conectado"))
                     Spacer()
-                    Text(status(state, seconds: Double(position) / rate, length: Double(length) / rate, layers: active))
+                    Text(status(state, seconds: Double(state == .overdubbing ? looper?.taken ?? 0 : position) / rate, length: Double(length) / rate, layers: active))
                         .font(.subheadline.weight(.semibold).monospacedDigit())
                         .foregroundStyle(color)
                 }
@@ -37,8 +37,8 @@ struct LoopCard: View {
                 }
                 .frame(height: 6)
                 .accessibilityHidden(true)
-                // What the looper did with the presses of the first recording.
-                if let note = snapNote(state, start: Double(looper?.startMove ?? 0) / rate, end: Double(looper?.endMove ?? 0) / rate) {
+                // The length that the last layer got, or what the looper did with the presses of the first recording.
+                if let note = layerNote(active, size: looper?.lastSize ?? 0, length: length) ?? snapNote(state, start: Double(looper?.startMove ?? 0) / rate, end: Double(looper?.endMove ?? 0) / rate) {
                     Text(note).font(.caption).foregroundStyle(Theme.secondary)
                 }
                 HStack(spacing: 8) {
@@ -71,10 +71,19 @@ struct LoopCard: View {
         case .empty: tr("Empty", "Vacío")
         case .recording: String(format: tr("Recording %.1f s", "Grabando %.1f s"), seconds)
         case .playing: String(format: tr("Playing %.1f / %.1f s, layers: %d", "Reproduciendo %.1f / %.1f s, capas: %d"), seconds, length, layers)
-        case .overdubbing: String(format: tr("Overdub %.1f / %.1f s, layers: %d", "Sobregrabando %.1f / %.1f s, capas: %d"), seconds, length, layers)
+        case .overdubbing: String(format: tr("Overdub %.1f s, layers: %d", "Sobregrabando %.1f s, capas: %d"), seconds, layers)
         case .stopped: String(format: tr("Stopped %.1f s, layers: %d", "Detenido %.1f s, capas: %d"), length, layers)
         case .armed: tr("Waiting for the first note", "Esperando la primera nota")
         }
+    }
+
+    /// The length of the last layer that plays. nil when it is the length of the loop.
+    private func layerNote(_ active: Int, size: Int, length: Int) -> String? {
+        guard active > 1, size > 0, size != length else { return nil }
+        let part = 4 * size == length ? tr("a quarter of the loop", "un cuarto del loop")
+            : 2 * size == length ? tr("half of the loop", "la mitad del loop")
+            : String(format: tr("%d times the loop", "%d veces el loop"), size / length)
+        return String(format: tr("Layer %d: %@.", "Capa %d: %@."), active, part)
     }
 
     /// One line about the start and the end of the loop, in seconds from the presses. nil when the loop starts and ends at the presses.
