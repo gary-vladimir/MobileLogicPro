@@ -1,7 +1,7 @@
 import DSP
 import SwiftUI
 
-/// The scroll area holds the reset button, the loop, one channel strip for each input of the interface, the song settings and the songs. The power button stays at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
+/// The scroll area holds the loop, one channel strip for each input of the interface, the song settings and the songs. The reset button and the power button stay at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
 struct ContentView: View {
     @Bindable var audio: AudioEngine
 
@@ -16,7 +16,6 @@ struct ContentView: View {
                         .padding(12)
                         .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 }
-                ResetButton(audio: audio)
                 LoopCard(audio: audio)
                 // Pitch correction and harmony of a voice use the key, so Key and tempo is under the first voice.
                 let voice = (0..<audio.strips).first { audio.settings[strip: $0].kind == .voice }
@@ -57,23 +56,19 @@ struct ContentView: View {
     }
 }
 
-/// The name of the app, the state of the audio, the devices in use and the power button.
+/// The state of the audio, the devices in use, the reset button, the language button and the power button. The state is the largest text: it is what the player checks at a glance.
 private struct TopBar: View {
-    let audio: AudioEngine
+    @Bindable var audio: AudioEngine
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Glyph()
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text("MobileLogicPro").font(.system(size: 19, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                    HStack(spacing: 5) {
-                        Circle().frame(width: 7, height: 7)
-                        Text(audio.running ? tr("LIVE", "EN VIVO") : tr("OFF", "APAGADO")).font(.caption2.bold())
-                    }
-                    .fixedSize()
-                    .foregroundStyle(audio.running ? Color.green : Theme.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Circle().frame(width: 8, height: 8)
+                    Text(audio.running ? tr("LIVE", "EN VIVO") : tr("OFF", "APAGADO")).font(.system(size: 17, weight: .bold))
                 }
+                .foregroundStyle(audio.running ? Color.green : Theme.secondary)
                 // The load changes all the time, so the text reads it two times per second.
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                     // The devices can have long names, so they get one line and the numbers get the other.
@@ -84,7 +79,7 @@ private struct TopBar: View {
                             // Gaps show only after the first one, in red: a gap is a click or a short silence in the sound.
                             let gaps = audio.gaps
                             (Text("\(route.dropFirst().joined()), \(tr("load", "carga")) \(Int((audio.load * 100).rounded())) %")
-                                + Text(gaps > 0 ? ", \(tr("gaps", "cortes")) \(gaps)" : "").foregroundStyle(.red)).lineLimit(1)
+                                + Text(gaps > 0 ? ", \(tr("gaps", "cortes")) \(gaps)" : "").foregroundStyle(.red)).lineLimit(1).minimumScaleFactor(0.8)
                         } else {
                             Text(tr("Press the power button to start", "Presiona el botón de encendido para empezar")).lineLimit(2, reservesSpace: true)
                         }
@@ -94,7 +89,9 @@ private struct TopBar: View {
                 }
             }
             Spacer(minLength: 0)
-            LanguageSwitch()
+            // The language button is between the two others, so a finger that goes for Reset does not stop the audio.
+            ResetButton(audio: audio)
+            LanguageButton()
             Button {
                 if audio.running { audio.stop() } else { audio.start() }
             } label: {
@@ -113,30 +110,22 @@ private struct TopBar: View {
     }
 }
 
-/// EN or ES: the language of the app.
-private struct LanguageSwitch: View {
+/// Shows the language of the app, EN or ES. A press changes to the other language.
+private struct LanguageButton: View {
     private let language = Language.shared
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach([false, true], id: \.self) { spanish in
-                let on = language.spanish == spanish
-                Button { language.spanish = spanish } label: {
-                    Text(spanish ? "ES" : "EN")
-                        .font(.caption.bold())
-                        .foregroundStyle(on ? .black : Theme.secondary)
-                        .frame(width: 30, height: 26)
-                        .background(on ? Color.white : .clear, in: Capsule())
-                        // The touch area is taller than the capsule.
-                        .frame(height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel(spanish ? "Español" : "English")
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
+        Button { language.spanish.toggle() } label: {
+            Text(language.spanish ? "ES" : "EN")
+                .font(.caption.bold())
+                .foregroundStyle(.white)
+                .frame(width: 38, height: 30)
+                .background(Theme.fill, in: Capsule())
+                // The touch area is taller than the capsule.
+                .frame(height: 44)
+                .contentShape(Rectangle())
         }
-        .padding(.horizontal, 2)
-        .background { Capsule().fill(Theme.fill).frame(height: 30) }
+        .accessibilityLabel(language.spanish ? "Idioma: español. Cambiar a inglés" : "Language: English. Change to Spanish")
     }
 }
 
@@ -279,12 +268,13 @@ private struct ResetButton: View {
 
     var body: some View {
         Button { asking = true } label: {
-            Text("\(Image(systemName: "arrow.counterclockwise")) \(tr("Reset all settings", "Restablecer todos los ajustes"))")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.secondary)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
+            Image(systemName: "arrow.counterclockwise")
+                .font(.body.bold())
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(Theme.fill, in: Circle())
         }
+        .accessibilityLabel(tr("Reset all settings", "Restablecer todos los ajustes"))
         .alert(tr("Reset all settings?", "¿Restablecer todos los ajustes?"), isPresented: $asking) {
             Button(tr("Reset", "Restablecer"), role: .destructive) { audio.settings = Settings() }
             Button(tr("Cancel", "Cancelar"), role: .cancel) {}

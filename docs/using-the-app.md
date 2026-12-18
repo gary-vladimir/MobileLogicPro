@@ -19,8 +19,8 @@ MobileLogicPro has one screen. The top bar and the bottom bar stay in place, and
 
 | Part | Contents |
 |---|---|
-| Top bar | LIVE or OFF, the devices in use, the sample rate, the latency, the load, the number of gaps, the language switch and the power button |
-| Scroll area | Reset all settings, the Loop card, the channel strips with Key and tempo under the first voice, Swap inputs, Drums, Output, Pedal and the songs |
+| Top bar | LIVE or OFF, the devices in use, the sample rate, the latency, the load, the number of gaps, Reset all settings (the round arrow), the language button and the power button |
+| Scroll area | the Loop card, the channel strips with Key and tempo under the first voice, Swap inputs, Drums, Output, Pedal and the songs |
 | Bottom bar | Record, Volume and the LIMIT light |
 
 The load in the top bar is the highest value of the last half second. After the first gap, the top bar shows the number of gaps since the start of audio in red. The LIMIT light turns red while the limiter lowers the gain of the mix.
@@ -35,7 +35,7 @@ Three lights and counts tell you why the sound is not clean:
 
 ## Language
 
-The language switch (EN and ES) in the top bar sets every text of the app to English or Spanish, also the drum guide, the messages and the text of the recording videos. It works while audio runs. English is the default. The app keeps the language after a restart, and a song or Reset all settings does not change it. In Spanish, the questions of iOS for access to the microphone, Bluetooth and Photos stay in the language of the iPhone. The note names stay C to B, as in chord charts.
+The language button in the top bar shows the language of the app, EN or ES. A press changes every text of the app to the other language, also the drum guide, the messages and the text of the recording videos. It works while audio runs. English is the default. The app keeps the language after a restart, and a song or Reset all settings does not change it. In Spanish, the questions of iOS for access to the microphone, Bluetooth and Photos stay in the language of the iPhone. The note names stay C to B, as in chord charts.
 
 ## A gig, step by step
 
@@ -64,7 +64,7 @@ A song does not change the instruments, their presets, Body, Level, Mute, Off, S
 
 The app saves all settings and songs and restores them at the next start. An update of the app keeps them. The app does not save the loop. The screen stays on while audio runs, and audio continues when the screen is locked.
 
-Press Reset all settings at the start of the scroll area to set every setting to its value in a new installation. The songs and the language stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
+Press Reset all settings, the round arrow in the top bar, to set every setting to its value in a new installation. The app asks before it resets. The language button is between Reset all settings and the power button, so a finger that goes for the reset does not stop the audio. The songs and the language stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
 
 ## Limits
 
@@ -76,8 +76,9 @@ Press Reset all settings at the start of the scroll area to set every setting to
 
 - On the iPhone 18 Pro with the UMC202HD, a microphone on input 1 and an acoustic guitar on input 2, the app works: both inputs, reverb, pitch correction, harmony, chorus, delay and recording.
 - On a simulator the app starts and stops audio, shows the input level of the Mac microphone, changes presets and the output mode while audio runs, saves, applies and deletes songs, changes the instrument of a channel strip, swaps the inputs while audio runs, resets all settings, and shows its icon on the home screen.
-- On a simulator the language switch changes every card, the alerts, the drum guide and the top bar to Spanish and back while audio runs, and Spanish stays after a restart.
+- On a simulator the language button changes every card, the alerts, the drum guide and the top bar to Spanish and back while audio runs, and Spanish stays after a restart.
 - On a simulator, Off collapses the channel strip and removes its input from Inputs in the loop, and Turn on brings both back.
 - The screen with the fixed top bar and bottom bar is checked on a simulator only.
+- On a simulator with audio off, the top bar shows the state, Reset all settings, the language button and the power button in English and in Spanish, and Reset all settings asks before it resets. The top bar with audio on is not verified: the lines with the devices and the load have less room than before.
 - On a simulator, each channel strip lists the controls that are on under its name, in English and in Spanish, and the top bar shows no gaps while audio runs.
 - Not verified: the CLIP light and the gap count with real clipping and real gaps. A simulator has no interface, and its audio did not clip or skip in the test. The DSP tests cover the count of the clipped samples.

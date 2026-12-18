@@ -64,7 +64,7 @@ docker run --rm -v "$PWD":/workspace -w /workspace debian:trixie-slim sh -c "apt
 
 ## Pictures of the documentation
 
-`docs/screens/` holds screenshots of a simulator at 603 x 1311 pixels, with the language switch on EN. `tools/render_screens.py` puts them in an iPhone 18 Pro frame, replaces the status bar with 9:41, and writes `docs/images/`: `hero.png` and `screens.png` for the README, and one `phone-<name>.png` for each screen.
+`docs/screens/` holds screenshots of a simulator at 603 x 1311 pixels, with the language button on EN. `tools/render_screens.py` puts them in an iPhone 18 Pro frame, replaces the status bar with 9:41, and writes `docs/images/`: `hero.png` and `screens.png` for the README, and one `phone-<name>.png` for each screen.
 
 ```bash
 docker run --rm -v "$PWD":/workspace -w /workspace python:3.12-slim sh -c "apt-get update -qq && apt-get install -y -qq fonts-inter && pip install -q pillow numpy && python -I tools/render_screens.py"
