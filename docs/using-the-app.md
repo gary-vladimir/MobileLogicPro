@@ -20,7 +20,7 @@ MobileLogicPro has one screen. The top bar and the bottom bar stay in place, and
 | Part | Contents |
 |---|---|
 | Top bar | LIVE or OFF, the devices in use, the sample rate, the latency, the load, the number of gaps, the language switch and the power button |
-| Scroll area | the songs, the Loop card, the channel strips, Swap inputs, Drums, Key and tempo, Output, Pedal and Reset all settings |
+| Scroll area | Reset all settings, the Loop card, the channel strips with Key and tempo under the first voice, Swap inputs, Drums, Output, Pedal and the songs |
 | Bottom bar | Record, Volume and the LIMIT light |
 
 The load in the top bar is the highest value of the last half second. After the first gap, the top bar shows the number of gaps since the start of audio in red. The LIMIT light turns red while the limiter lowers the gain of the mix.
@@ -42,7 +42,7 @@ The language switch (EN and ES) in the top bar sets every text of the app to Eng
 1. Do the start procedure of the safety documentation: speaker down, knobs down, cables, +48 V, Airplane Mode, power button, iPhone volume at maximum, then raise the levels slowly. The top bar shows the input device, the output device, the sample rate, the latency of the interface and the load.
 2. On each channel strip, press the instrument name and select what is connected to its input. If the cables are connected the other way around, press Swap inputs. Press Off on the channel strip of each input that you do not use.
 3. Play your loudest part and check that CLIP stays dark. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
-4. For a voice, turn on Correction or Harmony, and select the key and the scale of the song under Key and tempo.
+4. For a voice, turn on Correction or Harmony, and select the key and the scale of the song under Key and tempo. This card is under the channel strip of the first voice. Without a voice it is under Drums.
 5. For an acoustic guitar, turn on Body and set the Body slider.
 6. Turn on the effects. For a delay, select a delay preset and set the tempo under Key and tempo: press Tap on each beat for one bar.
 7. Press a song at the top of the screen to apply it.
@@ -53,6 +53,7 @@ The language switch (EN and ES) in the top bar sets every text of the app to Eng
 
 A song is a named copy of the key, the scale, the tempo and the effects of all four channel strips, also of the ones that the screen does not show. A song also selects the drum kit and sets the drum reverb.
 
+- The songs are at the end of the scroll area.
 - Press a song to apply it. The song is green while the current key, tempo and effects are the ones of the song.
 - Press + Song to save the current settings as a new song.
 - Press and hold a song to save the current settings to it, or to delete it.
@@ -63,7 +64,7 @@ A song does not change the instruments, their presets, Body, Level, Mute, Off, S
 
 The app saves all settings and songs and restores them at the next start. An update of the app keeps them. The app does not save the loop. The screen stays on while audio runs, and audio continues when the screen is locked.
 
-Press Reset all settings at the end of the scroll area to set every setting to its value in a new installation. The songs and the language stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
+Press Reset all settings at the start of the scroll area to set every setting to its value in a new installation. The songs and the language stay. The reset sets Volume to 0, so the speaker is silent until you raise Volume.
 
 ## Limits
 

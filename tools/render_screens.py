@@ -32,11 +32,11 @@ FINISHES = {
 }
 
 CAPTIONS = {
-    "stage": ("Stage", "Songs, loop and channel strips"),
+    "stage": ("Stage", "Loop and channel strips"),
     "channel-strip": ("Channel strip", "Body, drive and delay on a guitar"),
     "drums": ("Drums", "Four kits for a MIDI drum pad"),
     "drum-editor": ("Drum editor", "Sound, level and tuning per pad"),
-    "key-and-tempo": ("Key and tempo", "Scale, tap tempo and pedal"),
+    "key-and-tempo": ("Key and tempo", "Key, scale and tap tempo"),
 }
 
 

@@ -1,7 +1,7 @@
 import DSP
 import SwiftUI
 
-/// The scroll area holds the songs, the loop, one channel strip for each input of the interface and the song settings. The power button stays at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
+/// The scroll area holds the reset button, the loop, one channel strip for each input of the interface, the song settings and the songs. The power button stays at the top, and Record, Volume and the limiter light stay at the bottom, so they are in reach at every scroll position.
 struct ContentView: View {
     @Bindable var audio: AudioEngine
 
@@ -16,10 +16,13 @@ struct ContentView: View {
                         .padding(12)
                         .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 }
-                SongBar(audio: audio)
+                ResetButton(audio: audio)
                 LoopCard(audio: audio)
+                // Pitch correction and harmony of a voice use the key, so Key and tempo is under the first voice.
+                let voice = (0..<audio.strips).first { audio.settings[strip: $0].kind == .voice }
                 ForEach(0..<audio.strips, id: \.self) { index in
                     StripCard(strip: $audio.settings[strip: index], tempo: $audio.settings.tempo, input: audio.settings.input(ofStrip: index), tint: Theme.tints[index], channel: audio.mixer?.strips[index])
+                    if index == voice { KeyTempoCard(audio: audio) }
                     // The swap exchanges input 1 and input 2, so its button is between their channel strips.
                     if index == 0 {
                         Button { audio.settings.swapped.toggle() } label: {
@@ -33,10 +36,10 @@ struct ContentView: View {
                     }
                 }
                 DrumsCard(audio: audio)
-                KeyTempoCard(audio: audio)
+                if voice == nil { KeyTempoCard(audio: audio) }
                 OutputCard(audio: audio)
                 PedalCard(audio: audio)
-                ResetButton(audio: audio)
+                SongBar(audio: audio)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)

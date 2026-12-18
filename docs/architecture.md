@@ -101,7 +101,7 @@ A drum kit is a reference that the audio thread only reads. When the main thread
 | File | Contents |
 |---|---|
 | `MobileLogicProApp.swift` | the app entry point |
-| `ContentView.swift` | the screen: the top bar, the bottom bar, the songs, Output and Reset all settings |
+| `ContentView.swift` | the screen and the order of its cards: the top bar, the bottom bar, the songs, Output and Reset all settings |
 | `LoopCard.swift`, `StripCard.swift`, `KeyTempoCard.swift`, `PedalCard.swift` | the Loop card, a channel strip, Key and tempo, and Pedal |
 | `Controls.swift` | the colors and the controls that the cards share |
 | `AudioEngine.swift` | audio session, engine graph, recorder, songs, tap tempo |

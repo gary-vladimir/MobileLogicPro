@@ -2,7 +2,7 @@
 
 The loop pedal of MobileLogicPro is an Enya Inspire wireless footswitch with new firmware. Enya sells the footswitch as an accessory for its Inspire smart guitar: four buttons, four RGB lights, a battery, a USB-C charger and a power button. An iPhone app cannot read the footswitch with the firmware of Enya (see Reverse engineering of the Enya firmware). So the chip of the footswitch runs our own firmware, which offers a Bluetooth service that the app reads. No part is added and no part is soldered. The installation erased the firmware of Enya and cannot be undone, so the footswitch no longer works with the guitar.
 
-![The Pedal card of the app, with the hold actions of button 3 and button 4](images/phone-key-and-tempo.png)
+![The Pedal card of the app, with the hold actions of button 3 and button 4](screens/pedal.png)
 
 ## Terms
 
