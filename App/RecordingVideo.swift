@@ -13,12 +13,26 @@ enum RecordingVideo {
         /// Name of the system image at the top of the still image. It tells the videos of one recording apart.
         let symbol: String
 
-        /// Card of the mix. `song` is the name of the song whose key, tempo and effects are in use, if there is one. `strips` is the number of channel strips on the screen. `checks` is the line about the sound problems during the recording.
-        init(song: String?, date: Date, settings: Settings, strips: Int, checks: String) {
+        /// Card of the mix. `song` is the name of the song whose key, tempo and effects are in use, if there is one. `strips` is the number of channel strips on the screen. `drums` is the input number of the drums, nil when no drum played. `checks` is the line about the sound problems during the recording.
+        init(song: String?, date: Date, settings: Settings, strips: Int, drums: Int?, checks: String) {
             title = song ?? tr("Recording", "Grabación")
             self.date = date
             symbol = "music.note"
-            lines = [Self.keyLine(settings)] + (0..<strips).filter { settings[strip: $0].enabled }.map { Self.line(settings[strip: $0], input: settings.input(ofStrip: $0)) } + [checks]
+            let inputs = (0..<strips).filter { settings[strip: $0].enabled }.map { Self.line(settings[strip: $0], input: settings.input(ofStrip: $0)) }
+            lines = [Self.keyLine(settings)] + inputs + (drums.map { [Self.drumLine(settings, input: $0)] } ?? []) + [checks]
+        }
+
+        /// Card of the drums, before the reverb. `input` is the input number of the drums.
+        init(song: String?, date: Date, settings: Settings, drums input: Int, checks: String) {
+            title = song ?? tr("Recording", "Grabación")
+            self.date = date
+            symbol = "\(input).circle.fill"
+            lines = [Self.keyLine(settings), Self.drumLine(settings, input: input) + tr(", without reverb", ", sin reverb"), checks]
+        }
+
+        /// For example "Input 3: Drums, Domingo".
+        private static func drumLine(_ settings: Settings, input: Int) -> String {
+            "\(tr("Input", "Entrada")) \(input): \(tr("Drums", "Batería")), \(settings.kit.name)"
         }
 
         /// Card of the signal of one input of the interface before the channel strip. `input` is 1 to 4.

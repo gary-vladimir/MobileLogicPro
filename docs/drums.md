@@ -36,16 +36,16 @@ The pad sends only note on and note off on MIDI channel 10. The notes are Genera
 
 ```
 +-----------+-----------+-----------+
-| Crash  49 | Ride   51 | Crash2 57 |   cymbals
+| Crash  49 | Crash2 57 | Ride   51 |   cymbals
 +-----------+-----------+-----------+
 | Tom    48 | Tom    45 | Tom    43 |   toms
 +-----------+-----------+-----------+
-| Hi-hat 42 | Snare  38 | Kick   36 |   hi-hat, snare, kick
+| Snare  38 | Hi-hat 46 | Kick   36 |   snare, hi-hat (pedal up), kick
 +-----------+-----------+-----------+
-  Open 46     Pedal 44                  hi-hat pedal states
+  Kick 36     Hi-hat 42   Pedal 44      kick pedal, hi-hat pad with the pedal down, hi-hat pedal
 ```
 
-The Drums card shows the pads in this layout.
+The Drums card shows the pads in this layout, in the places of the pads of the drum. The kick pedal tile and the kick tile play the same note, so they light up together.
 
 Measured behaviour of the pad, on the Mac with CoreMIDI:
 
@@ -104,7 +104,7 @@ A change of the key or the tempo makes these sounds again.
 
 ## Use the Drums card
 
-- Status: the top of the card shows the names of the connected USB and Bluetooth MIDI devices, or "No drum pad". It does not show the network MIDI session of iOS or the MIDI sources of other apps.
+- Status: the top of the card shows the input number of the drums, the number after the inputs of the interface (input 3 with two inputs). It also shows the names of the connected USB and Bluetooth MIDI devices, or "No drum pad". It does not show the network MIDI session of iOS or the MIDI sources of other apps.
 - Guide: the question mark next to the status opens the drum guide (see Drum guide).
 - Kits: press a kit name to play that kit.
 - Pads: a tap on a pad plays it and opens it in the editor. A hit of the drum also opens its pad, so the drum shows which pad is which. Each pad lights up at a hit, brighter for a harder hit.
@@ -122,8 +122,9 @@ The drum guide is for a drummer who plays an acoustic kit and has not used the a
 
 ```
 drum pad -> USB MIDI -> DrumPad.swift -> hit queue -> Drums (audio thread) -> drum level --+--> limiter -> volume -> output
-                                                                         \-> drum reverb --> shared reverb
-screen tap ------------------------------> tap queue -/
+                                                                                          +--> drum reverb --> shared reverb
+screen tap ------------------------------> tap queue -/                                   +--> loop, while Drums is in the loop
+                                                                                          +--> sample queue --> recording of the drums
 ```
 
 - `App/DrumPad.swift` reads the notes from CoreMIDI and puts each hit in a queue.
@@ -131,7 +132,7 @@ screen tap ------------------------------> tap queue -/
 - `App/DrumLibrary.swift` lists the sounds and the kits, and loads only the sounds of the kit in use. It makes a new kit off the main thread and gives it to the audio thread. The audio thread never frees a kit: the main thread frees the old kit later.
 - `DSP/Sources/DSP/DrumSynth.swift` makes the 808, the sub drop, the boom and the reverse cymbal.
 
-The drums go to the mix and to the recording of the mix. They are not in the loop.
+The drums go to the mix, to the recording of the mix and to their own recording. They go to the loop while Drums is selected under Inputs in the loop of the Loop card. A recording without a hit of a pad keeps no recording of the drums.
 
 ## Make the drum sounds
 
@@ -175,13 +176,14 @@ The settings of each sound are in the table `SOUNDS` of the script. Each run cha
 
 - A change of the kit, of a sound or of a tuning stops the drum sounds that play.
 - The kits have no timbales and no conga slap: the free libraries that allow this use have none.
-- The drums are not in the loop, and a recording makes no separate file of the drums.
 - The time from a hit to the sound is not measured. The audio block adds about 3 ms to the latency of the interface.
 - A charger on the hub can cause a hum in the speaker. Then try another wall socket or another charger.
 
 ## Verification
 
 - The drums pass their tests in Docker: velocity layers, round robins, the two sounds of a pad, pad levels, sensitivity, the hi-hat pedal, the stop of the open hi-hat, a change of kit while audio runs, tuning, the 808 in the key and the reverse cymbal.
+- The drums in the loop and the queue of the recording of the drums pass their tests in Docker.
+- On a simulator the tiles are in the order of the pads of the drum, the card shows Input 3, a tap on a pad starts a loop that waits for its first note, and a recording with taps saves a video of the drums.
 - On a simulator the Drums card shows the four kits, a tap on a pad selects it and opens it in the editor, a new kit plays, the 808 shows the key of the song, and a recording of the mix while pads are tapped has the drums in it. A kit that an older version of the app saved with 9 or 10 pads gets the open hi-hat and the hi-hat pedal.
 - On the Mac the pad shows as a class compliant USB MIDI device and sends the notes of Notes of the drum pad, including the kick pedal, the hi-hat pedal and the hi-hat pad with the pedal up and down.
 - Only the Domingo kit is checked by ear, in a demo made from the files.

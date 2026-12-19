@@ -56,11 +56,12 @@ struct LoopCard: View {
                 .font(.subheadline)
                 .tint(.green)
             SectionLabel(tr("Inputs in the loop", "Entradas en el loop"))
-            // Two switches in a row, so four inputs give two rows.
+            // Two switches in a row: the inputs of the interface, then the drums.
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
                 ForEach((0..<audio.strips).filter { audio.settings[strip: $0].enabled }, id: \.self) { index in
                     Chip(title: tr(name: audio.settings[strip: index].kind.name), on: $audio.settings[strip: index].looped).tint(Theme.tints[index])
                 }
+                Chip(title: tr("Drums", "Batería"), on: $audio.settings.drumsLooped).tint(.pink)
             }
         }
         .card()

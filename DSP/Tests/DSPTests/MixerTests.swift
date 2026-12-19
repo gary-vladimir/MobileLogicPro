@@ -172,6 +172,47 @@ func presetsChangeTone(instrument: Instrument) {
     #expect(abs(dB(rms(half.left) / rms(output.left)) + 6) < 0.5)
 }
 
+@Test func loopRecordsTheDrumsOnlyWhenTheyAreInTheLoop() {
+    func secondPass(drumsLooped: Bool) -> Float {
+        let mixer = Mixer(sampleRate: sampleRate, loopSeconds: 2)
+        mixer.drumsLooped = drumsLooped
+        let silence = [Float](repeating: 0, count: 48000)
+        mixer.looper.press(.loop)
+        mixer.drums.taps.add(note: 38, velocity: 104)
+        _ = render(mixer, input1: silence, input2: silence)
+        mixer.looper.press(.loop)
+        _ = render(mixer, input1: silence, input2: silence)
+        // The live hit has ended, so only the loop can play the snare.
+        return render(mixer, input1: silence, input2: silence).left.map(abs).max()!
+    }
+    #expect(secondPass(drumsLooped: true) > 0.1)
+    #expect(secondPass(drumsLooped: false) < 0.001)
+}
+
+@Test func drumRecordingHoldsTheDrumsOfEachFrame() {
+    let mixer = Mixer(sampleRate: sampleRate)
+    let silence = [Float](repeating: 0, count: 4800)
+    _ = render(mixer, input1: silence, input2: silence)
+    mixer.drumRecording.skip()
+    mixer.drums.taps.add(note: 38, velocity: 104)
+    _ = render(mixer, input1: silence, input2: silence)
+    var drums = [Float](repeating: 0, count: 10000)
+    let count = mixer.drumRecording.read(into: &drums, count: drums.count)
+    #expect(count == 4800)
+    #expect(rms(Array(drums.prefix(count))) > 0.01)
+    #expect(mixer.drumRecording.read(into: &drums, count: drums.count) == 0)
+}
+
+@Test func fullSampleQueueDropsTheNewSamples() {
+    let queue = SampleQueue(capacity: 4)
+    for i in 1...6 { queue.write(Float(i)) }
+    var out = [Float](repeating: 0, count: 8)
+    #expect(queue.read(into: &out, count: 3) == 3)
+    queue.write(7)
+    #expect(queue.read(into: &out[3], count: 5) == 2)
+    #expect(Array(out.prefix(5)) == [1, 2, 3, 4, 7])
+}
+
 /// CPU time of this thread in seconds. Other tests run at the same time, so the wall clock is not a stable measure.
 private func threadTime() -> Double {
     var time = timespec()

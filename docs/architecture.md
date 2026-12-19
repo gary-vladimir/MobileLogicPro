@@ -34,6 +34,8 @@ flowchart LR
     PAD[MIDI drum pad] --> DRUMS[drums]
     DRUMS --> MIX
     DRUMS -. reverb send .-> REV
+    DRUMS -. drums in the loop .-> LOOP
+    DRUMS --> DREC[(recording of the drums)]
     REV --> MIX
     MIX --> LIM[limiter]
     LIM --> REC[(recording of the mix)]
@@ -47,7 +49,7 @@ One channel strip:
 body -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay -> level
 ```
 
-Input 3 and input 4 exist only with an interface that has four inputs. The instrument of a channel strip decides which parts of the channel strip run. A channel strip runs only when its input exists and the strip is on, so a missing input needs no processing. The recording of each input is taken before the channel strip.
+Input 3 and input 4 exist only with an interface that has four inputs. The screen numbers the drums as the input after the inputs of the interface. The instrument of a channel strip decides which parts of the channel strip run. A channel strip runs only when its input exists and the strip is on, so a missing input needs no processing. The recording of each input is taken before the channel strip.
 
 ## Audio engine
 
@@ -69,13 +71,14 @@ Input 3 and input 4 exist only with an interface that has four inputs. The instr
 | Main | the screen, the settings, the pedal (CoreBluetooth on the main queue), a 50 ms timer for the pedal lights and for freeing old drum kits |
 | Audio | the `Mixer`: channel strips, looper, drums, reverb, limiter |
 | CoreMIDI | `DrumPad.swift` puts each hit of the drum pad in a queue |
-| Recorder | a tap on the engine writes the mix and each input to files |
+| Recorder | a tap on the engine writes the mix, each input and the drums to files |
 | Background task | `DrumLibrary` loads and makes drum kits |
 
 The main thread and the audio thread share values in two ways:
 
 - Parameters such as a level or an effect amount are one machine word each. The main thread writes them, the audio thread reads them, and a read never sees a partial write. Each amount moves to its new value over a few milliseconds, so a change makes no click.
 - Drum hits go through queues with fixed memory that need no lock: one thread adds, one thread takes. A full queue drops a hit.
+- The drums go to their recording through a queue of the same kind that holds 2 seconds. The tap of the recording of the mix empties it. A full queue drops samples, so the recording empties it at its start.
 
 A drum kit is a reference that the audio thread only reads. When the main thread loads a new kit, the audio thread takes it at the start of its next block, and puts the old one aside. The main thread frees the old kit later, so the audio thread never frees memory.
 
@@ -95,6 +98,7 @@ A drum kit is a reference that the audio thread only reads. When the main thread
 | `Drive.swift`, `Modulation.swift`, `Delay.swift`, `Reverb.swift` | effects |
 | `Looper.swift`, `NoteDetector.swift` | the loop and Snap to notes |
 | `Drums.swift`, `DrumSynth.swift` | the drum sampler and the sounds that follow the key and the tempo |
+| `SampleQueue.swift` | the queue without a lock that takes the drums from the audio thread to their recording |
 
 ## App files
 

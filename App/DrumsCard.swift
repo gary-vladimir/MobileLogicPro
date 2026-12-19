@@ -18,8 +18,10 @@ struct DrumsCard: View {
     @State private var showGuide = false
     private let poll = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
-    /// The pads on the screen, as indices in `Drums.notes`: the cymbals at the top, the toms in the middle, the hi-hat, the snare and the kick at the bottom, then the open hi-hat and the hi-hat pedal.
-    private static let layout = [6, 7, 8, 5, 4, 3, 2, 1, 0, 10, 9]
+    /// The tiles on the screen, as indices in `Drums.notes`, in the places of the pads of the drum: crash 49, crash 57 and ride 51 at the top, the toms 48, 45 and 43 in the middle, snare 38, hi-hat 46 (pedal up) and kick 36 at the bottom. Under them: the kick pedal, the hi-hat pad with the pedal down (42) and the hi-hat pedal (44).
+    private static let layout = [6, 8, 7, 5, 4, 3, 1, 10, 0, 0, 2, 9]
+    /// Position in `layout` of the kick pedal, which plays the kick pad.
+    private static let kickPedal = 9
 
     private var kit: Settings.Kit { audio.settings.kit }
 
@@ -63,7 +65,7 @@ struct DrumsCard: View {
         let devices = audio.drumPad.devices
         return HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 1) {
-                SectionLabel(tr("MIDI drum pad", "Batería MIDI"))
+                SectionLabel(tr("Input \(audio.drumInput): MIDI drum pad", "Entrada \(audio.drumInput): batería MIDI"))
                 Text(tr("Drums", "Batería")).font(.headline)
             }
             Spacer()
@@ -115,8 +117,9 @@ struct DrumsCard: View {
     private var grid: some View {
         VStack(spacing: 6) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                ForEach(Self.layout, id: \.self) { index in
-                    PadTile(note: Drums.notes[index], pad: kit.pads[index], selected: index == selected,
+                ForEach(Self.layout.indices, id: \.self) { position in
+                    let index = Self.layout[position]
+                    PadTile(note: Drums.notes[index], pedal: position == Self.kickPedal, pad: kit.pads[index], selected: index == selected,
                             flash: flashes[index], velocity: velocities[index])
                         .onTapGesture {
                             select(index)
@@ -126,8 +129,8 @@ struct DrumsCard: View {
                 }
             }
             Text(audio.running
-                 ? tr("Tap a pad to hear it. Hit a pad of the drum to edit it. With the hi-hat pedal up, the hi-hat pad plays Open 46. The kick pedal plays the kick pad.",
-                      "Toca un pad en la pantalla para oírlo. Golpea un pad de la batería para editarlo. Con el pedal del hi-hat arriba, el pad del hi-hat toca Abierto 46. El pedal del bombo toca el pad del bombo.")
+                 ? tr("Tap a pad to hear it. Hit a pad of the drum to edit it. The bottom row has the kick pedal, the hi-hat pad with the pedal down and the hi-hat pedal. The kick pedal plays the kick pad.",
+                      "Toca un pad en la pantalla para oírlo. Golpea un pad de la batería para editarlo. La fila de abajo tiene el pedal del bombo, el pad del hi-hat con el pedal abajo y el pedal del hi-hat. El pedal del bombo toca el pad del bombo.")
                  : tr("Start audio to hear the pads.", "Inicia el audio para oír los pads."))
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
@@ -163,6 +166,8 @@ struct DrumsCard: View {
 /// One pad: the colour of its category, the sound, the note, and its changes of level and tuning. It lights up at each hit, brighter for a harder hit.
 private struct PadTile: View {
     let note: UInt8
+    /// true for the kick pedal, which has the note of the kick pad.
+    let pedal: Bool
     let pad: Settings.Pad
     let selected: Bool
     let flash: Date
@@ -179,7 +184,7 @@ private struct PadTile: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(color)
                     Spacer()
-                    Text(note == 44 ? "Pedal" : note == 46 ? tr("Open 46", "Abierto 46") : "\(note)")
+                    Text(pedal || note == 44 ? "Pedal" : note == 46 ? tr("Open 46", "Abierto 46") : note == 42 ? tr("Closed 42", "Cerrado 42") : "\(note)")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(Theme.secondary)
                 }
@@ -201,7 +206,7 @@ private struct PadTile: View {
             .scaleEffect(1 - 0.05 * glow)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(padName(note)), \(info?.name ?? tr("Empty", "Vacío"))")
+        .accessibilityLabel("\(pedal ? tr("Kick pedal", "Pedal del bombo") : padName(note)), \(info?.name ?? tr("Empty", "Vacío"))")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -217,6 +222,7 @@ private struct PadTile: View {
 /// "Pad 38", or the name of a hi-hat note that no pad has alone.
 private func padName(_ note: UInt8) -> String {
     switch note {
+    case 42: tr("Hi-hat pad, pedal down", "Pad del hi-hat, pedal abajo")
     case 44: tr("Hi-hat pedal", "Pedal del hi-hat")
     case 46: tr("Hi-hat pad, pedal up", "Pad del hi-hat, pedal arriba")
     default: "Pad \(note)"

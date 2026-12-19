@@ -1,11 +1,12 @@
 # Recording
 
-Record saves the mix that the speaker plays and each input before its effects, as videos in the Photos app. Use the mix to share the set, and the separate inputs to mix the song again later, for example in Logic Pro.
+Record saves the mix that the speaker plays, each input before its effects, and the drums, as videos in the Photos app. Use the mix to share the set, and the separate inputs to mix the song again later, for example in Logic Pro.
 
 ## Terms
 
 - Mix: the sum of all channel strips, the loop and the drums, as the speaker plays it.
 - Channel strip: the processing chain of one input of the audio interface.
+- Drums: the sounds that the app plays for the MIDI drum pad and for the pads on the screen. The app numbers the drums as the input after the inputs of the interface: input 3 with two inputs, input 5 with four inputs.
 - Limiter: the last part of the signal path of the app. It keeps the output below full level.
 - AAC: the compressed audio format of the videos.
 
@@ -15,7 +16,7 @@ Record saves the mix that the speaker plays and each input before its effects, a
 2. Press it again to stop.
 3. Keep the app open while the button shows Saving.
 
-The app saves one video of the mix and one video of each input that is on: three videos with two inputs, five videos with four inputs. When you stop the first recording, the iPhone asks to add to your Photos. Press Allow.
+The app saves one video of the mix, one video of each input that is on, and one video of the drums when a pad played during the recording: four videos with two inputs and the drums, six videos with four inputs and the drums. When you stop the first recording, the iPhone asks to add to your Photos. Press Allow.
 
 ## What the videos contain
 
@@ -23,10 +24,12 @@ The video of the mix contains the signal after the limiter and before the volume
 
 The video of an input contains the signal that the interface sends for that input, in mono, before the channel strip: no effects, and Level, Mute and Swap inputs do not change it. The videos of the inputs start at the same moment, so the inputs stay in time when you import them into another app. An input that is off has no video.
 
+The video of the drums contains the drums in mono, with the levels of the pads and Drum level, before the reverb. A recording without a hit of a pad has no video of the drums.
+
 The picture of each video is one still image:
 
-- The mix: a music note, the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, and for each input that is on, the instrument, the preset and the effects that are on when you stop.
-- An input: the number of the input in a circle.
+- The mix: a music note, the name of the song (or "Recording" when no song is green), the date, the duration, the key, the tempo, for each input that is on, the instrument, the preset and the effects that are on when you stop, and the drum kit when the drums played.
+- An input or the drums: the number of the input in a circle.
 
 The last line of each picture reports the sound problems during the recording, for example "Clipped inputs: 2. Gaps: 0. Limiter: 3.5 s.":
 
@@ -53,10 +56,11 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 
 ## Code
 
-`App/AudioEngine.swift` writes the mix and the inputs to audio files while audio runs. `App/RecordingVideo.swift` makes a video from each file, with the still picture, and saves it to Photos.
+`App/AudioEngine.swift` writes the mix, the inputs and the drums to audio files while audio runs. The audio thread puts the drums in a queue without a lock (`DSP/Sources/DSP/SampleQueue.swift`), and the recording of the mix takes them from it. `App/RecordingVideo.swift` makes a video from each file, with the still picture, and saves it to Photos.
 
 ## Verification
 
 - On a simulator the app records the mix and the input and saves each one to Photos as a video with a sound track and a picture track. The picture ends with "Clipped inputs: none. Gaps: 0. Limiter: 0.0 s.".
+- On a simulator a recording with taps on the pads saves a video of the drums as input 3, with the hits at the same time as in the mix, and the picture of the mix lists the kit. A recording without a hit saves no video of the drums.
 - On the iPhone, recording of the mix works.
-- Not verified: the videos of the separate inputs on the iPhone, and a recording with an input that is off. A simulator has one input and its recordings are silent.
+- Not verified: the videos of the separate inputs and of the drums on the iPhone, and a recording with an input that is off. A simulator has one input and its recordings are silent.

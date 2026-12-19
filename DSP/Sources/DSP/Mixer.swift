@@ -8,6 +8,10 @@ public final class Mixer {
     public let strips: [ChannelStrip]
     public let looper: Looper
     public let drums: Drums
+    /// The drums as the mix plays them, for the recording of the drums. A full queue drops the drums, so the recording empties it with `skip` at its start.
+    public let drumRecording: SampleQueue
+    /// false keeps the drums out of the loop.
+    public var drumsLooped = true
     /// false sends input 1 to the first channel strip and input 2 to the second. true sends input 2 to the first and input 1 to the second. Input 3 and input 4 always go to the third and the fourth.
     public var swapped = false
     /// false sends the same signal to both outputs, so one speaker cable carries the full mix.
@@ -23,6 +27,7 @@ public final class Mixer {
     /// `loopSeconds` is the audio that the loop memory holds. With 0 the loop cannot record. `drumHits` brings the hits of a drum pad, and `drumKit` holds the first drum sounds (see `Drums`).
     public init(sampleRate: Float, loopSeconds: Float = 0, drumHits: DrumHits = DrumHits(), drumKit: DrumKit? = nil) {
         drums = Drums(sampleRate: sampleRate, hits: drumHits, kit: drumKit)
+        drumRecording = SampleQueue(capacity: Int(2 * sampleRate))
         looper = Looper(sampleRate: sampleRate, seconds: loopSeconds)
         first = ChannelStrip(sampleRate: sampleRate)
         second = ChannelStrip(sampleRate: sampleRate)
@@ -76,6 +81,12 @@ public final class Mixer {
             run(third, thirdIn, i, &frame)
             run(fourth, fourthIn, i, &frame)
             let drum = drums.process()
+            drumRecording.write(drum)
+            if drumsLooped {
+                frame.loopSignal += drum
+                frame.loopSend += drum * drums.reverbSend
+                frame.loopInput += drum
+            }
             let loop = looper.process(signal: frame.loopSignal, send: frame.loopSend, input: frame.loopInput)
             let dry = frame.signal + drum + loop.signal
             let wet = reverb.process(frame.send + drum * drums.reverbSend + loop.send)

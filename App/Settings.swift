@@ -198,6 +198,8 @@ struct Settings: Codable, Equatable {
     var drumReverb: Float = 0.08
     /// Multiplies the velocity of each hit, so a soft hit can reach the loud recordings.
     var drumSensitivity: Float = 1
+    /// false keeps the drums out of the loop.
+    var drumsLooped = true
     /// The kits with the changes of the user. A song selects a kit and does not change it.
     var drumKits = Kit.presets
     /// Index in `drumKits`.
@@ -295,6 +297,7 @@ struct Settings: Codable, Equatable {
         result.swapped = swapped
         result.drumLevel = drumLevel
         result.drumSensitivity = drumSensitivity
+        result.drumsLooped = drumsLooped
         result.drumKits = drumKits
         result.stereo = stereo
         result.loopLevel = loopLevel

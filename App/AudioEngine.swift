@@ -23,6 +23,8 @@ final class AudioEngine {
     private(set) var strips = min(max(UserDefaults.standard.integer(forKey: "strips"), 2), Settings.stripCount) {
         didSet { UserDefaults.standard.set(strips, forKey: "strips") }
     }
+    /// Number of the drums among the inputs: the number after the last input of the interface.
+    var drumInput: Int { strips + 1 }
     /// Input and output device names, sample rate and latency.
     private(set) var route = "Stopped"
     private(set) var message: String?
@@ -44,6 +46,9 @@ final class AudioEngine {
     private var file: AVAudioFile?
     /// One file for each input of the interface that is on, with the signal before the channel strips, and the number of the input, 1 to 4.
     private var inputFiles: [(input: Int, file: AVAudioFile)] = []
+    /// The file of the drums, and the number of drum hits at the start of the recording. A recording without a hit keeps no file of the drums.
+    private var drumFile: AVAudioFile?
+    private var drumHitsAtStart = 0
     /// The counts of the sound problems at the start of the recording.
     private var recordingChecks = Checks()
     private var configurationObserver: NSObjectProtocol?
@@ -352,6 +357,7 @@ final class AudioEngine {
         mixer.drums.level = settings.drumLevel
         mixer.drums.reverbSend = settings.drumReverb
         mixer.drums.sensitivity = settings.drumSensitivity
+        mixer.drumsLooped = settings.drumsLooped
         for (index, pad) in settings.kit.pads.prefix(Drums.notes.count).enumerated() {
             mixer.drums.setLevel(pad.level, pad: index)
         }
@@ -362,8 +368,14 @@ final class AudioEngine {
         mixer.looper.snap = settings.loopSnap
     }
 
+    /// Number of drum hits since the start of audio, from the drum pad and from the screen.
+    private var drumHits: Int {
+        guard let drums = mixer?.drums else { return 0 }
+        return Drums.notes.indices.reduce(0) { $0 + drums.hits(pad: $1).count }
+    }
+
     private func startRecording() {
-        guard let unit else { return }
+        guard let unit, let mixer else { return }
         let format = unit.outputFormat(forBus: 0)
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
@@ -382,10 +394,14 @@ final class AudioEngine {
             let inputFiles = try (1...Int(input.outputFormat(forBus: 0).channelCount))
                 .filter { settings[strip: settings.strip(ofInput: $0)].enabled }
                 .map { (input: $0, file: try makeFile("\(name) \(tr("input", "entrada")) \($0)", channels: 1)) }
-            Self.installTap(on: unit, format: format, file: file)
+            let drumFile = try makeFile("\(name) \(tr("input", "entrada")) \(drumInput)", channels: 1)
+            mixer.drumRecording.skip()
+            Self.installTap(on: unit, format: format, file: file, drums: mixer.drumRecording, drumFile: drumFile)
             Self.installTap(on: input, files: inputFiles)
             self.file = file
             self.inputFiles = inputFiles
+            self.drumFile = drumFile
+            drumHitsAtStart = drumHits
             recordingChecks = checks
             recordingSince = .now
         } catch {
@@ -393,20 +409,30 @@ final class AudioEngine {
         }
     }
 
-    /// Closes the audio files and saves each one to the Photos app as a video: the mix, then each input. An audio file is removed only after its video is in Photos, so a failure does not lose the recording.
+    /// Closes the audio files and saves each one to the Photos app as a video: the mix, then each input, then the drums. An audio file is removed only after its video is in Photos, so a failure does not lose the recording.
     private func stopRecording() {
         guard let started = recordingSince, let file else { return }
         unit?.removeTap(onBus: 0)
         engine.inputNode.removeTap(onBus: 0)
         let song = songs.first { settings.matches($0.settings) }?.name
         let checks = checkLine(since: recordingChecks)
-        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings, strips: strips, checks: checks))]
+        let drums = drumHits > drumHitsAtStart ? drumInput : nil
+        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings, strips: strips, drums: drums, checks: checks))]
         for (input, inputFile) in inputFiles {
             recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: input, checks: checks)))
+        }
+        if let drumFile {
+            if let drums {
+                recordings.append((drumFile, RecordingVideo.Card(song: song, date: started, settings: settings, drums: drums, checks: checks)))
+            } else {
+                drumFile.close()
+                try? FileManager.default.removeItem(at: drumFile.url)
+            }
         }
         recordings.forEach { $0.0.close() }
         self.file = nil
         inputFiles = []
+        drumFile = nil
         recordingSince = nil
         savingVideos += 1
         Task {
@@ -422,10 +448,16 @@ final class AudioEngine {
         }
     }
 
-    /// nonisolated because the tap block runs on an audio thread, not on the main actor.
-    private nonisolated static func installTap(on node: AVAudioNode, format: AVAudioFormat, file: AVAudioFile) {
+    /// Writes the mix to `file`, and the drums that the mixer made since the last block to `drumFile`. nonisolated because the tap block runs on an audio thread, not on the main actor.
+    private nonisolated static func installTap(on node: AVAudioNode, format: AVAudioFormat, file: AVAudioFile, drums: SampleQueue, drumFile: AVAudioFile) {
+        guard let mono = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1) else { return }
         node.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
             try? file.write(from: buffer)
+            // Room for more than one block, so the file catches up after a late block.
+            let capacity = 4 * buffer.frameLength
+            guard let copy = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: capacity), let target = copy.floatChannelData else { return }
+            copy.frameLength = AVAudioFrameCount(drums.read(into: target[0], count: Int(capacity)))
+            try? drumFile.write(from: copy)
         }
     }
 

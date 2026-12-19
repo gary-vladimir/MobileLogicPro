@@ -2,7 +2,7 @@
 
 The looper records a part that you play and repeats it without a pause, so you can sing or play over it. You control it with the four buttons of the Loop card or with the four buttons of the Bluetooth foot pedal. Snap to notes moves each press to the note that you meant, so the loop starts on its first note and repeats without a gap.
 
-![The Loop card while a loop of 6.9 seconds with two layers plays](screens/loop-card.png)
+![The Loop card while a loop of 9.7 seconds plays](screens/loop-card.png)
 
 ## Terms
 
@@ -19,7 +19,7 @@ The looper records a part that you play and repeats it without a pause, so you c
 
 The Loop card has one button for each of the four buttons of the pedal. The number on a button is the number of the pedal button. The name on a button shows what the next press does. Button 1 is red while the loop records, and dark red while its next press starts a recording. A press of a button on the screen gives a tap that the finger feels. The icon next to the word Loop is green while the pedal is connected.
 
-1. Under Inputs in the loop, select the inputs that the loop records. To sing over a guitar loop, turn the voice off there.
+1. Under Inputs in the loop, select the inputs that the loop records. Drums is the drums of the MIDI drum pad. To sing over a guitar loop, turn the voice off there.
 2. Press button 1 (Record) and play the part. With Snap to notes on, the recording starts with your first note.
 3. Press button 1 (Play) on the first beat of the repeat, and play that beat. The recording ends and the loop plays.
 4. To add a layer, press button 1 (Overdub), play, and press button 1 (Play) where the layer must start again. The layer gets its own length (see Layers with their own length).
@@ -82,7 +82,7 @@ When the memory is full during a recording, the recording ends and the loop play
 
 The loop records each input as the speaker plays it: with its preset, its effects, its level and its reverb send. A later change of a channel strip, Mute included, changes only what you play live. The loop keeps its own reverb send, and the shared reverb runs on the loop while it plays. So the reverb of the last note continues over the point where the loop starts again.
 
-A layer holds all inputs in the loop as one sound. After you record a voice and a guitar in one layer, Undo removes both. The drums are not in the loop.
+A layer holds all inputs in the loop as one sound. After you record a voice and a guitar in one layer, Undo removes both. The drums are in the loop with their level and their reverb send while Drums is selected. Snap to notes finds the hits of the drums as notes, so a hit can start a loop.
 
 ## Clicks and timing
 
@@ -143,7 +143,7 @@ The 7 loops with a large error have a second note within 120 ms of the note that
 
 ## Verification
 
-- The loop and Snap to notes pass their tests in Docker: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit, a layer of half the loop, a layer of two times the loop, presses that are 40 ms early or late, the start after a stop with a long layer, the inputs in the loop, the detection of notes, the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop.
+- The loop and Snap to notes pass their tests in Docker: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit, a layer of half the loop, a layer of two times the loop, presses that are 40 ms early or late, the start after a stop with a long layer, the inputs in the loop, the drums in the loop, the detection of notes, the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop.
 - On the iPhone with the interface and the pedal, the loop works: the four buttons of the pedal control it, the lights show its state, and a loop with Snap to notes starts with its first note and repeats without a gap, checked by ear.
-- On a simulator the Loop card shows the state that waits for the first note, records with Record now, plays, and adds a layer. A simulator gives silence as input, so the sound of the loop is not checked there.
+- On a simulator the Loop card shows the state that waits for the first note, records with Record now, plays, and adds a layer. A tap on a drum pad starts a loop that waits for its first note. A simulator gives silence as input, so the sound of the loop is not checked there.
 - Not verified: layers with their own length on the iPhone, and the line of the Loop card that shows the length of the last layer.

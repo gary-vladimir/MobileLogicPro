@@ -23,10 +23,10 @@ struct DrumGuide: View {
         ]),
         Section(icon: "square.grid.3x3.fill", title: tr("Your kit on the screen", "Tu batería en la pantalla"), lines: [
             tr("The tiles sit like the pads in front of you:", "Los recuadros están como los pads frente a ti:"),
-            tr("• Top row: crash, ride, second crash.", "• Fila de arriba: crash, ride, segundo crash."),
+            tr("• Top row: crash, second crash, ride.", "• Fila de arriba: crash, segundo crash, ride."),
             tr("• Middle row: the three toms.", "• Fila de en medio: los tres toms."),
-            tr("• Bottom row: hi-hat, snare, kick.", "• Fila de abajo: hi-hat, tarola, bombo."),
-            tr("• Below: **Open 46** is the hi-hat pad while the hi-hat pedal is up. **Pedal** is the sound of a press of the hi-hat pedal.", "• Abajo: **Abierto 46** es el pad del hi-hat con el pedal del hi-hat arriba. **Pedal** es el sonido al pisar el pedal del hi-hat."),
+            tr("• Bottom row: snare, hi-hat, kick. The hi-hat shows **Open 46**: the hi-hat pad while the hi-hat pedal is up.", "• Fila de abajo: tarola, hi-hat, bombo. El hi-hat muestra **Abierto 46**: el pad del hi-hat con el pedal del hi-hat arriba."),
+            tr("• Below: the kick pedal, **Closed 42** (the hi-hat pad while the hi-hat pedal is down) and the hi-hat pedal.", "• Abajo: el pedal del bombo, **Cerrado 42** (el pad del hi-hat con el pedal del hi-hat abajo) y el pedal del hi-hat."),
             tr("The kick pedal plays the same sound as the kick pad.", "El pedal del bombo toca el mismo sonido que el pad del bombo."),
             tr("Each tile shows the name of its sound. A tile lights up at each hit, brighter for a harder hit.", "Cada recuadro muestra el nombre de su sonido. Un recuadro se ilumina en cada golpe, más brillante en un golpe más fuerte."),
         ]),
