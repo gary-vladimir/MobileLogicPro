@@ -55,3 +55,12 @@ xcrun devicectl manage pair --device iPhone
 ## Renew the app
 
 With a free Apple Account the app stops opening after 7 days. To renew it, connect the iPhone to the Mac, open the project in Xcode, and press Run. Settings, songs and recordings stay on the iPhone. Renew the app on the day before a gig.
+
+The renewal also works without the cable when the iPhone is unlocked and on the same Wi-Fi network as the Mac. Run these commands in the Terminal app of the Mac, in the project folder, where `iPhone` is the name or identifier of the iPhone in `xcrun devicectl list devices`:
+
+```bash
+xcodebuild -project MobileLogicPro.xcodeproj -scheme MobileLogicPro -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build -allowProvisioningUpdates build
+xcrun devicectl device install app --device iPhone build/Build/Products/Release-iphoneos/MobileLogicPro.app
+```
+
+If the app does not open after the renewal, trust the developer again (step 6 of Install the app).
