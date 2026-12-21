@@ -42,7 +42,7 @@ The language button in the top bar shows the language of the app, EN or ES. A pr
 1. Do the start procedure of the safety documentation: speaker down, knobs down, cables, +48 V, Airplane Mode, power button, iPhone volume at maximum, then raise the levels slowly. The top bar shows the input device, the output device, the sample rate, the latency of the interface and the load.
 2. On each channel strip, press the instrument name and select what is connected to its input. If the cables are connected the other way around, press Swap inputs. Press Off on the channel strip of each input that you do not use.
 3. Play your loudest part and check that CLIP stays dark. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
-4. For a voice, turn on Correction or Harmony, and select the key and the scale of the song under Key and tempo. This card is under the channel strip of the first voice. Without a voice it is under Drums.
+4. For a voice, turn on Correction or Harmony, and select the key and the scale of the song under Key and tempo, or No key for a song that changes key. This card is under the channel strip of the first voice. Without a voice it is under Drums. If the voice sounds robotic, lower Strength under Pitch.
 5. For an acoustic guitar, turn on Body and set the Body slider. For a voice on the karaoke microphone, turn on Mic enhance.
 6. Turn on the effects. For a delay, select a delay preset and set the tempo under Key and tempo: press Tap on each beat for one bar.
 7. Press a song at the top of the screen to apply it.

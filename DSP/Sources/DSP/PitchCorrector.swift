@@ -5,6 +5,10 @@ public final class PitchCorrector {
     /// 0 for C up to 11 for B.
     public var key = 0
     public var scale = Scale.major
+    /// true corrects to the nearest of all 12 notes, for a song that changes key. The harmony voice still uses `key` and `scale`.
+    public var noKey = false
+    /// Share of the distance to the target note that the voice moves, 0 to 1.
+    public var strength: Float = 1
     /// Seconds to reach the target note. 0 gives the hard robotic effect, 0.03 sounds natural, larger values keep vibrato.
     public var retuneTime: Float = 0.03
     /// Scale notes from the sung note to the harmony voice: 2 is a third above, -2 is a third below, 4 is a fifth above. 0 turns the harmony voice off. With a scale that does not have 7 notes, the harmony voice uses the major scale or the minor scale.
@@ -79,9 +83,10 @@ public final class PitchCorrector {
             return
         }
         note = Tuning.note(frequency: frequency)
-        var snapped = Int(Tuning.snap(note, key: key, scale: scale))
+        let allowed = noKey ? .chromatic : scale
+        var snapped = Int(Tuning.snap(note, key: key, scale: allowed))
         // Stay on the current target near the midpoint between two notes. This prevents rapid switching.
-        if snapped != target, Tuning.contains(target, key: key, scale: scale),
+        if snapped != target, Tuning.contains(target, key: key, scale: allowed),
            abs(note - Float(target)) < abs(note - Float(snapped)) + 0.2 {
             snapped = target
         }
@@ -89,7 +94,7 @@ public final class PitchCorrector {
         let blend = retuneTime > 0 ? 1 - expf(-detector.hopSeconds / retuneTime) : 1
         correction += (Float(target) - note - correction) * blend
         correction = min(max(correction, -6), 6)
-        ratio = powf(2, correction / 12)
+        ratio = powf(2, correction * strength / 12)
         period = sampleRate / frequency
         if harmonySteps != 0 {
             let harmonyNote = Tuning.step(target, by: harmonySteps, key: key, scale: scale.harmony)

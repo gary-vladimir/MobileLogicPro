@@ -91,6 +91,23 @@ func detectorFindsPitch(frequency: Float) {
     #expect(abs(cents(moved, from: 246.94)) < 6)
 }
 
+@Test(arguments: [(0, -56), (0.5, -28), (1, 0)] as [(Float, Float)])
+func strengthSetsHowFarTheVoiceMoves(strength: Float, expected: Float) {
+    // 213 Hz is A3 minus 56 cents.
+    let corrector = PitchCorrector(sampleRate: sampleRate)
+    corrector.strength = strength
+    let output = voiceLike(213).map { corrector.process($0) }
+    #expect(abs(cents(detect(output), from: 220) - expected) < 6)
+}
+
+@Test func noKeyMovesToTheNearestOfAllNotes() {
+    // 236 Hz is A#3 plus 22 cents. C major does not have A#.
+    let corrector = PitchCorrector(sampleRate: sampleRate)
+    corrector.noKey = true
+    let moved = detect(voiceLike(236).map { corrector.process($0) })
+    #expect(abs(cents(moved, from: 233.08)) < 6)
+}
+
 @Test func stepMovesAlongScale() {
     #expect(Tuning.step(60, by: 2, key: 0, scale: .major) == 64)
     #expect(Tuning.step(62, by: 2, key: 0, scale: .major) == 65)

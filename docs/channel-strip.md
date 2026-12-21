@@ -89,7 +89,7 @@ Use Flat when the guitar comes from an amplifier simulator or from pedals.
 
 Pitch correction moves each sung note to the nearest note of the scale. Harmony adds a second voice a third above, a third below or a fifth above the sung note.
 
-1. Under Key and tempo, select the key and the scale of the song.
+1. Under Key and tempo, select the key and the scale of the song. For a song that changes key, select No key.
 2. On the voice channel strip, press Correction or Harmony under Pitch to turn them on or off.
 3. While Harmony is on, select 3rd up, 3rd down or 5th up.
 
@@ -97,6 +97,8 @@ The readout shows the target note and the distance of the sung note from it in c
 
 - Scales with a name: Major, Minor, Chromatic (all 12 notes), Harmonic minor, Major pentatonic and Minor pentatonic.
 - The note keyboard under Key and tempo shows one octave from C to B. A key is green while its note is in the scale, and the key of the song has a white border. A press on a note removes a green note from the scale or adds a gray note to it. The result is a Custom scale.
+- No key moves each sung note to the nearest of all 12 notes. A sung note that is more than half a semitone off moves to the wrong note, because no scale excludes it. Harmony and the drum sounds that follow the key use the last key and scale, which the card shows. A press on a key turns No key off. A song stores No key and Strength.
+- Strength is the share of the distance to the target note that the voice moves. 100 % moves it all the way, 50 % moves it half of the way and keeps more of the vibrato, 0 % does not change the pitch. Lower it when the voice sounds robotic. It does not change the harmony voice.
 - Retune speed is the time that pitch correction takes to reach the target note. 0 ms gives the hard robotic effect, 30 ms sounds natural, higher values keep vibrato.
 - The harmony voice uses only notes of the scale. With a scale that does not have 7 notes, it uses the Major scale, or the Minor scale when the scale has the minor third and not the major third. The harmony voice is silent on sounds without pitch, such as "s" and "t".
 - Pitch correction adds 2 ms plus up to one period of the sung note to the latency.
@@ -132,7 +134,7 @@ All channel strips share these parts:
 - Reverb: one Freeverb room reverb (8 parallel comb filters and 4 allpass filters per side). Each channel strip, the loop and the drums have their own reverb send.
 - Limiter: lowers the gain when the mix is too loud, to protect the speaker. It keeps the output below 89 % of full level. The gain drops at once, stays while the mix stays loud, and recovers in about 100 ms after the mix is softer. The gain follows the highest peak of the last 30 ms to 60 ms, so it does not move inside one cycle of a low note, and a loud bass note keeps its shape. The LIMIT light in the bottom bar turns red when it works. The limiter does not stop feedback.
 - Mono or Stereo, under Output. Mono sends the same signal to outputs 1 and 2 of the interface. Use Mono with one speaker. Stereo sends a different reverb signal to each output.
-- One key, one scale and one tempo.
+- One key, one scale and one tempo. No key applies to all channel strips.
 
 ## Example songs
 
@@ -150,7 +152,7 @@ For "Welcome to the Jungle" by Guns N' Roses, press the Welcome to the Jungle so
 
 ## Verification
 
-- The DSP tests in Docker cover the EQ filters, the compressor, the limiter and its hold, the count of clipped input samples, the switch of pitch correction and harmony without a click, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the speaker cabinet filter, the swap of the inputs and inputs that are off.
+- The DSP tests in Docker cover the EQ filters, the compressor, the limiter and its hold, the count of clipped input samples, the switch of pitch correction and harmony without a click, the reverb, pitch detection, pitch correction for one and for two voices, its strength, No key, the scales, Custom scales, the note names of each key, harmony, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the speaker cabinet filter, the swap of the inputs and inputs that are off.
 - On the iPhone with a microphone on input 1 and an acoustic guitar on input 2: reverb, pitch correction, harmony, chorus and delay work. Pitch correction in Eb major sounds right by ear.
-- On a simulator: every control of the channel strip, the key names, the Scale menu and the note keyboard. The channel strip of Track shows only Level and Reverb, and the channel strip of Ukulele shows Chorus, Tremolo and Delay.
-- Not verified on the iPhone: the amplifier presets, the piano presets, Ukulele, Track, and the scales other than Major with sound.
+- On a simulator: every control of the channel strip, the key names, No key, the Scale menu and the note keyboard. The channel strip of Track shows only Level and Reverb, and the channel strip of Ukulele shows Chorus, Tremolo and Delay.
+- Not verified on the iPhone: Strength and No key with a live voice, the amplifier presets, the piano presets, Ukulele, Track, and the scales other than Major with sound.

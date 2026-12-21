@@ -29,6 +29,8 @@ struct Settings: Codable, Equatable {
         /// Gives the karaoke microphone the tone of the studio microphone and removes most of its hiss.
         var enhance = false
         var pitchCorrection = true
+        /// Share of the distance to the target note that the voice moves, 0 to 1.
+        var correctionStrength: Float = 1
         /// Seconds.
         var retuneTime: Float = 0.03
         /// Scale notes from the sung note to the harmony voice. 0 is off.
@@ -210,6 +212,8 @@ struct Settings: Codable, Equatable {
     var drumKit = 0
     /// 0 for C up to 11 for B.
     var key = 0
+    /// true corrects the voice to the nearest of all 12 notes. Harmony and the tuned drum sounds still use `key`.
+    var noKey = false
     /// Index in `Scale.presets`.
     var scale = 0
     /// Mask of a scale that is not in `Scale.presets`. 0 when the scale is the one that `scale` selects.
@@ -290,6 +294,9 @@ struct Settings: Codable, Equatable {
 
     /// Names of the 12 notes from C, with sharps or flats as the key and the scale need.
     var noteNames: [String] { Tuning.noteNames(key: key, scale: selectedScale) }
+
+    /// For example "Eb minor".
+    var keyName: String { "\(noteNames[key]) \(tr(name: selectedScale.name).lowercased())" }
 
     /// These settings after a song is applied. A song changes the key, the scale, the tempo, the effects, the drum kit and the drum reverb. The rest belongs to the hardware and the room, so it stays.
     func applying(_ song: Settings) -> Settings {

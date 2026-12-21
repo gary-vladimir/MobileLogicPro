@@ -160,6 +160,7 @@ private struct PitchControls: View {
             Chip(title: tr("Harmony", "Armonía"), on: Binding { strip.harmonySteps != 0 } set: { _ in strip.toggleHarmony() })
         }
         if strip.pitchCorrection {
+            SliderRow(title: tr("Strength", "Intensidad"), label: percentLabel(strip.correctionStrength), value: $strip.correctionStrength, range: 0...1)
             SliderRow(title: tr("Retune speed", "Velocidad de corrección"), label: "\(Int(strip.retuneTime * 1000)) ms", value: $strip.retuneTime, range: 0...0.2)
         }
         if strip.harmonySteps != 0 {

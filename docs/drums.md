@@ -100,7 +100,7 @@ Four sounds of the Electronic category follow the song:
 - The boom is the floor tom with a sine wave at the same note.
 - The reverse cymbal is the crash played backwards, one bar of the tempo long. A hit on beat 1 rises into the next bar.
 
-A change of the key or the tempo makes these sounds again.
+A change of the key or the tempo makes these sounds again. With No key, they use the last key.
 
 ## Use the Drums card
 

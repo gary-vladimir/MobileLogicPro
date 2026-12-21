@@ -62,7 +62,7 @@ enum RecordingVideo {
             title = song ?? tr("Recording", "Grabación")
             self.date = date
             self.tag = tag
-            key = "\(settings.noteNames[settings.key]) \(tr(name: settings.selectedScale.name).lowercased())"
+            key = settings.noKey ? tr("No key", "Sin tonalidad") : settings.keyName
             tempo = Int(settings.tempo)
             self.tracks = tracks
             self.note = note
