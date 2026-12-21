@@ -257,13 +257,15 @@ final class AudioEngine {
         Checks(gaps: gaps, limitedFrames: mixer?.limitedFrames ?? 0, clips: mixer?.strips.map(\.clips) ?? recordingChecks.clips)
     }
 
-    /// One line for the picture of a recording: the inputs that clipped, the gaps and the time that the limiter worked, all since `start`.
-    private func checkLine(since start: Checks) -> String {
+    /// One line for the picture of a recording: the inputs that clipped, the gaps and the time that the limiter worked, all since `start`. `clean` is true when the line reports no problem.
+    private func checkLine(since start: Checks) -> (line: String, clean: Bool) {
         let now = checks
         let clipped = (0..<strips).filter { now.clips[$0] > start.clips[$0] }.map { "\(settings.input(ofStrip: $0))" }.sorted()
         let inputs = clipped.isEmpty ? tr("none", "ninguna") : clipped.joined(separator: ", ")
-        let limited = String(format: "%.1f", Double(now.limitedFrames - start.limitedFrames) / Double(mixer?.looper.sampleRate ?? 48000))
-        return tr("Clipped inputs: \(inputs). Gaps: \(now.gaps - start.gaps). Limiter: \(limited) s.", "Entradas saturadas: \(inputs). Cortes: \(now.gaps - start.gaps). Limitador: \(limited) s.")
+        let seconds = Double(now.limitedFrames - start.limitedFrames) / Double(mixer?.looper.sampleRate ?? 48000)
+        let limited = String(format: "%.1f", seconds)
+        let line = tr("Clipped inputs: \(inputs). Gaps: \(now.gaps - start.gaps). Limiter: \(limited) s.", "Entradas saturadas: \(inputs). Cortes: \(now.gaps - start.gaps). Limitador: \(limited) s.")
+        return (line, clipped.isEmpty && now.gaps == start.gaps && seconds < 0.05)
     }
 
     /// What a drum kit is made of. The key and the tempo count only when a sound of the kit follows them.
@@ -416,15 +418,15 @@ final class AudioEngine {
         unit?.removeTap(onBus: 0)
         engine.inputNode.removeTap(onBus: 0)
         let song = songs.first { settings.matches($0.settings) }?.name
-        let checks = checkLine(since: recordingChecks)
+        let (checks, clean) = checkLine(since: recordingChecks)
         let drums = drumHits > drumHitsAtStart ? drumInput : nil
-        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings, strips: strips, drums: drums, checks: checks))]
+        var recordings = [(file, RecordingVideo.Card(song: song, date: started, settings: settings, strips: strips, drums: drums, checks: checks, clean: clean))]
         for (input, inputFile) in inputFiles {
-            recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: input, checks: checks)))
+            recordings.append((inputFile, RecordingVideo.Card(song: song, date: started, settings: settings, rawInput: input, checks: checks, clean: clean)))
         }
         if let drumFile {
             if let drums {
-                recordings.append((drumFile, RecordingVideo.Card(song: song, date: started, settings: settings, drums: drums, checks: checks)))
+                recordings.append((drumFile, RecordingVideo.Card(song: song, date: started, settings: settings, drums: drums, checks: checks, clean: clean)))
             } else {
                 drumFile.close()
                 try? FileManager.default.removeItem(at: drumFile.url)

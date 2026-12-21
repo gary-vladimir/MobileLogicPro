@@ -113,7 +113,8 @@ A drum kit is a reference that the audio thread only reads. When the main thread
 | `MixerAudioUnit.swift` | the audio unit that runs the DSP mixer |
 | `Settings.swift` | every value the user can change, stored as JSON in UserDefaults |
 | `Song.swift` | the songs |
-| `RecordingVideo.swift` | the videos of a recording |
+| `RecordingVideo.swift` | the videos of a recording, with a picture that moves with the sound |
+| `InstrumentIcon.swift` | the drawings of the instruments on the videos |
 | `Pedal.swift` | the Bluetooth pedal: connection, press and hold, lights |
 | `DrumPad.swift` | the MIDI drum pad |
 | `DrumLibrary.swift` | the drum sounds and the kits |
