@@ -9,7 +9,6 @@ Record saves the mix that the speaker plays, each input before its effects, and 
 - Drums: the sounds that the app plays for the MIDI drum pad and for the pads on the screen. The app numbers the drums as the input after the inputs of the interface: input 3 with two inputs, input 5 with four inputs.
 - Limiter: the last part of the signal path of the app. It keeps the output below full level.
 - AAC: the compressed audio format of the videos.
-- H.264: the compressed picture format of the videos.
 - Badge: the colored circle with the drawing of the instrument.
 
 ## Record
@@ -28,24 +27,18 @@ The video of an input contains the signal that the interface sends for that inpu
 
 The video of the drums contains the drums in mono, with the levels of the pads and Drum level, before the reverb. A recording without a hit of a pad has no video of the drums.
 
-The sound of each video is AAC at 192 kbit/s, and the picture is H.264 at 400 kbit/s. Each video is about 4.5 MB per minute, so a recording with four inputs and the drums makes about 27 MB per minute in total. On a simulator, Saving takes 4 to 10 seconds for each minute of each video. Record is not available until Saving ends.
+The sound of each video is AAC at 192 kbit/s, copied from the recording without a new encoding. The picture adds about 40 KB to a video, so each video is about 1.5 MB per minute, and a recording with four inputs and the drums makes about 9 MB per minute in total. On a simulator, Saving takes about 1 second for each video. Record is not available until Saving ends.
 
 If the app cannot save a video, for example because access to Photos is off, it shows a message and keeps the recording as an audio file in the Files app, under On My iPhone, in the MobileLogicPro folder. An audio file is removed only after its video is in Photos, so a failure does not lose the recording.
 
 ## The picture
 
-Each video has a square picture of 1080 by 1080 pixels. The badge has the color of the channel strip and a drawing of its instrument: a microphone for Voice, an acoustic guitar, an electric guitar, a ukulele, a keyboard for Piano and a waveform for Track. The drums have a pink badge with a snare drum. The badge of the mix has faders in the colors of all its inputs.
+Each video shows one still image of 1080 by 1080 pixels until the end of the sound. The badge has the color of the channel strip and a drawing of its instrument: a microphone for Voice, an acoustic guitar, an electric guitar, a ukulele, a keyboard for Piano and a waveform for Track. The drums have a pink badge with a snare drum. The badge of the mix has faders in the colors of all its inputs.
 
 - The mix: the badge, the name of the song (or "Recording" when no song is green), the date, the key, the tempo, and one row for each input that is on. A row shows the instrument, the preset, two of the effects that are on when you stop, and the number of the other effects. A muted input has a red speaker. The drums have a row with the kit when they played.
 - An input or the drums: the badge, the name of the song, the instrument, the key, the tempo and the date. The tag at the top right shows the input number.
 
-The picture moves with the sound, at 15 frames per second:
-
-- The waveform of the recording lights up to the playhead, and the time under it counts up.
-- The light around the badge is brighter when the sound is louder, and the badge grows a little.
-- Each new sound, for example a drum hit or a strum, sends a ring out of the badge.
-
-The first frame is the thumbnail in the Photos app.
+Under the text, the waveform shows the loudness of the recording from its start on the left to its end on the right, in the color of the input, or in the colors of all inputs for the mix. The image is also the thumbnail in the Photos app.
 
 The last line of each picture reports the sound problems during the recording, for example "Clipped inputs: 2. Gaps: 0. Limiter: 3.5 s.":
 
@@ -68,12 +61,12 @@ A second cause is possible: the interface adds the unprocessed inputs to its out
 
 ## Code
 
-`App/AudioEngine.swift` writes the mix, the inputs and the drums to audio files while audio runs. The audio thread puts the drums in a queue without a lock (`DSP/Sources/DSP/SampleQueue.swift`), and the recording of the mix takes them from it. `App/RecordingVideo.swift` measures the loudness of each file, makes a video from it and saves the video to Photos. SwiftUI draws the parts of the picture that do not move, once. Each frame copies them and draws the moving parts on top with Core Graphics. Blending a large image in each frame is slow, so the light around the badge has 10 brightness steps, drawn over the picture before the first frame. `App/InstrumentIcon.swift` has the drawings of the instruments.
+`App/AudioEngine.swift` writes the mix, the inputs and the drums to audio files while audio runs. The audio thread puts the drums in a queue without a lock (`DSP/Sources/DSP/SampleQueue.swift`), and the recording of the mix takes them from it. `App/RecordingVideo.swift` measures the loudness of each file for the waveform, draws the image with SwiftUI, writes a video with one frame and the sound, and saves the video to Photos. Each frame adds data even when it does not change: one frame each second made a video of 5 minutes 27 % larger than its sound, and one frame makes it 0.5 % larger. `App/InstrumentIcon.swift` has the drawings of the instruments.
 
 ## Verification
 
 - On a simulator the app records the mix and the input and saves each one to Photos as a video with a sound track and a picture track. The picture ends with "Clipped inputs: none. Gaps: 0. Limiter: 0.0 s.".
 - On a simulator a recording with taps on the pads saves a video of the drums as input 3, with the hits at the same time as in the mix, and the picture of the mix lists the kit. A recording without a hit saves no video of the drums.
-- On a simulator, test videos from a voice recording of 72 s and a guitar recording of 5 minutes show the right badge, rows and waveform for the mix with two, three and five inputs and for each instrument, and the waveform lights up to the playhead. A video of 5 minutes is 23 MB and took 19 to 50 s to save.
+- On a simulator, test videos from a voice recording of 72 s and a guitar recording of 5 minutes show the right badge, rows and waveform for the mix with two, three and five inputs and for each instrument. The video of 5 minutes is 7.66 MB, and its sound alone is 7.62 MB. Photos plays a video with one frame to its end.
 - On the iPhone, recording of the mix works.
-- Not verified: the videos of the separate inputs and of the drums on the iPhone, a recording with an input that is off, and the time that Saving takes on the iPhone. A simulator has one input and its recordings are silent.
+- Not verified: the videos of the separate inputs and of the drums on the iPhone, the new picture on the iPhone, and a recording with an input that is off. A simulator has one input and its recordings are silent.

@@ -4,10 +4,8 @@ import DSP
 import Photos
 import SwiftUI
 
-/// Turns an audio recording into a video in the Photos app. The picture shows the instruments, the song and the settings, and it moves with the sound: the waveform lights up to the playhead, and the badge of the instrument grows with the level and sends out a ring at each new sound.
+/// Turns an audio recording into a video in the Photos app. The picture is one still image: the badge of the instrument, the song, the settings and the waveform of the recording. The sound takes almost all the storage of a video.
 enum RecordingVideo {
-    static let fps = 15
-
     /// One input in the picture.
     struct Track {
         let input: Int
@@ -108,16 +106,19 @@ enum RecordingVideo {
     @MainActor
     static func make(audio: URL, card: Card, video: URL) async throws {
         let sound = try await Sound.read(audio)
-        guard let frames = Frames(card: card, sound: sound) else { throw failure(tr("The image of the video was not made.", "La imagen del video no se hizo.")) }
-        try await write(frames: frames, audio: audio, to: video, title: card.title, date: card.date)
+        let renderer = ImageRenderer(content: CardView(card: card, sound: sound))
+        // 540 points at scale 2 give 1080 pixels.
+        renderer.scale = 2
+        guard let image = renderer.cgImage, let frame = pixelBuffer(image) else { throw failure(tr("The image of the video was not made.", "La imagen del video no se hizo.")) }
+        try await write(frame: frame, side: image.width, audio: audio, to: video, title: card.title, date: card.date)
     }
 
     fileprivate nonisolated static func failure(_ text: String) -> NSError {
         NSError(domain: "MobileLogicPro", code: 4, userInfo: [NSLocalizedDescriptionKey: text])
     }
 
-    /// The audio is copied without a new encoding, so it keeps its quality.
-    private nonisolated static func write(frames: Frames, audio: URL, to output: URL, title: String, date: Date) async throws {
+    /// The audio is copied without a new encoding, so it keeps its quality. The video has one frame, which shows until the end of the sound: each frame adds data even when it does not change, so one frame adds the least.
+    private nonisolated static func write(frame: CVPixelBuffer, side: Int, audio: URL, to output: URL, title: String, date: Date) async throws {
         try? FileManager.default.removeItem(at: output)
         let asset = AVURLAsset(url: audio)
         let duration = try await asset.load(.duration)
@@ -128,26 +129,14 @@ enum RecordingVideo {
         let audioOutput = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
         reader.add(audioOutput)
 
-        let side = Int(Layout.size * Layout.scale)
         let writer = try AVAssetWriter(outputURL: output, fileType: .mp4)
         let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: format)
-        // Most of the picture stays the same, so a low bit rate keeps it sharp.
         let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: side,
             AVVideoHeightKey: side,
-            AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: 400_000,
-                AVVideoMaxKeyFrameIntervalKey: fps * 20,
-                AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
-                AVVideoAllowFrameReorderingKey: false,
-            ],
         ])
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: videoInput, sourcePixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey as String: side,
-            kCVPixelBufferHeightKey as String: side,
-        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: videoInput, sourcePixelBufferAttributes: nil)
         writer.add(audioInput)
         writer.add(videoInput)
         writer.metadata = [metadata(.commonIdentifierTitle, title), metadata(.commonIdentifierCreationDate, ISO8601DateFormatter().string(from: date))]
@@ -157,22 +146,13 @@ enum RecordingVideo {
 
         // The writer accepts data for one input only while the other input is not far behind. So each pass of the loop gives data to every input that is ready, and waits only when no input is ready.
         var sample = audioOutput.copyNextSampleBuffer()
-        let count = Int(duration.seconds * Double(fps)) + 1
-        var frame = 0
         var videoFinished = false
         while sample != nil || !videoFinished {
             var progressed = false
             if !videoFinished, videoInput.isReadyForMoreMediaData {
-                if frame < count {
-                    guard let buffer = frames.pixelBuffer(frame, pool: adaptor.pixelBufferPool),
-                          adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(fps))) else {
-                        throw writer.error ?? failure(tr("The video cannot be written.", "El video no se puede escribir."))
-                    }
-                    frame += 1
-                } else {
-                    videoInput.markAsFinished()
-                    videoFinished = true
-                }
+                guard adaptor.append(frame, withPresentationTime: .zero) else { throw writer.error ?? failure(tr("The video cannot be written.", "El video no se puede escribir.")) }
+                videoInput.markAsFinished()
+                videoFinished = true
                 progressed = true
             }
             if let next = sample, audioInput.isReadyForMoreMediaData {
@@ -197,24 +177,37 @@ enum RecordingVideo {
         item.value = value as NSString
         return item
     }
+
+    private nonisolated static func pixelBuffer(_ image: CGImage) -> CVPixelBuffer? {
+        var buffer: CVPixelBuffer?
+        let attributes = [kCVPixelBufferCGImageCompatibilityKey: true, kCVPixelBufferCGBitmapContextCompatibilityKey: true] as CFDictionary
+        CVPixelBufferCreate(nil, image.width, image.height, kCVPixelFormatType_32BGRA, attributes, &buffer)
+        guard let buffer else { return nil }
+        CVPixelBufferLockBaseAddress(buffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        let context = CGContext(
+            data: CVPixelBufferGetBaseAddress(buffer), width: image.width, height: image.height, bitsPerComponent: 8,
+            bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        )
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return buffer
+    }
 }
 
-/// Loudness of a recording, from 0 for silence or 30 dB below the loudest moment, to 1 for the loudest moment.
+/// Loudness of a recording for the waveform.
 private struct Sound {
     static let barCount = 96
 
     let duration: Double
-    /// One value for each bar of the waveform.
+    /// One value for each bar, from 0 for silence or 24 dB below the loudest moment, to 1 for the loudest moment.
     let bars: [Float]
-    /// One value for each frame of the video. After a sound the level falls slowly, so the badge does not flicker.
-    let levels: [Float]
-    /// The frames where a new sound starts, for example a drum hit or a strum.
-    let onsets: [Int]
 
     nonisolated static func read(_ url: URL) async throws -> Sound {
         let file = try AVAudioFile(forReading: url)
         let format = file.processingFormat
-        let window = AVAudioFrameCount(format.sampleRate) / AVAudioFrameCount(RecordingVideo.fps)
+        // The loudness of each tenth of a second.
+        let window = AVAudioFrameCount(format.sampleRate / 10)
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: window) else { throw RecordingVideo.failure(tr("The recording cannot be read.", "La grabación no se puede leer.")) }
         var rms: [Float] = []
         while file.framePosition < file.length {
@@ -225,41 +218,26 @@ private struct Sound {
         return Sound(duration: Double(file.length) / format.sampleRate, rms: rms)
     }
 
-    /// `rms` has one value for each frame of the video.
     private nonisolated init(duration: Double, rms: [Float]) {
         self.duration = duration
         let loudest = rms.max() ?? 0
         // A recording that stays 60 dB below full level counts as silence, for example an input with nothing connected.
-        func scaled(_ value: Float, range: Float) -> Float {
-            loudest > 0.001 ? max(0, 1 + 20 * log10(max(value, 1e-9) / loudest) / range) : 0
+        guard loudest > 0.001 else {
+            bars = [Float](repeating: 0, count: Self.barCount)
+            return
         }
-        bars = rms.isEmpty ? [Float](repeating: 0, count: Self.barCount) : (0..<Self.barCount).map { bar in
+        bars = (0..<Self.barCount).map { bar in
             let start = bar * rms.count / Self.barCount
             let part = rms[start..<max((bar + 1) * rms.count / Self.barCount, start + 1)]
-            return scaled(part.reduce(0, +) / Float(part.count), range: 24)
+            return max(0, 1 + 20 * log10(max(part.reduce(0, +) / Float(part.count), 1e-9) / loudest) / 24)
         }
-        var held: Float = 0
-        var levels: [Float] = []
-        var onsets: [Int] = []
-        for (frame, value) in rms.map({ scaled($0, range: 30) }).enumerated() {
-            // A new sound is clearly louder than the level that the sounds before it leave.
-            if value > 0.4, value > held + 0.15, frame - (onsets.last ?? -RecordingVideo.fps) >= RecordingVideo.fps / 4 { onsets.append(frame) }
-            held = max(value, held * 0.88)
-            levels.append(held)
-        }
-        self.levels = levels
-        self.onsets = onsets
     }
 }
 
-/// Positions in the picture, in points from the top left. The picture has 540 points at 2 pixels per point.
+/// Positions in the picture, in points from the top left.
 private struct Layout {
     static let size: CGFloat = 540
-    static let scale: CGFloat = 2
     static let wave = CGRect(x: 32, y: 404, width: 476, height: 48)
-    /// Top of the time under the waveform.
-    static let timeTop: CGFloat = 460
-    static let timeSize: CGFloat = 13
 
     let badgeCenter: CGPoint
     let badgeSize: CGFloat
@@ -268,160 +246,40 @@ private struct Layout {
         badgeCenter = mix ? CGPoint(x: 88, y: 122) : CGPoint(x: 270, y: 150)
         badgeSize = mix ? 104 : 150
     }
-
-    /// The frames of the video count pixels from the bottom left.
-    static func pixel(_ point: CGPoint) -> CGPoint {
-        CGPoint(x: point.x * scale, y: (size - point.y) * scale)
-    }
-
-    static func pixel(_ rect: CGRect) -> CGRect {
-        CGRect(x: rect.minX * scale, y: (size - rect.maxY) * scale, width: rect.width * scale, height: rect.height * scale)
-    }
 }
 
-/// The layers of the picture. Each frame draws them in this order: the card, the glow, the rings, the badge, the lit part of the waveform, the playhead and the time.
-private struct Frames: @unchecked Sendable {
-    let card: CGImage
-    /// The square of the card around the badge with a light that is brighter at each step. The squares are opaque, so a frame copies the step of its level without blending, which is many times faster.
-    let glows: [CGImage]
-    let badge: CGImage
-    let lit: CGImage
-    let color: CGColor
-    let font: UIFont
-    let layout: Layout
-    let sound: Sound
-
-    @MainActor
-    init?(card: RecordingVideo.Card, sound: Sound) {
-        func render(_ view: some View) -> CGImage? {
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = Layout.scale
-            return renderer.cgImage
-        }
-        layout = Layout(mix: card.isMix)
-        let tints = card.tints
-        let litStyle = card.isMix
-            ? AnyShapeStyle(LinearGradient(colors: tints.map { $0.mix(with: .white, by: 0.15) }, startPoint: .leading, endPoint: .trailing))
-            : AnyShapeStyle(LinearGradient(colors: [tints[0], tints[0].mix(with: .white, by: 0.5), tints[0]], startPoint: .top, endPoint: .bottom))
-        guard let base = render(CardView(card: card, sound: sound, layout: layout)),
-              let badge = render(Badge(icon: card.icon, tints: tints, size: layout.badgeSize)),
-              let lit = render(WaveShape(bars: sound.bars).fill(litStyle).frame(width: Layout.wave.width, height: Layout.wave.height)) else { return nil }
-        self.card = Self.converted(base) ?? base
-        self.badge = Self.converted(badge) ?? badge
-        self.lit = Self.converted(lit) ?? lit
-        let accent = UIColor(card.accent).cgColor
-        color = accent
-        guard let glows = Self.glows(over: self.card, color: accent, center: Layout.pixel(layout.badgeCenter), side: Int(layout.badgeSize * Layout.scale * 2.3) / 2 * 2) else { return nil }
-        self.glows = glows
-        font = .monospacedDigitSystemFont(ofSize: Layout.timeSize * Layout.scale, weight: .semibold)
-        self.sound = sound
-    }
-
-    /// Squares of `side` pixels around `center` with a radial gradient over the card. `side` is even, so that the frames draw the squares on whole pixels, without a new sampling.
-    private static func glows(over card: CGImage, color: CGColor, center: CGPoint, side: Int) -> [CGImage]? {
-        guard let gradient = CGGradient(colorsSpace: nil, colors: [0.6, 0.25, 0].map { color.copy(alpha: $0) ?? color } as CFArray, locations: [0, 0.45, 1]) else { return nil }
-        let middle = CGPoint(x: side / 2, y: side / 2)
-        let images = (0..<10).compactMap { step -> CGImage? in
-            let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                    bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-            context?.draw(card, in: CGRect(x: middle.x - center.x, y: middle.y - center.y, width: CGFloat(card.width), height: CGFloat(card.height)))
-            context?.setAlpha(0.2 + 0.8 * CGFloat(step) / 9)
-            context?.drawRadialGradient(gradient, startCenter: middle, startRadius: 0, endCenter: middle, endRadius: CGFloat(side / 2), options: [])
-            return context?.makeImage()
-        }
-        return images.count == 10 ? images : nil
-    }
-
-    /// The image in the pixel format of the frames, so that each frame copies it without a conversion.
-    private static func converted(_ image: CGImage) -> CGImage? {
-        let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return context?.makeImage()
-    }
-
-    func pixelBuffer(_ frame: Int, pool: CVPixelBufferPool?) -> CVPixelBuffer? {
-        var buffer: CVPixelBuffer?
-        guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess, let buffer else { return nil }
-        CVPixelBufferLockBaseAddress(buffer, [])
-        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
-        guard let context = CGContext(
-            data: CVPixelBufferGetBaseAddress(buffer), width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer), bitsPerComponent: 8,
-            bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-        ) else { return nil }
-        draw(frame, in: context)
-        return buffer
-    }
-
-    private func draw(_ frame: Int, in context: CGContext) {
-        let scale = Layout.scale
-        context.draw(card, in: CGRect(x: 0, y: 0, width: card.width, height: card.height))
-        let level = CGFloat(sound.levels.isEmpty ? 0 : sound.levels[min(frame, sound.levels.count - 1)])
-        let center = Layout.pixel(layout.badgeCenter)
-        func square(_ side: CGFloat) -> CGRect { CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side) }
-
-        let glow = glows[Int((level * CGFloat(glows.count - 1)).rounded())]
-        context.draw(glow, in: square(CGFloat(glow.width)))
-
-        let life = RecordingVideo.fps * 6 / 5
-        for onset in sound.onsets where onset <= frame && frame < onset + life {
-            let progress = CGFloat(frame - onset) / CGFloat(life)
-            context.setStrokeColor(color.copy(alpha: 0.7 * pow(1 - progress, 1.5)) ?? color)
-            context.setLineWidth((1 + 4 * (1 - progress)) * scale)
-            context.strokeEllipse(in: square(layout.badgeSize * (1 + 2.2 * progress) * scale))
-        }
-
-        context.draw(badge, in: square(CGFloat(badge.width) * (1 + 0.06 * level)))
-
-        let wave = Layout.pixel(Layout.wave)
-        let x = wave.minX + wave.width * CGFloat(min(1, Double(frame) / Double(RecordingVideo.fps) / max(sound.duration, 0.001)))
-        context.saveGState()
-        context.clip(to: CGRect(x: wave.minX, y: wave.minY, width: x - wave.minX, height: wave.height))
-        context.draw(lit, in: wave)
-        context.restoreGState()
-
-        context.saveGState()
-        context.setShadow(offset: .zero, blur: 10 * scale, color: color)
-        context.setFillColor(CGColor(gray: 1, alpha: 1))
-        context.addPath(CGPath(roundedRect: CGRect(x: x - scale, y: wave.minY - 6 * scale, width: 2 * scale, height: wave.height + 12 * scale), cornerWidth: scale, cornerHeight: scale, transform: nil))
-        context.fillPath()
-        context.restoreGState()
-
-        let text = NSAttributedString(string: CardView.time(Double(frame / RecordingVideo.fps)), attributes: [
-            .font: font, NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 0.9),
-        ])
-        context.textMatrix = .identity
-        context.textPosition = CGPoint(x: wave.minX, y: (Layout.size - Layout.timeTop) * scale - font.ascender)
-        CTLineDraw(CTLineCreateWithAttributedString(text), context)
-    }
-}
-
-/// The parts of the picture that stay the same: the background, the header, the text, the dark waveform and the line about the sound problems.
+/// The still image of the video: the background, the header, the badge, the text, the waveform and the line about the sound problems.
 private struct CardView: View {
     let card: RecordingVideo.Card
     let sound: Sound
-    let layout: Layout
+    private var layout: Layout { Layout(mix: card.isMix) }
 
     var body: some View {
+        let tints = card.tints
         ZStack(alignment: .topLeading) {
             background
             header.place(CGRect(x: 32, y: 26, width: 476, height: 26))
+            Badge(icon: card.icon, tints: tints, size: layout.badgeSize)
+                .shadow(color: card.accent.opacity(0.45), radius: layout.badgeSize / 5)
+                .position(layout.badgeCenter)
             if card.isMix { mix } else { single }
-            WaveShape(bars: sound.bars).fill(.white.opacity(0.16)).place(Layout.wave)
-            Text(Self.time(sound.duration))
-                .font(.system(size: Layout.timeSize, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.5))
-                .place(CGRect(x: Layout.wave.minX, y: Layout.timeTop, width: Layout.wave.width, height: 18), alignment: .topTrailing)
+            WaveShape(bars: sound.bars)
+                .fill(card.isMix
+                    ? AnyShapeStyle(LinearGradient(colors: tints.map { $0.mix(with: .white, by: 0.15) }, startPoint: .leading, endPoint: .trailing))
+                    : AnyShapeStyle(LinearGradient(colors: [tints[0], tints[0].mix(with: .white, by: 0.5), tints[0]], startPoint: .top, endPoint: .bottom)))
+                .place(Layout.wave)
+            HStack {
+                Text("0:00")
+                Spacer()
+                Text("\(Int(sound.duration) / 60):\(String(format: "%02d", Int(sound.duration) % 60))")
+            }
+            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.5))
+            .place(CGRect(x: Layout.wave.minX, y: 460, width: Layout.wave.width, height: 18))
             footer.place(CGRect(x: 32, y: 494, width: 476, height: 20))
         }
         .frame(width: Layout.size, height: Layout.size)
         .foregroundStyle(.white)
-    }
-
-    /// For example "3:07".
-    static func time(_ seconds: Double) -> String {
-        "\(Int(seconds) / 60):\(String(format: "%02d", Int(seconds) % 60))"
     }
 
     /// Light from the color of each input on a dark ground, and circles around the badge like the waves of a sound.
