@@ -1,6 +1,6 @@
 # Channel strip
 
-A channel strip is the processing chain of one input of the audio interface. The app has one channel strip for each input, four at most. The instrument of a channel strip decides its presets and its effects: pitch correction and harmony for a voice, Body for an acoustic guitar, drive and an amplifier sound for an electric guitar.
+A channel strip is the processing chain of one input of the audio interface. The app has one channel strip for each input, four at most. The instrument of a channel strip decides its presets and its effects: pitch correction, harmony and Mic enhance for a voice, Body for an acoustic guitar, drive and an amplifier sound for an electric guitar.
 
 ![The channel strip of an acoustic guitar with Body, Drive and Delay on](images/phone-channel-strip.png)
 
@@ -20,7 +20,7 @@ A channel strip is the processing chain of one input of the audio interface. The
 ## Signal path
 
 ```
-input -> Body -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay -> level -> mix
+input -> Body -> Mic enhance -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay -> level -> mix
                                                                                                                               \-> reverb send -> shared reverb
 ```
 
@@ -28,7 +28,7 @@ Each instrument runs only its own parts:
 
 | Instrument | Presets | Microphone sound | Pitch | Effects |
 |---|---|---|---|---|
-| Voice | Natural, Warm, Bright, Flat | | Correction, Harmony | Chorus, Echo |
+| Voice | Natural, Warm, Bright, Flat | Mic enhance | Correction, Harmony | Chorus, Echo |
 | Acoustic guitar | Natural, Warm, Bright, Flat | Body | | Drive, Chorus, Tremolo, Delay |
 | Electric guitar | Clean, Crunch, Lead, Flat | | | Drive, Chorus, Tremolo, Delay |
 | Piano | Natural, Warm, Bright, Flat | | | Chorus, Tremolo, Delay |

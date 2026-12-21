@@ -20,7 +20,7 @@ docker run --rm -v "$PWD":/workspace -w /workspace/DSP swift:6.2 swift test
 
 Add `-c release` after `swift test` to test an optimized build.
 
-The tests cover the EQ filters, the compressor, the limiter and its hold, the count of clipped input samples and of limited frames, the switch of pitch correction and harmony without a click, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the drums, the speaker cabinet filter, the swap of the inputs, inputs that are off, four inputs, mono and stereo output, processing speed with two and with four inputs, the loop, its layers with their own length, Snap to notes, and the drums in the loop and in their recording.
+The tests cover the EQ filters, the compressor, the limiter and its hold, the count of clipped input samples and of limited frames, the switch of pitch correction and harmony without a click, the reverb, pitch detection, pitch correction for one and for two voices, the scales, Custom scales, the note names of each key, harmony, the Body filter, Mic enhance, drive, chorus, tremolo, delay, the presets of every instrument, Track without effects, the drums, the speaker cabinet filter, the swap of the inputs, inputs that are off, four inputs, mono and stereo output, processing speed with two and with four inputs, the loop, its layers with their own length, Snap to notes, and the drums in the loop and in their recording. When `measure/voice/karaoke.wav` exists, a test also runs Mic enhance on the recording that its profile is made from.
 
 ## Measure the processing speed
 
@@ -75,6 +75,7 @@ To add a screen, save its screenshot in `docs/screens/` at the same size, and ad
 ## Other tools
 
 - The Body filter: `tools/body_filter.py`, see the Body documentation.
+- The profile of Mic enhance: `tools/mic_profile.py`, see the Mic enhance documentation.
 - The drum sounds: `tools/make_kit.py`, see the Drums documentation.
 - The pedal firmware: `pedal/firmware/`, see the Enya pedal documentation.
 

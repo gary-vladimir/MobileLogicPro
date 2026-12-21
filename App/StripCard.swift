@@ -76,6 +76,13 @@ struct StripCard: View {
                 SliderRow(title: tr("Body", "Cuerpo"), label: percentLabel(strip.body.amount), value: $strip.body.amount, range: 0...1)
             }
         }
+        if instrument.hasEnhance {
+            SectionLabel(tr("Microphone", "Micrófono"))
+            Chip(title: tr("Mic enhance", "Mejorar micrófono"), on: $strip.enhance)
+            Text(tr("For the karaoke microphone: less hiss and the tone of the Samson C01.", "Para el micrófono de karaoke: menos ruido y el tono del Samson C01."))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+        }
         if instrument.hasPitch { PitchControls(strip: $strip, corrector: channel?.corrector) }
         if instrument.hasEffects { EffectControls(strip: $strip, tempo: $tempo) }
     }

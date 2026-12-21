@@ -43,7 +43,7 @@ The language button in the top bar shows the language of the app, EN or ES. A pr
 2. On each channel strip, press the instrument name and select what is connected to its input. If the cables are connected the other way around, press Swap inputs. Press Off on the channel strip of each input that you do not use.
 3. Play your loudest part and check that CLIP stays dark. Set Level and Reverb for each channel strip and select a preset. Keep the meters out of the red zone.
 4. For a voice, turn on Correction or Harmony, and select the key and the scale of the song under Key and tempo. This card is under the channel strip of the first voice. Without a voice it is under Drums.
-5. For an acoustic guitar, turn on Body and set the Body slider.
+5. For an acoustic guitar, turn on Body and set the Body slider. For a voice on the karaoke microphone, turn on Mic enhance.
 6. Turn on the effects. For a delay, select a delay preset and set the tempo under Key and tempo: press Tap on each beat for one bar.
 7. Press a song at the top of the screen to apply it.
 8. Use the Loop card or the pedal to make loops, and the drum pad to play drums.
@@ -58,7 +58,7 @@ A song is a named copy of the key, the scale, the tempo and the effects of all f
 - Press + Song to save the current settings as a new song.
 - Press and hold a song to save the current settings to it, or to delete it.
 
-A song does not change the instruments, their presets, Body, Level, Mute, Off, Swap inputs, Mono or Stereo, Volume, Loop level, the inputs in the loop and the hold actions of the pedal. A new installation has two songs: Take It All and Welcome to the Jungle.
+A song does not change the instruments, their presets, Body, Mic enhance, Level, Mute, Off, Swap inputs, Mono or Stereo, Volume, Loop level, the inputs in the loop and the hold actions of the pedal. A new installation has two songs: Take It All and Welcome to the Jungle.
 
 ## Settings
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Processing chain of one input: body, pitch correction and harmony, EQ, compressor, drive, speaker cabinet, chorus, tremolo, delay, gain. The instrument decides which parts run.
+/// Processing chain of one input: body, Mic enhance, pitch correction and harmony, EQ, compressor, drive, speaker cabinet, chorus, tremolo, delay, gain. The instrument decides which parts run.
 ///
 /// The UI thread writes the public parameters and the audio thread reads them. Each parameter is one machine word, so a read never sees a partial write.
 public final class ChannelStrip {
@@ -19,6 +19,8 @@ public final class ChannelStrip {
     public var pitchCorrection = false
     /// Share of the microphone sound of an acoustic guitar, 0 to 1. At 0 the strip uses the cable signal alone.
     public var body: Float = 0
+    /// Gives a karaoke microphone the tone of a studio microphone and removes most of its hiss. Only the voice has it.
+    public var enhance = false
     /// Amount of each effect, 0 to 1. 0 turns the effect off.
     public var drive: Float = 0
     public var chorus: Float = 0
@@ -47,6 +49,7 @@ public final class ChannelStrip {
     private var cabinetLowPass = (Biquad(), Biquad())
     private var smoothedGain: Float = 0
     private let bodyUnit = Body()
+    private let enhanceUnit: MicEnhance
     private var bodyAmount: Float = 0
     private var highPass = Biquad()
     private var lowShelf = Biquad()
@@ -72,6 +75,7 @@ public final class ChannelStrip {
         self.sampleRate = sampleRate
         levelDecay = expf(-1 / (0.3 * sampleRate))
         corrector = PitchCorrector(sampleRate: sampleRate)
+        enhanceUnit = MicEnhance(sampleRate: sampleRate)
         chorusUnit = Chorus(sampleRate: sampleRate)
         delayUnit = Delay(sampleRate: sampleRate)
         delayTailLength = Int(20 * sampleRate)
@@ -91,6 +95,7 @@ public final class ChannelStrip {
         // The amount moves to its new value over a few milliseconds, so the switch makes no click.
         bodyAmount = body > 0 || bodyAmount > 0.001 ? bodyAmount + (body - bodyAmount) * 0.002 : 0
         var x = bodyUnit.process(input, amount: bodyAmount)
+        x = enhanceUnit.process(x, on: enhance && instrument.hasEnhance)
         if instrument.hasPitch, pitchCorrection || corrector.harmonySteps != 0 || corrector.fading {
             x = corrector.process(x, correct: pitchCorrection)
         } else {

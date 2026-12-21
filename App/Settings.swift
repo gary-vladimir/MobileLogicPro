@@ -26,6 +26,8 @@ struct Settings: Codable, Equatable {
         var looped = true
         /// Share of the microphone sound of an acoustic guitar. At 0 the strip uses the cable signal alone.
         var body = Effect(amount: 1)
+        /// Gives the karaoke microphone the tone of the studio microphone and removes most of its hiss.
+        var enhance = false
         var pitchCorrection = true
         /// Seconds.
         var retuneTime: Float = 0.03
@@ -100,6 +102,7 @@ struct Settings: Codable, Equatable {
             let instrument = kind
             var names: [String] = []
             if instrument.hasBody, body.on { names.append(name(of: .body)) }
+            if instrument.hasEnhance, enhance { names.append(tr("Mic enhance", "Mejorar micrófono")) }
             if instrument.hasPitch {
                 if pitchCorrection { names.append(tr("Pitch correction", "Corrección de afinación")) }
                 if harmonySteps != 0 { names.append(name(of: .harmony)) }
@@ -128,11 +131,12 @@ struct Settings: Codable, Equatable {
             }
         }
 
-        /// A song does not change what is connected to an input: the instrument, its preset, its body setting, its level, the mute switch, the off switch and the loop switch.
+        /// A song does not change what is connected to an input: the instrument, its preset, its body setting, Mic enhance, its level, the mute switch, the off switch and the loop switch.
         fileprivate mutating func keepSetup(of other: Strip) {
             instrument = other.instrument
             preset = other.preset
             body = other.body
+            enhance = other.enhance
             gain = other.gain
             muted = other.muted
             enabled = other.enabled

@@ -46,7 +46,7 @@ flowchart LR
 One channel strip:
 
 ```
-body -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay -> level
+body -> Mic enhance -> pitch correction -> harmony -> EQ -> compressor -> drive -> speaker cabinet -> chorus -> tremolo -> delay -> level
 ```
 
 Input 3 and input 4 exist only with an interface that has four inputs. The screen numbers the drums as the input after the inputs of the interface. The instrument of a channel strip decides which parts of the channel strip run. A channel strip runs only when its input exists and the strip is on, so a missing input needs no processing. The recording of each input is taken before the channel strip.
@@ -94,6 +94,7 @@ A drum kit is a reference that the audio thread only reads. When the main thread
 | `Biquad.swift` | the EQ filters |
 | `Compressor.swift`, `Limiter.swift` | dynamics |
 | `Body.swift`, `BodyFilter.swift` | the Body filter and its 2048 taps |
+| `MicEnhance.swift`, `MicProfile.swift` | Mic enhance and the values measured from the karaoke microphone |
 | `PitchDetector.swift`, `PitchShifter.swift`, `PitchCorrector.swift`, `Tuning.swift` | pitch correction, harmony, keys and scales |
 | `Drive.swift`, `Modulation.swift`, `Delay.swift`, `Reverb.swift` | effects |
 | `Looper.swift`, `NoteDetector.swift` | the loop and Snap to notes |
@@ -127,6 +128,7 @@ A drum kit is a reference that the audio thread only reads. When the main thread
 | `pedal/firmware/` | the firmware of the pedal, its test programs and its Docker build |
 | `pedal/code.py` | the firmware of the second pedal (CircuitPython) |
 | `tools/body_filter.py` | makes the Body filter from two recordings |
+| `tools/mic_profile.py` | makes the profile of Mic enhance from two recordings |
 | `tools/make_kit.py` | makes the drum sound files from the sample libraries |
 | `tools/render_screens.py` | makes the pictures of the documentation |
 | `tools/pedal_capture.swift` | prints what a Bluetooth device sends |
@@ -135,4 +137,4 @@ A drum kit is a reference that the audio thread only reads. When the main thread
 
 ## Processing speed
 
-On a Mac with an M1 Max processor, a voice with every effect needs 0.9 % of one processor core, and an acoustic guitar with every effect 1.3 %. So four inputs need about 5 %. The Body filter and the pitch detector need the most. Both use four or two partial sums that the processor adds at the same time, which makes a voice with every effect 2.5 times faster and an acoustic guitar with every effect 1.4 times faster than with one sum. The speed is not measured on the iPhone, but the top bar shows the load there. On a simulator with a release build and a silent input, the load is 0 % to 8 %.
+On a Mac with an M1 Max processor, a voice with Mic enhance and every effect needs 1.5 % of one processor core, and an acoustic guitar with every effect 1.4 %. So four inputs need about 6 %. Mic enhance, the Body filter and the pitch detector need the most. The Body filter and the pitch detector use four or two partial sums that the processor adds at the same time, which makes an acoustic guitar with every effect 1.4 times faster than with one sum. The speed is not measured on the iPhone, but the top bar shows the load there. On a simulator with a release build and a silent input, the load is 0 % to 8 %.

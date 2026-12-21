@@ -8,6 +8,7 @@ A live sound app for voice, guitar, loops and drums on an iPhone 18 Pro with a U
 
 - [Channel strips](docs/channel-strip.md): up to four inputs, each with an instrument (voice, acoustic or electric guitar, piano, ukulele, track), EQ and compressor presets, pitch correction, harmony, drive, chorus, tremolo, delay and reverb.
 - [Body](docs/body.md): a filter measured from a real guitar that makes the pickup sound like a microphone in front of the guitar.
+- [Mic enhance](docs/mic-enhance.md): a button that gives a wireless karaoke microphone the tone of a Samson C01 studio microphone and makes its hiss 20 dB quieter, measured from both microphones on the same singing.
 - [Looper](docs/looper.md): record, overdub, undo and redo. Each layer has its own length: a quarter, a half, or 1, 2, 3 or more times the loop. Snap to notes moves each press to the note that you meant.
 - [Enya pedal](docs/enya-pedal.md): an Enya footswitch with new firmware that controls the looper over Bluetooth and shows its state on four lights.
 - [Drums](docs/drums.md): four kits for a USB MIDI drum pad, from free multi-sampled libraries, with sounds that follow the key and the tempo of the song.
@@ -36,6 +37,7 @@ An iPhone with USB-C and iOS 18 or later, a Behringer UMC202HD (two inputs) or U
 | [Safety](docs/safety.md) | protections, start and stop procedure |
 | [Channel strip](docs/channel-strip.md) | instruments, presets, pitch correction, harmony, effects, delay presets |
 | [Body](docs/body.md) | the microphone sound filter and how to measure it for another guitar |
+| [Mic enhance](docs/mic-enhance.md) | the karaoke microphone with the tone of the Samson C01 and without hiss, what the measurement found, how to measure another microphone |
 | [Looper](docs/looper.md) | loop buttons, layers with their own length, states, memory, Snap to notes |
 | [Enya pedal](docs/enya-pedal.md) | pedal use, hold actions, lights, Bluetooth protocol, firmware, board, reverse engineering |
 | [Drums](docs/drums.md) | drum pad notes, kits, sounds, editor, sample libraries |
@@ -64,13 +66,13 @@ xcodebuild -project MobileLogicPro.xcodeproj -target MobileLogicPro -sdk iphones
 App/              iOS app (SwiftUI): audio engine, screen, pedal, MIDI, recording, drum sounds
 DSP/              Swift package with all sound processing, tested in Docker
 pedal/            firmware of the Enya footswitch (C, Docker build) and of a second pedal (CircuitPython)
-tools/            Body filter, drum kit builder, documentation pictures, Bluetooth capture
+tools/            Body filter, Mic enhance profile, drum kit builder, documentation pictures, Bluetooth capture
 docs/             documentation, screenshots and rendered pictures
 ```
 
 ## Status
 
-The app is finished and in use on an iPhone 18 Pro with the UMC202HD, a microphone, an acoustic guitar and the Enya pedal. Four inputs with the UMC404HD and the drum pad on the iPhone are not verified yet. Each document ends with what is verified and how.
+The app is finished and in use on an iPhone 18 Pro with the UMC202HD, a microphone, an acoustic guitar and the Enya pedal. Four inputs with the UMC404HD, the drum pad and Mic enhance on the iPhone are not verified yet. Each document ends with what is verified and how.
 
 ## Credits
 

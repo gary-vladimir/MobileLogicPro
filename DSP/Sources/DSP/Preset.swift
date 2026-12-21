@@ -29,6 +29,8 @@ public enum Instrument: Int, CaseIterable, Sendable {
     public var hasPitch: Bool { self == .voice }
     /// The Body filter is measured from an acoustic guitar.
     public var hasBody: Bool { self == .acousticGuitar }
+    /// Mic enhance is measured from a voice.
+    public var hasEnhance: Bool { self == .voice }
     public var hasDrive: Bool { self == .acousticGuitar || self == .electricGuitar }
     /// Track is for any other instrument, for example a drum pad: it has Level and Reverb, and no other effect.
     public var hasEffects: Bool { self != .track }

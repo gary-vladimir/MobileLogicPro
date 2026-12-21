@@ -341,6 +341,7 @@ final class AudioEngine {
             strip.looped = values.looped
             strip.presetIndex = values.preset
             strip.body = values.body.value
+            strip.enhance = values.enhance
             strip.drive = values.drive.value
             strip.chorus = values.chorus.value
             strip.tremolo = values.tremolo.value

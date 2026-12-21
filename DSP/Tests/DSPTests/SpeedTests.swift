@@ -39,6 +39,8 @@ private func threadTime() -> Double {
 
     let body = Body()
     measure("body") { body.process($0, amount: 1) }
+    let enhance = MicEnhance(sampleRate: sampleRate)
+    measure("mic enhance") { enhance.process($0, on: true) }
     let detector = PitchDetector(sampleRate: sampleRate)
     measure("pitch detector") { detector.push($0) ? 1 : 0 }
     let corrector = PitchCorrector(sampleRate: sampleRate)
@@ -62,7 +64,7 @@ private func threadTime() -> Double {
     measure("drums with 9 sounds at once") { _ in drums.process() }
     let plain = strip(.voice)
     measure("channel strip without effects") { plain.process($0) }
-    let voice = strip(.voice) { $0.pitchCorrection = true; $0.corrector.harmonySteps = 2; $0.chorus = 0.5; $0.delay = 0.5 }
+    let voice = strip(.voice) { $0.enhance = true; $0.pitchCorrection = true; $0.corrector.harmonySteps = 2; $0.chorus = 0.5; $0.delay = 0.5 }
     measure("voice with every effect") { voice.process($0) }
     let guitar = strip(.acousticGuitar) { $0.body = 1; $0.drive = 0.5; $0.chorus = 0.5; $0.tremolo = 0.5; $0.delay = 0.5 }
     measure("acoustic guitar with every effect") { guitar.process($0) }
