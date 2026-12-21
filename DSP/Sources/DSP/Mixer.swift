@@ -23,6 +23,12 @@ public final class Mixer {
 
     private let reverb: Reverb
     private var limiter = Limiter()
+    /// Frames that the karaoke microphone comes later than the other inputs.
+    private let micDelay: Int
+    /// The loop sums of the other inputs, three values for each frame. They wait here for the karaoke microphone while the loop records it, so the loop gets all inputs in time with each other.
+    private let waiting: UnsafeMutablePointer<Float>
+    private let waitingMask: Int
+    private var waitingFrame = 0
 
     /// `loopSeconds` is the audio that the loop memory holds. With 0 the loop cannot record. `drumHits` brings the hits of a drum pad, and `drumKit` holds the first drum sounds (see `Drums`).
     public init(sampleRate: Float, loopSeconds: Float = 0, drumHits: DrumHits = DrumHits(), drumKit: DrumKit? = nil) {
@@ -38,6 +44,16 @@ public final class Mixer {
         strips = [first, second, third, fourth]
         reverb = Reverb(sampleRate: sampleRate)
         limiter.set(sampleRate: sampleRate)
+        micDelay = Int((MicProfile.delay * sampleRate).rounded())
+        var frames = 1
+        while frames <= micDelay { frames *= 2 }
+        waitingMask = frames - 1
+        waiting = .allocate(capacity: 3 * frames)
+        waiting.initialize(repeating: 0, count: 3 * frames)
+    }
+
+    deinit {
+        waiting.deallocate()
     }
 
     /// The sums of one frame over the channel strips.
@@ -49,6 +65,10 @@ public final class Mixer {
         var loopSignal: Float = 0
         var loopSend: Float = 0
         var loopInput: Float = 0
+        /// The same for the karaoke microphone, which is not in the sums above.
+        var lateSignal: Float = 0
+        var lateSend: Float = 0
+        var lateInput: Float = 0
     }
 
     /// Runs one channel strip for one sample and adds it to the sums. A nil input is a strip that is off or has no input.
@@ -59,7 +79,11 @@ public final class Mixer {
         let send = signal * strip.reverbSend
         frame.signal += signal
         frame.send += send
-        if strip.looped {
+        if strip.looped, strip.enhancing {
+            frame.lateSignal += signal
+            frame.lateSend += send
+            frame.lateInput += input[index]
+        } else if strip.looped {
             frame.loopSignal += signal
             frame.loopSend += send
             frame.loopInput += input[index]
@@ -72,6 +96,9 @@ public final class Mixer {
         let secondIn = second.enabled ? (swapped ? input1 : input2) : nil
         let thirdIn = third.enabled ? input3 : nil
         let fourthIn = fourth.enabled ? input4 : nil
+        let late = first.looped && first.enhancing || second.looped && second.enhancing || third.looped && third.enhancing || fourth.looped && fourth.enhancing
+        let delay = late ? micDelay : 0
+        looper.inputDelay = delay
         looper.handlePresses()
         drums.handleHits()
         for i in 0..<count {
@@ -87,7 +114,13 @@ public final class Mixer {
                 frame.loopSend += drum * drums.reverbSend
                 frame.loopInput += drum
             }
-            let loop = looper.process(signal: frame.loopSignal, send: frame.loopSend, input: frame.loopInput)
+            let slot = 3 * (waitingFrame & waitingMask)
+            waiting[slot] = frame.loopSignal
+            waiting[slot + 1] = frame.loopSend
+            waiting[slot + 2] = frame.loopInput
+            let read = 3 * ((waitingFrame - delay) & waitingMask)
+            waitingFrame &+= 1
+            let loop = looper.process(signal: waiting[read] + frame.lateSignal, send: waiting[read + 1] + frame.lateSend, input: waiting[read + 2] + frame.lateInput)
             let dry = frame.signal + drum + loop.signal
             let wet = reverb.process(frame.send + drum * drums.reverbSend + loop.send)
             var l = dry + (stereo ? wet.left : 0.5 * (wet.left + wet.right))

@@ -172,6 +172,30 @@ func presetsChangeTone(instrument: Instrument) {
     #expect(abs(dB(rms(half.left) / rms(output.left)) + 6) < 0.5)
 }
 
+@Test func loopPlaysTheKaraokeMicrophoneInTimeWithTheOtherInputs() {
+    /// Records a loop of half a second with a tone burst on the voice with Mic enhance or on the guitar. Returns the frame of the loudest sample while the loop records and while it plays.
+    func loudest(voice: Bool) -> (recorded: Int, played: Int) {
+        let mixer = Mixer(sampleRate: sampleRate, loopSeconds: 2)
+        mixer.first.enhance = true
+        mixer.first.reverbSend = 0
+        mixer.second.reverbSend = 0
+        let silence = [Float](repeating: 0, count: 24000)
+        var burst = silence
+        burst.replaceSubrange(10000..<10960, with: sine(1000, seconds: 0.02, amplitude: 0.3))
+        mixer.looper.press(.loop)
+        let recorded = render(mixer, input1: voice ? burst : silence, input2: voice ? silence : burst).left
+        mixer.looper.press(.loop)
+        let played = render(mixer, input1: silence, input2: silence).left
+        func peak(_ x: [Float]) -> Int { x.indices.max { abs(x[$0]) < abs(x[$1]) }! }
+        return (peak(recorded), peak(played))
+    }
+    let guitar = loudest(voice: false)
+    #expect(guitar.played == guitar.recorded)
+    // The karaoke microphone comes late, so the loop plays it that much earlier.
+    let voice = loudest(voice: true)
+    #expect(voice.played == voice.recorded - Int((MicProfile.delay * sampleRate).rounded()))
+}
+
 @Test func loopRecordsTheDrumsOnlyWhenTheyAreInTheLoop() {
     func secondPass(drumsLooped: Bool) -> Float {
         let mixer = Mixer(sampleRate: sampleRate, loopSeconds: 2)

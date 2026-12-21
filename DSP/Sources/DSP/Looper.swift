@@ -39,6 +39,8 @@ public final class Looper {
     public var level: Float = 1
     /// Frames from the output of a loop frame to the input of a note that the player plays on it: the latency of the interface. An overdub moves its input this far back, so the layer is in time with the loop.
     public var latency = 0
+    /// Frames that the mixer delays the input of the loop while the loop records the karaoke microphone, so the other inputs are as late as that microphone. The loop plays this far ahead of its input, so it stays in time with the player. The mixer writes it for each block.
+    public var inputDelay = 0
     /// true moves the start and the end of a recording to the notes next to the presses.
     public var snap = false
 
@@ -527,7 +529,7 @@ public final class Looper {
         endAt -= (endAt - origin) & 3
         setLength(endAt - origin)
         recorded = position
-        time = now - endAt
+        time = now - endAt + inputDelay
         position = time % length
         // A loop that is already under way fades in.
         playGain = position < 4 && !stops ? 1 : 0
@@ -566,7 +568,7 @@ public final class Looper {
         guard end - origin >= shortest, end <= frame, end - origin <= recorded else { return }
         endAt = end
         setLength(end - origin)
-        time = frame - end
+        time = frame - end + inputDelay
         position = time % length
         if state == .playing { playGain = 0 }
         closeUntil = max(closeUntil, end + Int(6 / fadeStep))
@@ -595,9 +597,10 @@ public final class Looper {
         }
         setLength(frames)
         taken = position
-        time = 0
-        position = 0
-        playGain = 1
+        time = inputDelay
+        position = time % length
+        // A loop that starts after its first frame fades in.
+        playGain = position < 4 ? 1 : 0
         state = .playing
         if smart {
             // The memory is full, so no frames after the end exist for a fade.
@@ -609,8 +612,8 @@ public final class Looper {
     /// Starts a new layer. A layer that an undo removed is erased.
     private func overdub() {
         guard canOverdub else { return }
-        // The layer moves its input back by the latency, so it is in time with the loop.
-        let shift = min(max(latency, 0), length)
+        // The layer moves its input back by the latency and the input delay, so it is in time with the loop.
+        let shift = min(max(latency + inputDelay, 0), length)
         // A press shortly after a note: the layer starts before the press, with that note.
         var early = 0
         if snap {

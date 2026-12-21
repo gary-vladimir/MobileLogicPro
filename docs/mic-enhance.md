@@ -19,7 +19,7 @@ Mic enhance gives the karaoke microphone the tone of the Samson C01 studio micro
 2. On the channel strip of the input, select the instrument Voice.
 3. Press Mic enhance under Microphone.
 
-Mic enhance keeps the loudness of the voice, so the button does not change the level. It adds no latency. A song does not change Mic enhance. The line under the instrument name shows "Mic enhance" while it is on, and the picture of the mix video lists it.
+Mic enhance keeps the loudness of the voice, so the button does not change the level. It adds no latency. While the loop records the channel strip, the loop also makes up for the 27 ms delay of the karaoke microphone: it delays the other inputs of the loop by 27 ms and plays 27 ms ahead of its input. So a voice layer is in time with the loop and with the other inputs. A song does not change Mic enhance. The line under the instrument name shows "Mic enhance" while it is on, and the picture of the mix video lists it.
 
 Use Mic enhance only with the karaoke microphone. With another microphone it removes soft parts of the voice and the treble.
 
@@ -29,7 +29,7 @@ The video of the mix contains the sound with Mic enhance. The video of the input
 
 Both microphones recorded the same 72 seconds of singing at the same time, the Samson C01 on input 1 and the karaoke microphone on input 2:
 
-- The karaoke microphone is wireless and sends its sound 27 ms later than the Samson C01. The delay is in the microphone, so the app cannot remove it. With the latency of the interface, the singer hears the voice from the speaker more than 30 ms late.
+- The karaoke microphone is wireless and sends its sound 27 ms later than the Samson C01. The delay is in the microphone, so the app cannot remove it from the sound of the speaker. With the latency of the interface, the singer hears the voice from the speaker more than 30 ms late.
 - The hiss is steady: it has the same level in the pauses and while the singer sings. It has the same level at every frequency from 2 kHz to 20 kHz (white noise). It has no clicks and almost no hum.
 - The karaoke microphone gives no voice below 100 Hz and above about 12.5 kHz, only hiss. Above 15 kHz it has 27 dB more hiss than the Samson C01 at the same voice level.
 - At the same voice level, the karaoke microphone has 5 to 8 dB more at 125 to 160 Hz, because the singer holds it near the mouth. It has 2 dB more at 1.6 kHz and 4 to 8 dB more at 4 to 6.3 kHz, which sounds harsh. Above 8 kHz it has less voice than hiss.
@@ -99,11 +99,12 @@ The tool needs a karaoke microphone without voice above 15 kHz. For a microphone
 
 - The profile fits one karaoke microphone and one Samson C01. Another karaoke microphone needs its own profile.
 - The recordings of the profile are compressed (AAC). On the iPhone, the hiss above 15 kHz can be a little different from the hiss in the recordings.
-- The loop compensates the latency of the interface, not the 27 ms of the karaoke microphone. So a voice layer from the karaoke microphone is 27 ms late in the loop.
+- When Mic enhance switches on or off during a loop recording, the other inputs of the loop jump by 27 ms in that recording.
 
 ## Verification
 
 - The Mic enhance tests pass in Docker: white noise gets more than 20 dB quieter, the notes of a voice keep their level within 1.5 dB with hiss, the hiss above 4 kHz under a voice gets more than 20 dB quieter, and the switch makes no click.
 - On the recording of the profile, the Swift code makes the hiss above 4 kHz in the long pauses 17.6 dB quieter and does not change the level of the singing. The other values of Measured result come from Python, from the output of the Swift code.
+- The loop tests pass in Docker: the loop plays a sound of the karaoke microphone 27 ms earlier than it came, plays a sound of the guitar at its own time, and puts an overdub with the 27 ms delay at the right frame, with Snap to notes on and off.
 - The button shows on the channel strip of a voice in the simulator, and "Mic enhance" shows in the line under the instrument name.
 - Not verified yet: the sound by ear, and the karaoke microphone on the iPhone.

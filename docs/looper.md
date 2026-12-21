@@ -90,6 +90,8 @@ Stop, Clear, Undo and Redo fade the sound over a few milliseconds, so a button m
 
 The interface delays the sound: you hear the loop late, and your notes reach the app late. The app moves each overdub back by the latency that the top bar shows, so a layer stays in time with the loop.
 
+The wireless karaoke microphone sends its sound 27 ms later than the other inputs. While Mic enhance is on for a channel strip in the loop, the loop delays the other inputs by 27 ms, so all inputs reach the loop at the same time. The loop then plays 27 ms ahead of its input and moves each overdub back by 27 ms more. So the loop and its layers stay in time with the player.
+
 ## Memory
 
 The loop memory holds 5 minutes of audio and uses 115 MB at 48 kHz. It holds two values for each sample: the signal of the channel strips and their reverb send. Each layer uses its own length. A loop has 32 layers at most. While the memory has no room for one more layer as long as the loop, button 1 is gray during play.
@@ -132,6 +134,7 @@ The 7 loops with a large error have a second note within 120 ms of the note that
 ## Code
 
 - `DSP/Sources/DSP/Looper.swift`: the loop recorder and its state machine. The UI thread calls `press` and writes the level, the latency and the switch. The audio thread does everything else. Each value that both threads use is one machine word, so a read never sees a partial write.
+- `DSP/Sources/DSP/Mixer.swift`: sums the inputs of the loop, and delays the inputs other than the karaoke microphone while the loop records it.
 - `DSP/Sources/DSP/NoteDetector.swift`: the note detector.
 - `App/AudioEngine.swift`: `press(_:)` is the entry point for the buttons of the screen and of the pedal.
 
@@ -143,7 +146,7 @@ The 7 loops with a large error have a second note within 120 ms of the note that
 
 ## Verification
 
-- The loop and Snap to notes pass their tests in Docker: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the memory limit, a layer of half the loop, a layer of two times the loop, presses that are 40 ms early or late, the start after a stop with a long layer, the inputs in the loop, the drums in the loop, the detection of notes, the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop.
+- The loop and Snap to notes pass their tests in Docker: record, play, overdub, undo, redo, stop, clear, the fades, the latency of an overdub, the 27 ms delay of the karaoke microphone, the memory limit, a layer of half the loop, a layer of two times the loop, presses that are 40 ms early or late, the start after a stop with a long layer, the inputs in the loop, the drums in the loop, the detection of notes, the start with the first note, the start before a late press, the end at the note next to the press, the overdub that starts late, the overdub without sound and the stop at the end of the loop.
 - On the iPhone with the interface and the pedal, the loop works: the four buttons of the pedal control it, the lights show its state, and a loop with Snap to notes starts with its first note and repeats without a gap, checked by ear.
 - On a simulator the Loop card shows the state that waits for the first note, records with Record now, plays, and adds a layer. A tap on a drum pad starts a loop that waits for its first note. A simulator gives silence as input, so the sound of the loop is not checked there.
 - Not verified: layers with their own length on the iPhone, and the line of the Loop card that shows the length of the last layer.

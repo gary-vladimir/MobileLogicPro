@@ -182,6 +182,8 @@ enum MicProfile {{
     static let release: Float = {RELEASE}
     /// Linear gain that keeps the loudness of the voice.
     static let outputGain: Float = {output_gain:.6g}
+    /// Seconds that the karaoke microphone comes later than the studio microphone: the time of its wireless link.
+    static let delay: Float = {lag / RATE:.6g}
 }}
 """)
 print(f"Wrote {OUTPUT}.")

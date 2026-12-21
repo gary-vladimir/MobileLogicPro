@@ -73,6 +73,21 @@ func smartLoopEndsAtTheNoteNextToThePress(late: Int) {
     #expect(difference < 0.02)
 }
 
+@Test func smartLoopPlaysInTimeWithThePlayerWhenItsInputIsLate() {
+    let looper = smartLooper()
+    looper.inputDelay = 1301
+    let input = phrase(beats: 12)
+    let late = [Float](repeating: 0, count: 1301) + input.dropLast(1301)
+    let end = first + 4 * beat
+    let output = run(looper, late, presses: [(36000, .loop), (end, .loop)])
+    #expect(looper.state == .playing)
+    #expect(abs(looper.length - 4 * beat) < close)
+    // The loop plays the phrase in time with the player, not with its late input.
+    var difference: Float = 0
+    for frame in (end + 2 * beat)..<(end + 7 * beat) { difference = max(difference, abs(output[frame] - input[frame - looper.length])) }
+    #expect(difference < 0.02)
+}
+
 @Test func smartLoopPlaysFromThePressWhenNoNoteIsNear() {
     let looper = smartLooper()
     // One long tone: its start is the only note.

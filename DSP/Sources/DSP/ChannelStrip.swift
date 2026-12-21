@@ -21,6 +21,8 @@ public final class ChannelStrip {
     public var body: Float = 0
     /// Gives a karaoke microphone the tone of a studio microphone and removes most of its hiss. Only the voice has it.
     public var enhance = false
+    /// true when Mic enhance runs. The input is then the karaoke microphone, which comes `MicProfile.delay` later than the other inputs.
+    public var enhancing: Bool { enhance && instrument.hasEnhance }
     /// Amount of each effect, 0 to 1. 0 turns the effect off.
     public var drive: Float = 0
     public var chorus: Float = 0
@@ -95,7 +97,7 @@ public final class ChannelStrip {
         // The amount moves to its new value over a few milliseconds, so the switch makes no click.
         bodyAmount = body > 0 || bodyAmount > 0.001 ? bodyAmount + (body - bodyAmount) * 0.002 : 0
         var x = bodyUnit.process(input, amount: bodyAmount)
-        x = enhanceUnit.process(x, on: enhance && instrument.hasEnhance)
+        x = enhanceUnit.process(x, on: enhancing)
         if instrument.hasPitch, pitchCorrection || corrector.harmonySteps != 0 || corrector.fading {
             x = corrector.process(x, correct: pitchCorrection)
         } else {

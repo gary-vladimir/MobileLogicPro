@@ -95,14 +95,15 @@ private func loopOfOneSecond(seconds: Float = 4) -> Looper {
     #expect(abs(amplitude(of: 550, in: output) - 0.5) < 0.01)
 }
 
-@Test func overdubMovesItsInputBackByTheLatency() {
+@Test(arguments: [0, 1301]) func overdubMovesItsInputBackByTheLatency(inputDelay: Int) {
     let looper = Looper(sampleRate: sampleRate, seconds: 4)
     looper.latency = 480
+    looper.inputDelay = inputDelay
     looper.press(.loop)
     _ = run(looper, silence(24000))
     looper.press(.loop)
     _ = run(looper, silence(1000))
-    // The click reaches the input while the loop plays frame 3000.
+    // The loop plays `inputDelay` frames ahead of its input. The click reaches the input while the loop plays frame 3000 + inputDelay, so the player played it on frame 3000 - 480.
     var click = silence(24000)
     click[2000] = 1
     looper.press(.loop)
@@ -111,8 +112,8 @@ private func loopOfOneSecond(seconds: Float = 4) -> Looper {
     let output = run(looper, silence(24000))
     let loudest = output.indices.max { abs(output[$0]) < abs(output[$1]) }!
     #expect(abs(output[loudest]) > 0.9)
-    // The output starts at frame 1000 of the loop.
-    #expect((1000 + loudest) % 24000 == 3000 - 480)
+    // The output starts at frame 1000 + inputDelay of the loop.
+    #expect((1000 + inputDelay + loudest) % 24000 == 3000 - 480)
 }
 
 @Test func stopFadesOutAndTheNextStartPlaysFromTheFirstFrame() {
