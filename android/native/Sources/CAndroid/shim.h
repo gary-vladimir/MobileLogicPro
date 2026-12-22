@@ -2,7 +2,6 @@
 #define _GNU_SOURCE
 #endif
 #include <aaudio/AAudio.h>
-#include <jni.h>
 #include <errno.h>
 #include <linux/usbdevice_fs.h>
 #include <poll.h>
@@ -10,12 +9,9 @@
 #include <stdlib.h>
 #include <sys/ioctl.h>
 #include <time.h>
+#include <unistd.h>
 
-// Swift cannot call ioctl, the CPU_SET macros or the JNI function table, and cannot see the packet array at the end of usbdevfs_urb.
-
-static inline jstring jni_string(void *env, const char *text) {
-    return (*(JNIEnv *)env)->NewStringUTF((JNIEnv *)env, text);
-}
+// Swift cannot call ioctl or the CPU_SET macros, and cannot see the packet array at the end of usbdevfs_urb.
 
 static inline void pin_to_cores(int mask) {
     cpu_set_t set;

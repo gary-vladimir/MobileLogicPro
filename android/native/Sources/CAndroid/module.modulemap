@@ -1,4 +1,4 @@
-module CAAudio [system] {
+module CAndroid [system] {
     header "shim.h"
     link "aaudio"
     export *
