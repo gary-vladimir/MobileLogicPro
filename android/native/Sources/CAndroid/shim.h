@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #endif
 #include <aaudio/AAudio.h>
+#include <android/asset_manager_jni.h>
 #include <errno.h>
 #include <jni.h>
 #include <linux/usbdevice_fs.h>
@@ -14,6 +15,12 @@
 
 static inline jstring java_string(JNIEnv *environment, const char *text) { return (*environment)->NewStringUTF(environment, text); }
 
+static inline const char *string_open(JNIEnv *environment, jstring text) { return (*environment)->GetStringUTFChars(environment, text, NULL); }
+static inline void string_close(JNIEnv *environment, jstring text, const char *characters) { (*environment)->ReleaseStringUTFChars(environment, text, characters); }
+
+static inline void write_doubles(JNIEnv *environment, jdoubleArray target, const double *values, int count) { (*environment)->SetDoubleArrayRegion(environment, target, 0, count, values); }
+static inline void write_shorts(JNIEnv *environment, jshortArray target, int start, const short *values, int count) { (*environment)->SetShortArrayRegion(environment, target, start, count, values); }
+
 // Swift cannot call ioctl or the CPU_SET macros, and cannot see the packet array at the end of usbdevfs_urb.
 
 static inline void pin_to_cores(int mask) {
@@ -22,6 +29,8 @@ static inline void pin_to_cores(int mask) {
     for (int i = 0; i < 8; i++) if (mask & (1 << i)) CPU_SET(i, &set);
     sched_setaffinity(0, sizeof set, &set);
 }
+
+static inline int current_core(void) { return sched_getcpu(); }
 
 /// Takes the interface from the sound driver of the phone. Every usb function returns 0 or more, or a negative errno.
 static inline int usb_claim(int fd, unsigned interface) {
