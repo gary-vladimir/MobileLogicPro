@@ -90,4 +90,7 @@ The latency comes from the timestamps of Android. The converters of the interfac
 - The DSP package compiles for Android without a change.
 - The build in Docker makes a signed APK for 64-bit ARM and Android 12 or later.
 
-Not verified: the app on a phone, the latency, the UMC202HD and the UMC404HD with the Moto G72.
+- The app installs over Wi-Fi and opens on the Moto G72, which runs 64-bit Android 13.
+- The Moto G72 allows the direct audio path of AAudio (MMAP, a memory buffer shared with the audio driver), but does not declare the Android low-latency audio feature. Only a measurement with the interface shows the latency.
+
+Not verified: the sound, the latency, the UMC202HD and the UMC404HD with the Moto G72.
