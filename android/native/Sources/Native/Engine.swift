@@ -1,7 +1,7 @@
 import CAAudio
 import DSP
 
-private func nanoseconds() -> Int64 {
+func nanoseconds() -> Int64 {
     var time = timespec()
     clock_gettime(CLOCK_MONOTONIC, &time)
     return Int64(time.tv_sec) * 1_000_000_000 + Int64(time.tv_nsec)

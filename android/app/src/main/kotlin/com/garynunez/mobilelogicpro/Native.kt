@@ -15,4 +15,7 @@ object Native {
     external fun burst(): Int
     external fun exclusive(): Boolean
     external fun latency(): Float
+
+    /** Measures the interface without the sound driver of the phone. Call it on its own thread. Returns one line of text. */
+    external fun usbTest(file: Int, clock: Int, depth: Int, seconds: Int, clicks: Boolean): String
 }

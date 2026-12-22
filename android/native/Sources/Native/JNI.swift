@@ -1,3 +1,5 @@
+import CAAudio
+
 /// The functions of `Native.kt`. Kotlin calls them on the main thread only. The first two parameters are the Java environment and the Kotlin object.
 private nonisolated(unsafe) var engine: Engine?
 
@@ -36,3 +38,9 @@ public func exclusive(_: OpaquePointer?, _: OpaquePointer?) -> UInt8 { engine?.e
 
 @_cdecl("Java_com_garynunez_mobilelogicpro_Native_latency")
 public func latency(_: OpaquePointer?, _: OpaquePointer?) -> Float { engine?.latency ?? 0 }
+
+/// Called on its own thread, not on the main thread.
+@_cdecl("Java_com_garynunez_mobilelogicpro_Native_usbTest")
+public func usbTest(env: UnsafeMutableRawPointer?, _: OpaquePointer?, file: Int32, clock: Int32, depth: Int32, seconds: Int32, clicks: UInt8) -> jstring? {
+    jni_string(env, USBTest.run(fd: file, clock: clock, depth: Int(depth), seconds: Int(seconds), clicks: clicks != 0))
+}

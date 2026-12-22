@@ -39,15 +39,17 @@ import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private lateinit var audio: Audio
+    private lateinit var usbTest: UsbTest
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         audio = Audio(getSystemService(AudioManager::class.java))
+        usbTest = UsbTest(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(darkColorScheme()) {
-                Surface(Modifier.fillMaxSize()) { Screen(audio) }
+                Surface(Modifier.fillMaxSize()) { Screen(audio, usbTest) }
             }
         }
     }
@@ -60,7 +62,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Screen(audio: Audio) {
+private fun Screen(audio: Audio, usbTest: UsbTest) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) audio.start() else audio.message = "The app needs the microphone permission to hear the interface."
     }
@@ -83,6 +85,7 @@ private fun Screen(audio: Audio) {
         Text(if (audio.running) "LIVE" else "OFF", style = MaterialTheme.typography.displaySmall)
         Button(
             onClick = { if (audio.running) audio.stop() else permission.launch(Manifest.permission.RECORD_AUDIO) },
+            enabled = !usbTest.running,
             modifier = Modifier.fillMaxWidth().height(64.dp),
         ) { Text(if (audio.running) "Stop audio" else "Start audio") }
         Text("Input 1")
@@ -90,6 +93,9 @@ private fun Screen(audio: Audio) {
         Text("Volume ${(audio.volume * 100).roundToInt()} %")
         Slider(audio.volume, audio::changeVolume)
         Text(status)
+        TextButton(onClick = { usbTest.start(clicks = false) }, enabled = !audio.running && !usbTest.running) { Text("USB test, silent") }
+        TextButton(onClick = { usbTest.start(clicks = true) }, enabled = !audio.running && !usbTest.running) { Text("USB delay test, clicks: cable from output 1 to input 1") }
+        Text(usbTest.result, style = MaterialTheme.typography.bodySmall)
         audio.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 

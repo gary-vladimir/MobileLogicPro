@@ -15,14 +15,16 @@ The Android version of MobileLogicPro is for a Motorola Moto G72. It is a second
 
 The app sends input 1 of the interface through the voice channel strip, the reverb and the limiter to outputs 1 and 2. The screen has the start button, the meter of input 1, the volume and the measurements: latency, block size, load and gaps.
 
-Not written yet: input 2 to input 4, the settings of the channel strips, the looper, the pedal, the drums, the recording, the songs and Spanish.
+Two more buttons measure the UMC202HD directly over USB, without the sound driver of the phone (see USB test). Start audio still uses the sound driver, so its sound has gaps.
+
+Not written yet: audio over direct USB, input 2 to input 4, the settings of the channel strips, the looper, the pedal, the drums, the recording, the songs and Spanish.
 
 ## Structure
 
 | Part | Contents |
 |---|---|
 | `DSP/` | all sound processing, the same Swift code as in the iPhone app |
-| `android/native/` | the audio engine in Swift: AAudio streams, the audio thread and the functions that Kotlin calls |
+| `android/native/` | the audio engine in Swift: AAudio streams, the audio thread, the direct USB test and the functions that Kotlin calls |
 | `android/app/` | the screen in Kotlin with Jetpack Compose (the Android screen library), and the search for the interface |
 | `android/Dockerfile` | the build tools: Swift 6.4.4 with its Android SDK, Android SDK, NDK r30 (the Android tools for native code) and Gradle |
 
@@ -85,6 +87,15 @@ The install goes over Wi-Fi because the interface uses the only USB port of the 
 
 The latency comes from the timestamps of Android. The converters of the interface can add time that Android does not know.
 
+## USB test
+
+The interface has one clock, so each input transfer of 1 ms starts one output transfer with the same number of frames. The test runs with 8, 6, 4, 3 and 2 output transfers in the queue, 6 seconds each. The voice channel strip runs during the test.
+
+1. Press USB test, silent, and allow the app to use the UMC202HD. This test finds lost samples.
+2. For the latency, turn the speaker off and disconnect it. Connect a cable from output 1 to input 1. Turn off DIRECT MONITOR. Set OUTPUT and GAIN 1 to the middle.
+3. Press USB delay test. The app plays clicks and measures when they come back.
+4. Remove the cable and turn OUTPUT and GAIN 1 to the minimum before you connect the speaker.
+
 ## Verified
 
 - The DSP package compiles for Android without a change.
@@ -99,4 +110,19 @@ The latency comes from the timestamps of Android. The converters of the interfac
 - The output alone adds about 30 ms. The input adds more. This is too late for live singing and guitar.
 - The processing of one input needs about 40 % of a slow core of the phone and about 13 % of a fast core. Android puts the audio thread on a slow core.
 
-Not verified: the UMC202HD without the sound driver of the phone, and the UMC404HD with the Moto G72.
+## Results of the USB test on the Moto G72 with the UMC202HD
+
+- All samples arrive at 48 kHz. No packet was lost and the output had no gap, in ten runs of 6 seconds.
+- The latency through a cable, with the converters of the interface:
+
+| Queue | Latency |
+|---|---|
+| 8 ms | 12.5 ms |
+| 6 ms | 10.5 ms |
+| 4 ms | 9.5 ms |
+| 3 ms | 7.5 ms |
+| 2 ms | 6.5 ms |
+
+- One input needs about 24 % of a fast core. Single blocks needed up to 100 % of their time, so a queue of 2 ms has little margin.
+
+Not verified: runs longer than 6 seconds, live sound over direct USB, four inputs, and the UMC404HD.

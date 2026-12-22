@@ -74,7 +74,7 @@ docs/             documentation, screenshots and rendered pictures
 
 ## Status
 
-The app is finished and in use on an iPhone 18 Pro with the UMC202HD, a microphone, an acoustic guitar and the Enya pedal. Four inputs with the UMC404HD, the drum pad and Mic enhance on the iPhone are not verified yet. The Android version is at its first step, one input to the speaker. It runs on a Moto G72 with the UMC202HD, but the sound has gaps and too much latency. Each document ends with what is verified and how.
+The app is finished and in use on an iPhone 18 Pro with the UMC202HD, a microphone, an acoustic guitar and the Enya pedal. Four inputs with the UMC404HD, the drum pad and Mic enhance on the iPhone are not verified yet. The Android version is at its first step, one input to the speaker. On a Moto G72 its sound has gaps through the sound driver of the phone. A test directly over USB has no gaps and a latency of 6.5 to 12.5 ms. Each document ends with what is verified and how.
 
 ## Credits
 
