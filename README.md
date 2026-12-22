@@ -43,6 +43,7 @@ An iPhone with USB-C and iOS 18 or later, a Behringer UMC202HD (two inputs) or U
 | [Drums](docs/drums.md) | drum pad notes, kits, sounds, editor, sample libraries |
 | [Recording](docs/recording.md) | videos of the mix and the inputs, live sound and recording |
 | [Install on the iPhone](docs/install.md) | Xcode, Developer Mode, renewal every 7 days |
+| [Android](docs/android.md) | the Android version: state, build, install over Wi-Fi, first test |
 | [Architecture](docs/architecture.md) | signal path, threads, audio unit, DSP package, file map |
 | [Development](docs/development.md) | tests, processing speed, simulator, app icon, pictures |
 | [Background](docs/background.md) | the original Logic Pro setup, the goal and the choices |
@@ -64,7 +65,8 @@ xcodebuild -project MobileLogicPro.xcodeproj -target MobileLogicPro -sdk iphones
 
 ```
 App/              iOS app (SwiftUI): audio engine, screen, pedal, MIDI, recording, drum sounds
-DSP/              Swift package with all sound processing, tested in Docker
+DSP/              Swift package with all sound processing, tested in Docker, used by both apps
+android/          Android app: audio engine in Swift, screen in Kotlin, Docker build
 pedal/            firmware of the Enya footswitch (C, Docker build) and of a second pedal (CircuitPython)
 tools/            Body filter, Mic enhance profile, drum kit builder, documentation pictures, Bluetooth capture
 docs/             documentation, screenshots and rendered pictures
@@ -72,7 +74,7 @@ docs/             documentation, screenshots and rendered pictures
 
 ## Status
 
-The app is finished and in use on an iPhone 18 Pro with the UMC202HD, a microphone, an acoustic guitar and the Enya pedal. Four inputs with the UMC404HD, the drum pad and Mic enhance on the iPhone are not verified yet. Each document ends with what is verified and how.
+The app is finished and in use on an iPhone 18 Pro with the UMC202HD, a microphone, an acoustic guitar and the Enya pedal. Four inputs with the UMC404HD, the drum pad and Mic enhance on the iPhone are not verified yet. The Android version is at its first step, one input to the speaker, and is not verified on a phone yet. Each document ends with what is verified and how.
 
 ## Credits
 

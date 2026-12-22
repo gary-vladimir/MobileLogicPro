@@ -7,3 +7,5 @@ xcuserdata/
 -Xcc/
 measure/
 samples/
+.gradle/
+.kotlin/
