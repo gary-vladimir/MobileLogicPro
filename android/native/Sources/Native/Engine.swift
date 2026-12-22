@@ -49,11 +49,13 @@ final class Engine {
     private var streamResult: Int32 = 0
     private var smoothedVolume: Float = 0
     private let first = UnsafeMutablePointer<Float>.allocate(capacity: transferBytes / frameBytes)
+    private let second = UnsafeMutablePointer<Float>.allocate(capacity: transferBytes / frameBytes)
     private let left = UnsafeMutablePointer<Float>.allocate(capacity: transferBytes / frameBytes)
     private let right = UnsafeMutablePointer<Float>.allocate(capacity: transferBytes / frameBytes)
 
     deinit {
         first.deallocate()
+        second.deallocate()
         left.deallocate()
         right.deallocate()
     }
@@ -158,7 +160,7 @@ final class Engine {
             // The interface sends nothing in its first milliseconds.
             if count == 0 { continue }
 
-            mixer.process(input1: first, input2: nil, left: left, right: right, count: count)
+            mixer.process(input1: first, input2: second, left: left, right: right, count: count)
 
             if lastBlock != 0, start - lastBlock > Int64(Self.queue) * 1_000_000 { gaps &+= 1 }
             lastBlock = start
@@ -183,19 +185,25 @@ final class Engine {
         return 0
     }
 
-    /// Copies input 1 to `first`. Returns the number of frames, and in `lengths` the bytes of each packet.
+    /// Copies input 1 to `first` and input 2 to `second`. Returns the number of frames, and in `lengths` the bytes of each packet.
     private func read(_ urb: UnsafeMutablePointer<usbdevfs_urb>, _ lengths: inout SIMD8<UInt32>, started: Bool) -> Int {
         let packet = urb_packets(urb)!
         var count = 0
         for i in 0..<Self.packets {
             var frames = packet[i].status == 0 ? Int(packet[i].actual_length) / Self.frameBytes : 0
             let source = (urb.pointee.buffer + i * Self.maxPacket).assumingMemoryBound(to: Int32.self)
-            for frame in 0..<frames { first[count + frame] = Float(source[2 * frame]) / 2_147_483_648 }
+            for frame in 0..<frames {
+                first[count + frame] = Float(source[2 * frame]) / 2_147_483_648
+                second[count + frame] = Float(source[2 * frame + 1]) / 2_147_483_648
+            }
             if frames == 0, started {
                 // Silence in place of a lost packet keeps the output in time.
                 lost &+= 1
                 frames = Self.sampleRate / 8000
-                for frame in 0..<frames { first[count + frame] = 0 }
+                for frame in 0..<frames {
+                    first[count + frame] = 0
+                    second[count + frame] = 0
+                }
             }
             lengths[i] = UInt32(frames * Self.frameBytes)
             count += frames

@@ -14,7 +14,7 @@ public func stop(_: OpaquePointer?, _: OpaquePointer?) { engine?.running = false
 public func setVolume(_: OpaquePointer?, _: OpaquePointer?, volume: Float) { engine?.volume = volume }
 
 @_cdecl("Java_com_garynunez_mobilelogicpro_Native_level")
-public func level(_: OpaquePointer?, _: OpaquePointer?) -> Float { engine?.mixer.first.level ?? 0 }
+public func level(_: OpaquePointer?, _: OpaquePointer?, strip: Int32) -> Float { engine?.mixer.strips[Int(strip)].level ?? 0 }
 
 @_cdecl("Java_com_garynunez_mobilelogicpro_Native_load")
 public func load(_: OpaquePointer?, _: OpaquePointer?) -> Float { engine?.load ?? 0 }

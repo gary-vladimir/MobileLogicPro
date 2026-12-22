@@ -10,7 +10,8 @@ object Native {
     external fun run(file: Int, clock: Int): Int
     external fun stop()
     external fun setVolume(volume: Float)
-    external fun level(): Float
+    /** The peak level of a channel strip, 0 to 3. */
+    external fun level(strip: Int): Float
     external fun load(): Float
     external fun gaps(): Int
     external fun lost(): Int

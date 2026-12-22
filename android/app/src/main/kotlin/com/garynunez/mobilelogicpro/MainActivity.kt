@@ -61,15 +61,15 @@ private fun Screen(audio: Audio) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) audio.start() else audio.message = "The app needs the microphone permission to hear the interface."
     }
-    var level by remember { mutableFloatStateOf(0f) }
+    val levels = remember { List(2) { mutableFloatStateOf(0f) } }
     var status by remember { mutableStateOf("") }
     LaunchedEffect(audio.running) {
         while (audio.running) {
-            level = Native.level()
+            levels.forEachIndexed { strip, level -> level.floatValue = Native.level(strip) }
             status = "load ${(Native.load() * 100).roundToInt()} %, gaps ${Native.gaps()}, lost ${Native.lost()}"
             delay(50)
         }
-        level = 0f
+        levels.forEach { it.floatValue = 0f }
         status = ""
     }
 
@@ -79,8 +79,10 @@ private fun Screen(audio: Audio) {
             onClick = { if (audio.running) audio.stop() else permission.launch(Manifest.permission.RECORD_AUDIO) },
             modifier = Modifier.fillMaxWidth().height(64.dp),
         ) { Text(if (audio.running) "Stop audio" else "Start audio") }
-        Text("Input 1")
-        LinearProgressIndicator(progress = { level.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+        listOf("Input 1: voice", "Input 2: acoustic guitar").forEachIndexed { strip, title ->
+            Text(title)
+            LinearProgressIndicator(progress = { levels[strip].floatValue.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+        }
         Text("Volume ${(audio.volume * 100).roundToInt()} %")
         Slider(audio.volume, audio::changeVolume)
         Text(status)

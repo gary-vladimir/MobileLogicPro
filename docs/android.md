@@ -14,13 +14,13 @@ The Android version of MobileLogicPro is for a Motorola Moto G72. It is a second
 
 ## State
 
-The app sends input 1 of the UMC202HD through the voice channel strip, the reverb and the limiter to outputs 1 and 2. The screen has the start button, the meter of input 1, the volume and three measurements:
+The app sends the two inputs of the UMC202HD through their channel strips, the reverb and the limiter to outputs 1 and 2. Input 1 is a voice and input 2 is an acoustic guitar. The screen has the start button, a meter for each input, the volume and three measurements:
 
 - load: the part of the time that the processing needs. At 100 % the sound has gaps.
 - gaps: how often the audio thread came too late for the output.
 - lost: packets that did not arrive from the interface.
 
-Not written yet: the UMC404HD, input 2 to input 4, the settings of the channel strips, the looper, the pedal, the drums, the recording, the songs and Spanish.
+Not written yet: the UMC404HD with input 3 and input 4, the settings of the channel strips, the looper, the pedal, the drums, the recording, the songs and Spanish.
 
 ## Structure
 
@@ -86,9 +86,9 @@ The install goes over Wi-Fi because the interface uses the only USB port of the 
 ## First test
 
 1. Turn the speaker off. Turn the OUTPUT knob and the GAIN knobs of the interface to the minimum. Turn off DIRECT MONITOR on the interface.
-2. Connect the microphone to input 1, and the interface to the phone. If the interface does not start, connect it through a powered USB-C hub.
+2. Connect the microphone to input 1, the guitar to input 2, and the interface to the phone. If the interface does not start, connect it through a powered USB-C hub.
 3. Open the app, press Start audio and allow the microphone. Allow the app to use the UMC202HD, then press Start audio again. Android asks again after each new connection of the interface.
-4. Raise GAIN 1 until the meter moves.
+4. Raise GAIN 1 and GAIN 2 until the meters move.
 5. Turn on the speaker at a low volume. Raise Volume in the app, then OUTPUT, slowly.
 6. Read the measurements. Lost must stay at 0, and gaps must grow by 1 or less in 5 minutes.
 
@@ -111,13 +111,15 @@ Directly over USB, all samples arrive. The latency through a cable from output 1
 | 3 ms | 7.5 ms |
 | 2 ms | 6.5 ms |
 
-One input needs about 27 % of a fast core.
+One input needs about 27 % of a fast core, and two inputs about 40 %.
 
 ## Verified
 
 - The DSP package compiles for Android without a change.
 - The app installs over Wi-Fi and runs on the Moto G72 with 64-bit Android 13.
 - In a run of 5 minutes at volume 0, with real-time priority, no packet was lost and the audio thread came too late one time. With normal priority it came too late about 100 times in 5 minutes.
+- In a run of 5 minutes with two inputs and no signal, no packet was lost and the audio thread never came too late.
+- A voice on input 1 sounds good through the speaker.
 - Audio stops and starts again with the buttons.
 
-Not verified: the sound with a microphone and a speaker, four inputs, and the UMC404HD.
+Not verified: the meter and the sound of a guitar on input 2, four inputs, and the UMC404HD.
