@@ -3,6 +3,7 @@
 #endif
 #include <aaudio/AAudio.h>
 #include <errno.h>
+#include <jni.h>
 #include <linux/usbdevice_fs.h>
 #include <poll.h>
 #include <sched.h>
@@ -10,6 +11,8 @@
 #include <sys/ioctl.h>
 #include <time.h>
 #include <unistd.h>
+
+static inline jstring java_string(JNIEnv *environment, const char *text) { return (*environment)->NewStringUTF(environment, text); }
 
 // Swift cannot call ioctl or the CPU_SET macros, and cannot see the packet array at the end of usbdevfs_urb.
 

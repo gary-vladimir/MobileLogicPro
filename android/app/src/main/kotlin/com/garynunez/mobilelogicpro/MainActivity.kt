@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -73,19 +73,20 @@ private fun Screen(audio: Audio) {
         status = ""
     }
 
-    Column(Modifier.safeDrawingPadding().padding(24.dp), Arrangement.spacedBy(16.dp)) {
+    // The start button and the volume stay in reach at every scroll position.
+    Column(Modifier.safeDrawingPadding().padding(16.dp), Arrangement.spacedBy(12.dp)) {
         Text(if (audio.running) "LIVE" else "OFF", style = MaterialTheme.typography.displaySmall)
         Button(
             onClick = { if (audio.running) audio.stop() else permission.launch(Manifest.permission.RECORD_AUDIO) },
             modifier = Modifier.fillMaxWidth().height(64.dp),
         ) { Text(if (audio.running) "Stop audio" else "Start audio") }
-        listOf("Input 1: voice", "Input 2: acoustic guitar").forEachIndexed { strip, title ->
-            Text(title)
-            LinearProgressIndicator(progress = { levels[strip].floatValue.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-        }
-        Text("Volume ${(audio.volume * 100).roundToInt()} %")
-        Slider(audio.volume, audio::changeVolume)
-        Text(status)
         audio.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+            audio.strips.forEachIndexed { index, strip ->
+                StripCard(index + 1, strip) { levels[index].floatValue }
+            }
+        }
+        SliderRow("Volume", percent(audio.volume), audio.volume, change = audio::changeVolume)
+        Text(status)
     }
 }

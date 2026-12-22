@@ -14,13 +14,21 @@ The Android version of MobileLogicPro is for a Motorola Moto G72. It is a second
 
 ## State
 
-The app sends the two inputs of the UMC202HD through their channel strips, the reverb and the limiter to outputs 1 and 2. Input 1 is a voice and input 2 is an acoustic guitar. The screen has the start button, a meter for each input, the volume and three measurements:
+The app sends the two inputs of the UMC202HD through their channel strips, the reverb and the limiter to outputs 1 and 2. At the first start, input 1 is a voice and input 2 is an acoustic guitar.
+
+Each input has these settings. They stay after the app closes:
+
+- the instrument, its presets, the level and the reverb
+- Mute, and Off, which stops the processing of the input
+- the effects of the instrument: Mic enhance, body, drive, chorus and tremolo
+
+The start button and the volume stay in view. Below the volume are three measurements:
 
 - load: the part of the time that the processing needs. At 100 % the sound has gaps.
 - gaps: how often the audio thread came too late for the output.
 - lost: packets that did not arrive from the interface.
 
-Not written yet: the UMC404HD with input 3 and input 4, the settings of the channel strips, the looper, the pedal, the drums, the recording, the songs and Spanish.
+Not written yet: the UMC404HD with input 3 and input 4, the delay and the pitch correction with the key and the tempo, the reset button, the clip light, the looper, the pedal, the drums, the recording, the songs and Spanish.
 
 ## Structure
 
@@ -111,7 +119,7 @@ Directly over USB, all samples arrive. The latency through a cable from output 1
 | 3 ms | 7.5 ms |
 | 2 ms | 6.5 ms |
 
-One input needs about 27 % of a fast core, and two inputs about 40 %.
+One input needs about 27 % of a fast core, and two inputs about 40 %. With Mic enhance and all effects on, the load is about 50 %.
 
 ## Verified
 
@@ -119,7 +127,9 @@ One input needs about 27 % of a fast core, and two inputs about 40 %.
 - The app installs over Wi-Fi and runs on the Moto G72 with 64-bit Android 13.
 - In a run of 5 minutes at volume 0, with real-time priority, no packet was lost and the audio thread came too late one time. With normal priority it came too late about 100 times in 5 minutes.
 - In a run of 5 minutes with two inputs and no signal, no packet was lost and the audio thread never came too late.
-- A voice on input 1 sounds good through the speaker.
+- A voice on input 1 and a guitar on input 2 sound good through the speaker.
+- With a test tone on both inputs, the meters follow mute, level, the presets and the effects. The reverb setting reaches the engine, and Off lowers the load.
+- The settings stay after the app closes.
 - Audio stops and starts again with the buttons.
 
-Not verified: the meter and the sound of a guitar on input 2, four inputs, and the UMC404HD.
+Not verified: the sound of each effect, four inputs, the UMC404HD, and a long run with all effects on.

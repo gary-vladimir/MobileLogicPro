@@ -17,6 +17,8 @@ class Audio(private val context: Context) {
     var message by mutableStateOf<String?>(null)
     var volume by mutableFloatStateOf(0f)
         private set
+    /** Input 1 and input 2. */
+    val strips = context.getSharedPreferences("settings", Context.MODE_PRIVATE).let { storage -> List(2) { Strip(it, storage) } }
     private var audioThread: Thread? = null
 
     fun changeVolume(value: Float) {
@@ -49,6 +51,7 @@ class Audio(private val context: Context) {
         }
         Native.prepare()
         Native.setVolume(volume)
+        strips.forEach { it.apply() }
         running = true
         audioThread = thread {
             val result = Native.run(connection.fileDescriptor, clock)
