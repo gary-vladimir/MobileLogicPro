@@ -89,8 +89,14 @@ The latency comes from the timestamps of Android. The converters of the interfac
 
 - The DSP package compiles for Android without a change.
 - The build in Docker makes a signed APK for 64-bit ARM and Android 12 or later.
-
 - The app installs over Wi-Fi and opens on the Moto G72, which runs 64-bit Android 13.
-- The Moto G72 allows the direct audio path of AAudio (MMAP, a memory buffer shared with the audio driver), but does not declare the Android low-latency audio feature. Only a measurement with the interface shows the latency.
+- The Moto G72 finds the UMC202HD, and the input and the output start.
 
-Not verified: the sound, the latency, the UMC202HD and the UMC404HD with the Moto G72.
+## Problems measured on the Moto G72 with the UMC202HD
+
+- The sound has gaps all the time. With the output on, the input gives only 25 % to 82 % of its samples, depending on how the streams open. Without the output, the input gives all samples at 48 kHz. The probable cause is that the sound driver of the phone sets one sample rate for the input and another for the output, but the interface has only one clock.
+- The streams were opened in a different order, at 48, 96 and 192 kHz, and with and without the low-latency mode. No combination gave a complete input and a low latency.
+- The output alone adds about 30 ms. The input adds more. This is too late for live singing and guitar.
+- The processing of one input needs about 40 % of a slow core of the phone and about 13 % of a fast core. Android puts the audio thread on a slow core.
+
+Not verified: the UMC202HD without the sound driver of the phone, and the UMC404HD with the Moto G72.
