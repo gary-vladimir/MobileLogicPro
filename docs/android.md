@@ -11,24 +11,28 @@ The Android version of MobileLogicPro is for a Motorola Moto G72. It is a second
 - APK: the file that installs an Android app.
 - adb (Android Debug Bridge): the Google tool that installs an app from a computer.
 - Channel strip: the processing chain of one input of the interface in the app.
+- Looper: the part of the app that records a phrase and repeats it.
+- Drum pad: a USB MIDI instrument with pads that plays the drum sounds of the app.
+- Pedal: the footswitch that controls the looper over Bluetooth.
 
 ## State
 
-The app sends the two inputs of the UMC202HD through their channel strips, the reverb and the limiter to outputs 1 and 2. At the first start, input 1 is a voice and input 2 is an acoustic guitar.
+The app has every feature of the iPhone app, with the same screen and the same default settings:
 
-Each input has these settings. They stay after the app closes:
+- one channel strip for each input of the interface, up to four: instrument, presets, level, reverb, Mute, Off, level meter and CLIP light
+- Mic enhance, body, drive, chorus, tremolo, delay presets, pitch correction and harmony
+- key, scale, tempo and Tap
+- the looper, the pedal with its lights and its two hold actions
+- the drums: four kits, the pad editor, the drum guide and the drum pad
+- Swap inputs, mono or stereo output, Volume, the limiter and the LIMIT light
+- songs, Reset all settings, English and Spanish
+- recording: one video of the mix, one of each input and one of the drums
 
-- the instrument, its presets, the level and the reverb
-- Mute, and Off, which stops the processing of the input
-- the effects of the instrument: Mic enhance, body, drive, chorus and tremolo
+These parts are different from the iPhone app:
 
-The start button and the volume stay in view. Below the volume are three measurements:
-
-- load: the part of the time that the processing needs. At 100 % the sound has gaps.
-- gaps: how often the audio thread came too late for the output.
-- lost: packets that did not arrive from the interface.
-
-Not written yet: the UMC404HD with input 3 and input 4, the delay and the pitch correction with the key and the tempo, the reset button, the clip light, the looper, the pedal, the drums, the recording, the songs and Spanish.
+- The videos are in the folder `Movies/MobileLogicPro` of the phone. When a video fails, its sound is in `Music/MobileLogicPro`.
+- The top bar shows three measurements. Load is the part of the time that the processing needs: at 100 % the sound can have gaps. Gaps is how often the audio thread came too late for the output. Lost is the number of packets that did not arrive from the interface. The top bar shows gaps and lost only after the first one.
+- The volume buttons of the phone do not change the sound of the app. The notification sounds of the phone do not reach the interface while audio runs.
 
 ## Structure
 
@@ -36,22 +40,29 @@ Not written yet: the UMC404HD with input 3 and input 4, the delay and the pitch 
 |---|---|
 | `DSP/` | all sound processing, the same Swift code as in the iPhone app |
 | `android/native/` | the audio engine in Swift: USB transfers, the audio thread and the functions that Kotlin calls |
-| `android/app/` | the screen in Kotlin with Jetpack Compose (the Android screen library), and the search for the interface |
+| `android/app/` | the Kotlin part: the screen with Jetpack Compose (the Android screen library), the settings and songs, the search for the interface, the pedal, the drum pad and the recording |
+| `App/Drums/` | the drum recordings, the same files as in the iPhone app |
 | `android/Dockerfile` | the build tools: Swift 6.4.4 with its Android SDK, Android SDK, NDK r30 (the Android tools for native code) and Gradle |
 
 ## Audio path
 
 The app talks to the interface directly over USB, because the sound driver of the phone is not good enough (see Measurements). The app takes the interface from the sound driver at the start and gives it back at the stop.
 
+The app reads the streams of the interface from its USB descriptors (the list of its functions). It needs an interface of the class USB Audio 2.0 with 1 to 4 inputs and samples of 24 or 32 bits.
+
 The input and the output of the interface have the same clock. Each input transfer of 1 ms goes through the `Mixer` of the DSP package and starts one output transfer with the same number of frames. Four output transfers wait in the queue.
 
-An app cannot ask for real-time priority, but Android gives it to the callback of a low-latency sound stream. The engine opens a silent stream to the speaker of the phone and runs in its callback, on the two fast cores.
+An app cannot ask for real-time priority, but Android gives it to the callback of a low-latency sound stream. The engine opens a silent stream to the speaker of the phone and runs in its callback, on the two fast cores. Android moves the thread to a slow core each time the app goes to the background or comes back, so the thread checks its core in each block and moves back.
+
+Audio continues when the screen is off or another app is in front. A foreground service (a part of the app that Android does not stop) shows a notification while audio runs.
 
 ## Protections
 
-- Audio starts only with a UMC202HD. The app never uses the microphone of the phone, and it plays only silence on the speaker of the phone.
-- Audio stops when the interface is disconnected, and when the app leaves the screen.
-- Volume is 0 when the app starts.
+- Audio starts only with a USB audio interface. The app never uses the microphone of the phone, and it plays only silence on the speaker of the phone.
+- When the interface is not a Behringer UMC, the app shows its name and asks before it starts.
+- Audio stops when the interface is disconnected, and when you remove the app from the list of open apps.
+- Volume is 0 in a new installation and after Reset all settings. The app keeps the last Volume, so do the steps of First test before each start.
+- Input 3 and input 4 are muted in a new installation and after a reset.
 
 ## Build
 
@@ -94,11 +105,13 @@ The install goes over Wi-Fi because the interface uses the only USB port of the 
 ## First test
 
 1. Turn the speaker off. Turn the OUTPUT knob and the GAIN knobs of the interface to the minimum. Turn off DIRECT MONITOR on the interface.
-2. Connect the microphone to input 1, the guitar to input 2, and the interface to the phone. If the interface does not start, connect it through a powered USB-C hub.
-3. Open the app, press Start audio and allow the microphone. Allow the app to use the UMC202HD, then press Start audio again. Android asks again after each new connection of the interface.
-4. Raise GAIN 1 and GAIN 2 until the meters move.
-5. Turn on the speaker at a low volume. Raise Volume in the app, then OUTPUT, slowly.
-6. Read the measurements. Lost must stay at 0, and gaps must grow by 1 or less in 5 minutes.
+2. Connect the microphone to input 1, the guitar to input 2, and the interface to the phone. If the interface does not start, connect it through a powered USB-C hub. The drum pad needs the hub too.
+3. Open the app and allow the nearby devices. The pedal needs this permission.
+4. Press the power button. Allow the microphone, and allow the app to use the interface. Android asks again after each new connection of the interface.
+5. Raise GAIN 1 and GAIN 2 until the meters move.
+6. Turn on the speaker at a low volume. Raise Volume in the app, then OUTPUT, slowly.
+7. Turn on the pedal. The dot next to Loop turns green.
+8. Read the top bar. Lost must stay at 0, and gaps must grow by 1 or less in 5 minutes.
 
 ## Measurements
 
@@ -119,17 +132,27 @@ Directly over USB, all samples arrive. The latency through a cable from output 1
 | 3 ms | 7.5 ms |
 | 2 ms | 6.5 ms |
 
-One input needs about 27 % of a fast core, and two inputs about 40 %. With Mic enhance and all effects on, the load is about 50 %.
+One input needs about 27 % of a fast core, and two inputs about 40 %. With pitch correction, harmony, Mic enhance, all effects of both inputs and a loop of four layers, the load is 50 % to 62 %.
 
 ## Verified
 
-- The DSP package compiles for Android without a change.
-- The app installs over Wi-Fi and runs on the Moto G72 with 64-bit Android 13.
-- In a run of 5 minutes at volume 0, with real-time priority, no packet was lost and the audio thread came too late one time. With normal priority it came too late about 100 times in 5 minutes.
-- In a run of 5 minutes with two inputs and no signal, no packet was lost and the audio thread never came too late.
-- A voice on input 1 and a guitar on input 2 sound good through the speaker.
-- With a test tone on both inputs, the meters follow mute, level, the presets and the effects. The reverb setting reaches the engine, and Off lowers the load.
-- The settings stay after the app closes.
-- Audio stops and starts again with the buttons.
+On the Moto G72 with 64-bit Android 13 and the UMC202HD:
 
-Not verified: the sound of each effect, four inputs, the UMC404HD, and a long run with all effects on.
+- A voice on input 1 and a guitar on input 2 sound good through the speaker, without pitch correction and delay.
+- In a run of 5 minutes at volume 0 with two inputs, no packet was lost and the audio thread never came too late.
+- With all effects on, no gap occurred in 1 minute with the app in front, in 4 minutes with the screen off, during 12 changes of the drum kit, during 8 changes of the tuning of a pad, and while the app saved a recording. In about 30 minutes of other tests, two single gaps occurred, one of them seconds after an installation. The cause is not known.
+- Each loop button does its action, with Snap to notes on and off.
+- A recording of the mix, both inputs and the drums has the right length, the sound of each pad hit and the right picture. When a video fails, the sound is saved.
+- Songs, the pedal menu, the key, the scale, Tap, the delay presets, Swap inputs, the pad editor, the drum guide, Spanish and Reset all settings work. The settings stay after the app closes.
+- Audio stops when the app is removed from the list of open apps.
+- A temporary build sent the bytes of the pedal and of the drum pad to the app. Each press, each hold and each hit did its action.
+
+Not verified:
+
+- the sound of pitch correction, harmony, delay, looper and drums through the speaker
+- the Bluetooth connection and the lights of the pedal
+- the drum pad through USB
+- the UMC404HD and four inputs
+- the question for an unknown interface
+- a phone call while audio runs
+- a run of more than 10 minutes with all effects on

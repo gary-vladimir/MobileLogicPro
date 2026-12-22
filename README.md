@@ -1,6 +1,6 @@
 # MobileLogicPro
 
-A live sound app for voice, guitar, loops and drums on an iPhone 18 Pro with a USB audio interface. It replaces a MacBook that runs Logic Pro at gigs.
+A live sound app for voice, guitar, loops and drums on an iPhone 18 Pro with a USB audio interface. A second app does the same on a Motorola Moto G72 with Android. The iPhone app replaces a MacBook that runs Logic Pro at gigs.
 
 ![MobileLogicPro on three iPhones: the channel strip of a guitar, the stage screen and the Drums card](docs/images/hero.png)
 
@@ -74,7 +74,7 @@ docs/             documentation, screenshots and rendered pictures
 
 ## Status
 
-The app is finished and in use on an iPhone 18 Pro with the UMC202HD, a microphone, an acoustic guitar and the Enya pedal. Four inputs with the UMC404HD, the drum pad and Mic enhance on the iPhone are not verified yet. The Android version has two inputs with their settings and effects, without the delay, the pitch correction, the looper, the drums and the songs. On a Moto G72 it talks to the UMC202HD directly over USB, with a latency of 9.5 ms. Each document ends with what is verified and how.
+The app is finished and in use on an iPhone 18 Pro with the UMC202HD, a microphone, an acoustic guitar and the Enya pedal. Four inputs with the UMC404HD, the drum pad and Mic enhance on the iPhone are not verified yet. The Android version has the same features and runs on a Moto G72 with the UMC202HD, with a latency of 9.5 ms. The pedal, the drum pad and the UMC404HD are not verified with it yet. Each document ends with what is verified and how.
 
 ## Credits
 
