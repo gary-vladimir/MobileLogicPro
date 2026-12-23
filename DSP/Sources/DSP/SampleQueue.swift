@@ -15,6 +15,12 @@ public final class SampleQueue: @unchecked Sendable {
 
     deinit { slots.deallocate() }
 
+    /// Number of samples in the queue.
+    public var count: Int { written.load(ordering: .acquiring) - taken.load(ordering: .acquiring) }
+
+    /// Room for more samples. A sample that comes when it is 0 is dropped.
+    public var room: Int { capacity - count }
+
     /// A full queue drops the sample.
     public func write(_ sample: Float) {
         let index = written.load(ordering: .relaxed)

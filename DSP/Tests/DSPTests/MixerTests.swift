@@ -230,8 +230,11 @@ func presetsChangeTone(instrument: Instrument) {
 @Test func fullSampleQueueDropsTheNewSamples() {
     let queue = SampleQueue(capacity: 4)
     for i in 1...6 { queue.write(Float(i)) }
+    #expect(queue.count == 4)
+    #expect(queue.room == 0)
     var out = [Float](repeating: 0, count: 8)
     #expect(queue.read(into: &out, count: 3) == 3)
+    #expect(queue.room == 3)
     queue.write(7)
     #expect(queue.read(into: &out[3], count: 5) == 2)
     #expect(Array(out.prefix(5)) == [1, 2, 3, 4, 7])

@@ -31,6 +31,7 @@ The app has every feature of the iPhone app, with the same screen and the same d
 These parts are different from the iPhone app:
 
 - The videos are in the folder `Movies/MobileLogicPro` of the phone. When a video fails, its sound is in `Music/MobileLogicPro`.
+- When a recording loses sound, the last line of its picture shows "Lost" with the number of seconds, and starts with an orange warning sign.
 - The top bar shows three measurements. Load is the part of the time that the processing needs: at 100 % the sound can have gaps. Gaps is how often the audio thread came too late for the output. Lost is the number of packets that did not arrive from the interface. The top bar shows gaps and lost only after the first one.
 - The volume buttons of the phone do not change the sound of the app. The notification sounds of the phone do not reach the interface while audio runs.
 
@@ -55,6 +56,12 @@ The input and the output of the interface have the same clock. Each input transf
 An app cannot ask for real-time priority, but Android gives it to the callback of a low-latency sound stream. The engine opens a silent stream to the speaker of the phone and runs in its callback, on the two fast cores. Android moves the thread to a slow core each time the app goes to the background or comes back, so the thread checks its core in each block and moves back.
 
 Audio continues when the screen is off or another app is in front. A foreground service (a part of the app that Android does not stop) shows a notification while audio runs.
+
+## Recording
+
+One thread copies the sound of all tracks from the audio engine to a raw file. It does nothing slow, and a memory of 2 seconds holds the sound when the thread has to wait. A second thread reads the raw file and encodes one AAC file (compressed audio) for each track. When the phone is slow, the second thread falls behind and Saving takes longer, but the recording is complete.
+
+The raw file needs 40 MB per minute. The app deletes it when the encoding ends.
 
 ## Protections
 
@@ -138,18 +145,20 @@ One input needs about 27 % of a fast core, and two inputs about 40 %. With pitch
 
 On the Moto G72 with 64-bit Android 13 and the UMC202HD:
 
-- A voice on input 1 and a guitar on input 2 sound good through the speaker, without pitch correction and delay.
+- At a gig, a voice with pitch correction on input 1 and a guitar with Body on input 2 sound right through the speaker.
 - In a run of 5 minutes at volume 0 with two inputs, no packet was lost and the audio thread never came too late.
 - With all effects on, no gap occurred in 1 minute with the app in front, in 4 minutes with the screen off, during 12 changes of the drum kit, during 8 changes of the tuning of a pad, and while the app saved a recording. In about 30 minutes of other tests, two single gaps occurred, one of them seconds after an installation. The cause is not known.
 - Each loop button does its action, with Snap to notes on and off.
 - A recording of the mix, both inputs and the drums has the right length, the sound of each pad hit and the right picture. When a video fails, the sound is saved.
+- A recording of 5 min 45 s has the length of the clock, no lost sound, and equal left and right sides in mono mode. The app was in front and in the background, and for 90 seconds other programs kept all cores busy. The encoder was up to 18 seconds behind in that time. The live sound had one gap. In a shorter recording with a time with busy cores and a time with the screen off, no sound was lost.
+- In a temporary build that stopped the recording thread for 6 seconds, the picture showed the lost 4 seconds and the warning sign. The tracks stayed in time with each other.
 - Songs, the pedal menu, the key, the scale, Tap, the delay presets, Swap inputs, the pad editor, the drum guide, Spanish and Reset all settings work. The settings stay after the app closes.
 - Audio stops when the app is removed from the list of open apps.
 - A temporary build sent the bytes of the pedal and of the drum pad to the app. Each press, each hold and each hit did its action.
 
 Not verified:
 
-- the sound of pitch correction, harmony, delay, looper and drums through the speaker
+- the sound of harmony, delay, looper and drums through the speaker
 - the Bluetooth connection and the lights of the pedal
 - the drum pad through USB
 - the UMC404HD and four inputs

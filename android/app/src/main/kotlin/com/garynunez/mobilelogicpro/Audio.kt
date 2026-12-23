@@ -163,7 +163,7 @@ class Audio(private val context: Context) {
             // The engine that stopped can still be on its way out.
             withContext(Dispatchers.IO) {
                 audioThread?.join()
-                recorder.reader?.join()
+                recorder.writer?.join()
             }
             val kit = kitSounds()
             val now = settings
@@ -320,10 +320,10 @@ class Audio(private val context: Context) {
         }
     }
 
-    /** Counts of the sound problems since the start of audio: the gaps, the frames that the limiter lowered, and for each channel strip the input samples at full level. */
-    private class Checks(val gaps: Int = 0, val limitedFrames: Double = 0.0, val clips: List<Int> = List(4) { 0 }, val hits: Int = 0)
+    /** Counts of the sound problems since the start of audio: the gaps, the frames that the limiter lowered, for each channel strip the input samples at full level, and the frames that the recording lost. */
+    private class Checks(val gaps: Int = 0, val limitedFrames: Double = 0.0, val clips: List<Int> = List(4) { 0 }, val hits: Int = 0, val recordingLost: Int = 0)
 
-    private fun checks() = Live.read().let { now -> Checks(now.gaps, now.limitedFrames, List(4, now::clips), Drums.notes.indices.sumOf(now::hits)) }
+    private fun checks() = Live.read().let { now -> Checks(now.gaps, now.limitedFrames, List(4, now::clips), Drums.notes.indices.sumOf(now::hits), now.recordingLost) }
 
     fun toggleRecording() {
         if (recorder.since != null) return stopRecording()
@@ -343,8 +343,10 @@ class Audio(private val context: Context) {
         val gaps = now.gaps - start.gaps
         val limited = "%.1f".format(Language.locale, seconds)
         val names = clipped.joinToString().ifEmpty { tr("none", "ninguna") }
-        val checks = tr("Clipped inputs: $names. Gaps: $gaps. Limiter: $limited s.", "Entradas saturadas: $names. Cortes: $gaps. Limitador: $limited s.")
-        val clean = clipped.isEmpty() && gaps == 0 && seconds < 0.05
+        var checks = tr("Clipped inputs: $names. Gaps: $gaps. Limiter: $limited s.", "Entradas saturadas: $names. Cortes: $gaps. Limitador: $limited s.")
+        val lost = now.recordingLost - start.recordingLost
+        if (lost > 0) "%.1f".format(Language.locale, lost / 48000.0).let { checks += tr(" Lost: $it s.", " Perdido: $it s.") }
+        val clean = clipped.isEmpty() && gaps == 0 && seconds < 0.05 && lost == 0
         val song = songs.firstOrNull { settings.matches(it.settings) }?.name
         val cards = Cards(song, Date(date), settings, strips, if (now.hits > start.hits) drumInput else null, checks, clean)
         recorder.stop(cards)

@@ -59,6 +59,8 @@ final class Engine {
     private let inputRecording = (0..<maxInputs).map { _ in SampleQueue(capacity: 4 * sampleRate) }
     /// The main thread asks for a recording, and the audio thread starts and stops it between two blocks. So all tracks start at the same sample.
     var recordingWanted = false
+    /// Frames that a recording lost since the start of audio, because the recording thread did not read for more than 2 seconds.
+    private(set) var recordingLost = 0
     private var recording = false
 
     private var file: Int32 = 0
@@ -284,6 +286,11 @@ final class Engine {
             return
         }
         guard recording else { return }
+        // All tracks lose the same block, so they stay in time with each other.
+        guard mixRecording.0.room >= count, mixRecording.1.room >= count, inputRecording.allSatisfy({ $0.room >= count }), mixer.drumRecording.room > 0 else {
+            recordingLost += count
+            return
+        }
         for channel in 0..<min(inputs, input.channels) {
             for i in 0..<count { inputRecording[channel].write(samples[channel * Self.capacity + i]) }
         }
@@ -294,10 +301,11 @@ final class Engine {
     /// Tracks of a recording: the left and the right side of the mix, 4 inputs and the drums.
     static let recordingTracks = 7
 
-    /// Copies the next frames of a recording to `target`, `capacity` places for each track. Returns the number of frames, 0 when there are none yet, and -1 after the end. One thread calls it while a recording runs.
+    /// Copies the next `capacity` frames of a recording to `target`, one track after the other. Only the last part has fewer frames. Returns the number of frames, 0 when there are not enough yet, and -1 after the end. One thread calls it while a recording runs.
     func readRecording(_ target: UnsafeMutablePointer<Float>, capacity: Int) -> Int {
         // Read before the queue, so no block between the two gets lost.
         let ended = !recordingWanted && (!recording || finished)
+        guard ended || mixRecording.0.count >= capacity else { return 0 }
         let count = mixRecording.0.read(into: target, count: capacity)
         guard count > 0 else { return ended ? -1 : 0 }
         let queues = [mixRecording.1] + inputRecording + [mixer.drumRecording]

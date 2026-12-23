@@ -50,7 +50,7 @@ object Native {
     external fun read(target: DoubleArray)
 
     external fun record(on: Boolean)
-    /** On the recording thread. Copies the next frames of the 7 tracks, `capacity` places for each: the left and the right side of the mix, 4 inputs and the drums. Returns the frames, 0 when there are none yet, and -1 after the end. */
+    /** On the recording thread. Copies the next `capacity` frames of the 7 tracks: the left and the right side of the mix, 4 inputs and the drums. Track `n` starts at `n * capacity`. Only the last part has fewer frames. Returns the frames, 0 when there are not enough yet, and -1 after the end. */
     external fun readRecording(target: ShortArray, capacity: Int): Int
 }
 
@@ -82,8 +82,11 @@ class Live(private val values: DoubleArray = DoubleArray(SIZE)) {
     fun hits(pad: Int) = values[32 + pad].toInt()
     fun velocity(pad: Int) = values[32 + Drums.notes.size + pad].toFloat()
 
+    /** Frames that a recording lost since the start of audio. */
+    val recordingLost get() = values[32 + 2 * Drums.notes.size].toInt()
+
     companion object {
-        val SIZE = 32 + 2 * Drums.notes.size
+        val SIZE = 33 + 2 * Drums.notes.size
         fun read() = Live(DoubleArray(SIZE).also(Native::read))
     }
 }

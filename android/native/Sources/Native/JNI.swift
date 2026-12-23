@@ -153,6 +153,7 @@ public func read(environment: UnsafeMutablePointer<JNIEnv?>, _: OpaquePointer?, 
     values += mixer.strips.map { Double($0.corrector.target) }
     values += hits.map { Double($0.count) }
     values += hits.map { Double($0.velocity) }
+    values.append(Double(engine.recordingLost))
     write_doubles(environment, target, values, Int32(values.count))
 }
 

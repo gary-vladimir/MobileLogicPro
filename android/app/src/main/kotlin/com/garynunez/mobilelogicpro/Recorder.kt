@@ -8,6 +8,7 @@ import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.provider.MediaStore
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,9 +18,13 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.nio.ByteBuffer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.math.log10
 import kotlin.math.sqrt
@@ -32,8 +37,11 @@ class Recorder(private val context: Context, private val report: (String) -> Uni
     var saving by mutableStateOf(false)
         private set
     /** The thread that takes the sound from the engine. */
-    var reader: Thread? = null
+    var writer: Thread? = null
         private set
+    private var encoder: Thread? = null
+    /** Blocks in the raw file. */
+    private val blocks = AtomicInteger()
     private val scope = MainScope()
     @Volatile private var stopping = false
     @Volatile private var failure: Exception? = null
@@ -58,31 +66,82 @@ class Recorder(private val context: Context, private val report: (String) -> Uni
         }
         stopping = false
         failure = null
+        blocks.set(0)
         since = now
-        reader = thread(name = "recorder") {
-            val samples = ShortArray(7 * BLOCK)
-            Native.record(true)
-            if (stopping) Native.record(false)
-            while (true) {
-                val count = Native.readRecording(samples, BLOCK)
-                if (count < 0) break
-                if (count == 0) {
-                    Thread.sleep(20)
-                    continue
-                }
-                // After a failure the loop only empties the queues.
-                if (failure == null) try {
-                    for (track in tracks) track.file.write(samples, track.sources.map { it * BLOCK }, count)
-                } catch (error: Exception) {
-                    failure = error
-                }
+        val raw = File(folder, "recording.raw")
+        val writing = thread(name = "recording") { write(raw) }
+        writer = writing
+        encoder = thread(name = "encoding") { encode(raw, writing) }
+    }
+
+    /** Copies the sound from the engine to one raw file. It does nothing slow, so it is always in time. */
+    private fun write(raw: File) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+        val samples = ShortArray(TRACKS * BLOCK)
+        val bytes = ByteBuffer.allocate(2 * samples.size)
+        val shorts = bytes.asShortBuffer()
+        var output: FileOutputStream? = null
+        try {
+            output = FileOutputStream(raw)
+        } catch (error: Exception) {
+            failure = error
+        }
+        Native.record(true)
+        if (stopping) Native.record(false)
+        while (true) {
+            val count = Native.readRecording(samples, BLOCK)
+            if (count < 0) break
+            if (count == 0) {
+                Thread.sleep(20)
+                continue
             }
-            for (track in tracks) try {
-                track.file.close()
+            // After a failure the loop only empties the queues.
+            if (failure == null) try {
+                shorts.clear()
+                for (track in 0 until TRACKS) shorts.put(samples, track * BLOCK, count)
+                output!!.write(bytes.array(), 0, 2 * TRACKS * count)
+                blocks.incrementAndGet()
             } catch (error: Exception) {
-                failure = failure ?: error
+                failure = error
             }
         }
+        output?.close()
+    }
+
+    /** Encodes the raw file while it grows. The encoder can be slower than the sound for some time, for example when the phone is hot: then it needs longer after the end. */
+    private fun encode(raw: File, writer: Thread) {
+        var done = 0
+        try {
+            while (!raw.exists() && writer.isAlive) Thread.sleep(20)
+            FileInputStream(raw).use { input ->
+                val bytes = ByteArray(2 * TRACKS * BLOCK)
+                val samples = ShortArray(TRACKS * BLOCK)
+                while (true) {
+                    // Read before `blocks`, so no block between the two gets lost.
+                    val ended = !writer.isAlive
+                    val ready = blocks.get()
+                    if (done == ready) {
+                        if (ended) break
+                        Thread.sleep(50)
+                        continue
+                    }
+                    // Only the last block can be shorter.
+                    val size = input.readNBytes(bytes, 0, bytes.size)
+                    val count = size / 2 / TRACKS
+                    ByteBuffer.wrap(bytes).asShortBuffer().get(samples, 0, TRACKS * count)
+                    for (track in tracks) track.file.write(samples, track.sources.map { it * count }, count)
+                    done += 1
+                }
+            }
+        } catch (error: Exception) {
+            failure = failure ?: error
+        }
+        for (track in tracks) try {
+            track.file.close()
+        } catch (error: Exception) {
+            failure = failure ?: error
+        }
+        raw.delete()
     }
 
     fun stop(cards: Cards) {
@@ -92,7 +151,7 @@ class Recorder(private val context: Context, private val report: (String) -> Uni
         saving = true
         scope.launch {
             val problem = withContext(Dispatchers.IO) {
-                reader?.join()
+                encoder?.join()
                 var problem = failure
                 for (track in tracks) {
                     val card = if (track.drums) cards.drums() else if (track.input != null) cards.input(track.input) else cards.mix()
@@ -124,6 +183,8 @@ class Recorder(private val context: Context, private val report: (String) -> Uni
 
     companion object {
         private const val BLOCK = 4096
+        /** The tracks of `Native.readRecording`. */
+        private const val TRACKS = 7
 
         /** Makes a file in a folder that every app can see. The file appears when `write` ends without an error. */
         fun insert(context: Context, collection: Uri, name: String, type: String, folder: String, write: (ParcelFileDescriptor) -> Unit) {
@@ -171,7 +232,13 @@ class AudioFile(val file: File, private val channels: Int) {
 
     /** `starts` has the place of the first sample of each channel in `samples`. */
     fun write(samples: ShortArray, starts: List<Int>, count: Int) {
-        measure(samples, starts, count)
+        // Plain loops on arrays: a list or a buffer call for each sample is too slow.
+        val sound = ShortArray(count * channels)
+        for (channel in 0 until channels) {
+            val start = starts[channel]
+            for (i in 0 until count) sound[i * channels + channel] = samples[start + i]
+        }
+        measure(sound, count)
         var done = 0
         while (done < count) {
             drain(false)
@@ -179,16 +246,19 @@ class AudioFile(val file: File, private val channels: Int) {
             if (index < 0) continue
             val target = codec.getInputBuffer(index)!!.asShortBuffer()
             val part = minOf(count - done, target.capacity() / channels)
-            for (i in done until done + part) for (start in starts) target.put(samples[start + i])
+            target.put(sound, done * channels, part * channels)
             codec.queueInputBuffer(index, 0, part * channels * 2, duration, 0)
             frames += part
             done += part
         }
     }
 
-    private fun measure(samples: ShortArray, starts: List<Int>, count: Int) {
+    private fun measure(sound: ShortArray, count: Int) {
         for (i in 0 until count) {
-            starts.forEachIndexed { channel, start -> (samples[start + i] / 32768.0).let { sums[channel] += it * it } }
+            for (channel in 0 until channels) {
+                val sample = sound[i * channels + channel] / 32768.0
+                sums[channel] += sample * sample
+            }
             summed += 1
             if (summed == RATE / 10) {
                 loudness += sqrt(sums.max() / summed).toFloat()
